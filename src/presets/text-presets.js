@@ -21,10 +21,15 @@
             advanced: { shape: 2, easeHigh: 75, easeLow: 25, basedOn: 1, smoothness: 100, randomizeOrder: false }
         },
 
-        terminalTyping: {
-            id: 'terminalTyping', category: 'clean', name: 'Terminal Typing',
-            hint: 'Classic typewriter effect', duration: 1.5,
+        typewriterCursor: {
+            id: 'typewriterCursor', category: 'clean', name: 'Typewriter Cursor',
+            hint: 'Typing reveal with blinking line cursor', duration: 1.4,
             directional: false,
+            cursorChar: '|',
+            cursorBlinkRate: 3.0,
+            cursorStable: true,
+            cursorColorMode: 'inherit',
+            cursorCustomColor: null,
             animator: { position: [0, 0, 0], scale: [100, 100, 100], opacity: 0, tracking: 0 },
             advanced: { shape: 1, easeHigh: 0, easeLow: 0, basedOn: 1, smoothness: 0, randomizeOrder: false }
         },
@@ -157,6 +162,25 @@
             directional: false,
             animator: { position: [0, 0, 800], scale: [400, 400, 100], rotationX: 90, rotationY: 45, orientation: [0, 30, 0], opacity: 0, tracking: 0 },
             advanced: { shape: 2, easeHigh: 90, easeLow: 10, basedOn: 1, smoothness: 80, randomizeOrder: false }
+        },
+
+        // ─── COLLAGE / GRUNGE ────────────────────────────────────
+        ransomSlap: {
+            id: 'ransomSlap', category: 'collage', name: 'Ransom Collage Slap',
+            hint: '12 FPS stop-motion sticker slap with cutout tilt', duration: 0.55,
+            directional: false,
+            staticRandomTilt: 8,
+            posterizeFps: 12,
+            animator: { position: [0, -18, 0], scale: [185, 185, 100], rotation: -14, opacity: 0, tracking: 4 },
+            advanced: { shape: 1, easeHigh: 90, easeLow: 10, basedOn: 1, smoothness: 0, randomizeOrder: true }
+        },
+
+        brushSlam: {
+            id: 'brushSlam', category: 'collage', name: 'Brush Stroke Slam',
+            hint: 'Fast brush scale slam with sharp skew & hard stop', duration: 0.45,
+            directional: false,
+            animator: { position: [-25, 12, 0], scale: [230, 230, 100], skew: -22, skewAxis: 12, rotation: -6, opacity: 0, tracking: -6 },
+            advanced: { shape: 2, easeHigh: 98, easeLow: 5, basedOn: 3, smoothness: 25, randomizeOrder: false }
         }
 
     };

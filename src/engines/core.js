@@ -23,11 +23,16 @@
         return definition;
     };
 
+    arkaGraphEngine.segmentSearchSnippet = function () {
+        return "var seg=1,loKey=1,hiKey=thisProperty.numKeys;\n" +
+            "while(loKey<hiKey){var midKey=Math.floor((loKey+hiKey+1)/2);if(key(midKey).time<=time)loKey=midKey;else hiKey=midKey-1;}\n" +
+            "seg=Math.min(thisProperty.numKeys-1,loKey);\n";
+    };
+
     arkaGraphEngine.segmentSnippet = function () {
         return (
             "if(thisProperty.numKeys<2){value}else{\n" +
-            "var seg=1;\n" +
-            "while(seg<thisProperty.numKeys-1&&key(seg+1).time<=time)seg++;\n" +
+            this.segmentSearchSnippet() +
             "var t0=key(seg).time,t1=key(seg+1).time;\n" +
             "var v0=key(seg).value,v1=key(seg+1).value;\n" +
             "if(time<=t0){v0}else if(time>=t1){v1}else{\n" +

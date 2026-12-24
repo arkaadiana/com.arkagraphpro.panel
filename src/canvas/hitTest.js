@@ -4,11 +4,10 @@
 
     function getCanvasPointer(event) {
         const rect = AG.dom.canvas.getBoundingClientRect();
-        const ratio = AG.dpr();
         return {
             rect: rect,
-            x: (event.clientX - rect.left) * ratio,
-            y: (event.clientY - rect.top) * ratio
+            x: (event.clientX - rect.left) * AG.dom.canvas.width / Math.max(1, rect.width),
+            y: (event.clientY - rect.top) * AG.dom.canvas.height / Math.max(1, rect.height)
         };
     }
 
@@ -19,11 +18,18 @@
 
         if (AG.state.engine === 'bezier') {
             const pts = params.bezier.mode === 'speed'
-                ? [AG.toCanvas(params.bezier.x1, AG.getBezierSpeeds(params.bezier).s1), AG.toCanvas(params.bezier.x2, AG.getBezierSpeeds(params.bezier).s2)]
+                ? [AG.toCanvas(AG.speedHandleTime(0, params.bezier), AG.getBezierSpeeds(params.bezier).s1), AG.toCanvas(AG.speedHandleTime(1, params.bezier), AG.getBezierSpeeds(params.bezier).s2)]
                 : [AG.toCanvas(params.bezier.x1, params.bezier.y1), AG.toCanvas(params.bezier.x2, params.bezier.y2)];
+            let closest = -1, distance = r2;
             for (let i = 0; i < pts.length; i++) {
-                if (dist2(pts[i]) < r2) return { type: 'bezier', index: i };
+                const candidate = dist2(pts[i]);
+                const tie = closest !== -1 && Math.abs(candidate - distance) < 1e-6;
+                if (candidate < distance || (tie && x >= AG.toCanvas(0.5, 0).x)) {
+                    closest = i;
+                    distance = candidate;
+                }
             }
+            if (closest !== -1) return { type: 'bezier', index: closest };
         }
         if (AG.state.engine === 'custom') {
             for (let i = 0; i < params.custom.anchors.length; i++) {

@@ -1,15 +1,19 @@
 (function () {
     'use strict';
     const AG = window.AG;
+    let pendingDraw = null;
+    const referenceViews = new WeakMap();
 
     function getBezierSpeeds(params) {
-        const ex1 = Math.max(0.0001, params.x1);
-        const ex2 = Math.max(0.0001, 1 - params.x2);
-        return { s1: (params.y1 / ex1) / 3.5, s2: ((1 - params.y2) / ex2) / 3.5 };
+        const bezier = window.ArkaGraphEngine.Bezier;
+        return { s1: bezier.tangentSpeed(0, params) / 3.5, s2: bezier.tangentSpeed(1, params) / 3.5 };
     }
 
     function drawNode(point, radius, fill) {
         const ctx = AG.ctx;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+        ctx.shadowBlur = 4 * AG.dpr();
         ctx.beginPath();
         ctx.arc(point.x, point.y, radius * AG.dpr(), 0, 7);
         ctx.fillStyle = fill;
@@ -17,6 +21,7 @@
         ctx.strokeStyle = AG.cssVar('--bg0', '#090909');
         ctx.lineWidth = 1.5 * AG.dpr();
         ctx.stroke();
+        ctx.restore();
     }
 
     function drawGrid(padding, width, height) {
@@ -47,6 +52,25 @@
             ctx.strokeStyle = AG.cssVar('--ghost-line', 'rgba(255,255,255,0.22)');
             ctx.lineWidth = 2 * AG.dpr();
             ctx.beginPath(); ctx.moveTo(padding, zp.y); ctx.lineTo(width - padding, zp.y); ctx.stroke();
+        } else if (AG.scaleY < 0.98) {
+            const p0 = AG.toCanvas(0, 0);
+            const p1 = AG.toCanvas(0, 1);
+            ctx.save();
+            ctx.setLineDash([3 * AG.dpr(), 3 * AG.dpr()]);
+            ctx.lineWidth = 1 * AG.dpr();
+            // 1.0 ceiling line
+            ctx.strokeStyle = hasBackground ? 'rgba(0, 196, 167, 0.7)' : AG.cssVar('--accent', '#00c4a7');
+            ctx.beginPath(); ctx.moveTo(padding, p1.y); ctx.lineTo(width - padding, p1.y); ctx.stroke();
+            // 0.0 baseline
+            ctx.strokeStyle = hasBackground ? 'rgba(255, 255, 255, 0.35)' : AG.cssVar('--text2', '#555555');
+            ctx.beginPath(); ctx.moveTo(padding, p0.y); ctx.lineTo(width - padding, p0.y); ctx.stroke();
+            // Labels
+            ctx.fillStyle = AG.cssVar('--accent', '#00c4a7');
+            ctx.font = 'bold ' + Math.round(7 * AG.dpr()) + 'px "JetBrains Mono", monospace';
+            ctx.fillText('1.0 (100%)', padding + 4 * AG.dpr(), p1.y - 3 * AG.dpr());
+            ctx.fillStyle = AG.cssVar('--text1', '#a0a0a0');
+            ctx.fillText('0.0 (0%)', padding + 4 * AG.dpr(), p0.y + 10 * AG.dpr());
+            ctx.restore();
         }
     }
 
@@ -54,6 +78,15 @@
         if (!samples.length) return;
         const ctx = AG.ctx;
         const isSpeed = AG.state.engine === 'bezier' && AG.state.params.bezier.mode === 'speed';
+        const stepped = !isSpeed && (AG.state.engine === 'steps' || Number(AG.state.posterizeFps) > 0);
+        const points = samples.map(function (p) { return AG.toCanvas(p.t, p.v); });
+        function trace() {
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) {
+                if (stepped) ctx.lineTo(points[i].x, points[i - 1].y);
+                ctx.lineTo(points[i].x, points[i].y);
+            }
+        }
         if (!isSpeed) {
             const maxV = Math.max.apply(null, samples.map(function (s) { return s.v; }));
             const minV = Math.min.apply(null, samples.map(function (s) { return s.v; }));
@@ -64,10 +97,7 @@
             }
         }
         ctx.beginPath();
-        ctx.moveTo(AG.toCanvas(samples[0].t, samples[0].v).x, AG.toCanvas(samples[0].t, samples[0].v).y);
-        for (let i = 1; i < samples.length; i++) {
-            ctx.lineTo(AG.toCanvas(samples[i].t, samples[i].v).x, AG.toCanvas(samples[i].t, samples[i].v).y);
-        }
+        trace();
         if (isSpeed) {
             ctx.lineTo(AG.toCanvas(samples[samples.length - 1].t, 0).x, AG.toCanvas(samples[samples.length - 1].t, 0).y);
             ctx.lineTo(AG.toCanvas(samples[0].t, 0).x, AG.toCanvas(samples[0].t, 0).y);
@@ -77,39 +107,45 @@
         }
         ctx.fillStyle = AG.cssVar('--graph-fill', 'rgba(0, 196, 167, 0.07)');
         ctx.fill();
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+        ctx.shadowBlur = 4 * AG.dpr();
         ctx.beginPath();
-        ctx.moveTo(AG.toCanvas(samples[0].t, samples[0].v).x, AG.toCanvas(samples[0].t, samples[0].v).y);
-        for (let i = 1; i < samples.length; i++) {
-            ctx.lineTo(AG.toCanvas(samples[i].t, samples[i].v).x, AG.toCanvas(samples[i].t, samples[i].v).y);
-        }
+        trace();
         ctx.strokeStyle = AG.cssVar('--graph-line', '#00c4a7');
         ctx.lineWidth = 2 * AG.dpr();
         ctx.stroke();
+        ctx.restore();
     }
 
-    function drawReferenceCurve(samples, padding, height) {
-        if (!samples.length) return;
+    function drawReferenceCurve(samples, viewport) {
+        if (!samples || !samples.length) return;
         const ctx = AG.ctx;
-        const isSpeed = AG.state.engine === 'bezier' && AG.state.params.bezier.mode === 'speed';
-        ctx.beginPath();
-        ctx.moveTo(AG.toCanvas(samples[0].t, samples[0].v).x, AG.toCanvas(samples[0].t, samples[0].v).y);
-        for (let i = 1; i < samples.length; i++) {
-            ctx.lineTo(AG.toCanvas(samples[i].t, samples[i].v).x, AG.toCanvas(samples[i].t, samples[i].v).y);
+        const isSpeed = viewport.mode === 'speed';
+        const points = samples.map(function (sample) { return AG.toCanvas(sample.t, sample.v, viewport); });
+        function trace() {
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
         }
-        ctx.strokeStyle = AG.cssVar('--ghost-line', 'rgba(255,255,255,0.22)');
-        ctx.lineWidth = 1.5 * AG.dpr();
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+        ctx.shadowBlur = 4 * AG.dpr();
+        ctx.beginPath();
+        trace();
+        ctx.strokeStyle = AG.cssVar('--ghost-line', 'rgba(255,255,255,0.4)');
+        ctx.lineWidth = 1.8 * AG.dpr();
         ctx.setLineDash([6 * AG.dpr(), 4 * AG.dpr()]);
         ctx.stroke();
         ctx.setLineDash([]);
+        ctx.restore();
         if (!isSpeed) {
             ctx.beginPath();
-            ctx.moveTo(AG.toCanvas(samples[0].t, samples[0].v).x, AG.toCanvas(samples[0].t, samples[0].v).y);
-            for (let i = 1; i < samples.length; i++) {
-                ctx.lineTo(AG.toCanvas(samples[i].t, samples[i].v).x, AG.toCanvas(samples[i].t, samples[i].v).y);
-            }
-            ctx.lineTo(AG.toCanvas(samples[samples.length - 1].t, 0).x, height - padding);
-            ctx.lineTo(AG.toCanvas(samples[0].t, 0).x, height - padding);
-            ctx.fillStyle = AG.cssVar('--ghost-fill', 'rgba(255,255,255,0.04)');
+            trace();
+            const lastZero = AG.toCanvas(samples[samples.length - 1].t, 0, viewport);
+            const firstZero = AG.toCanvas(samples[0].t, 0, viewport);
+            ctx.lineTo(lastZero.x, lastZero.y);
+            ctx.lineTo(firstZero.x, firstZero.y);
+            ctx.fillStyle = AG.cssVar('--ghost-fill', 'rgba(255,255,255,0.05)');
             ctx.fill();
         }
     }
@@ -128,8 +164,8 @@
                 ctx.setLineDash([]);
             }
             const speeds = getBezierSpeeds(bezier);
-            const base1 = AG.toCanvas(0, speeds.s1), handle1 = AG.toCanvas(bezier.x1, speeds.s1);
-            const base2 = AG.toCanvas(1, speeds.s2), handle2 = AG.toCanvas(bezier.x2, speeds.s2);
+            const base1 = AG.toCanvas(0, speeds.s1), handle1 = AG.toCanvas(AG.speedHandleTime(0, bezier), speeds.s1);
+            const base2 = AG.toCanvas(1, speeds.s2), handle2 = AG.toCanvas(AG.speedHandleTime(1, bezier), speeds.s2);
             ctx.strokeStyle = AG.cssVar('--grid-border', '#252525');
             ctx.lineWidth = 1.5 * ratio;
             ctx.beginPath(); ctx.moveTo(base1.x, base1.y); ctx.lineTo(handle1.x, handle1.y); ctx.stroke();
@@ -142,10 +178,15 @@
         }
         const p0 = AG.toCanvas(0, 0), p3 = AG.toCanvas(1, 1);
         const p1 = AG.toCanvas(bezier.x1, bezier.y1), p2 = AG.toCanvas(bezier.x2, bezier.y2);
-        ctx.strokeStyle = AG.cssVar('--grid-border', '#252525');
+        const hasBackground = AG.hasGraphBackground && AG.hasGraphBackground();
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+        ctx.shadowBlur = 3 * ratio;
+        ctx.strokeStyle = hasBackground ? 'rgba(255, 255, 255, 0.45)' : AG.cssVar('--grid-border', '#252525');
         ctx.lineWidth = 1.5 * ratio;
         ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(p3.x, p3.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        ctx.restore();
         drawNode(p1, 5, AG.cssVar('--node-primary', '#f5c842'));
         drawNode(p2, 5, AG.cssVar('--node-secondary', '#00c4a7'));
     }
@@ -166,13 +207,109 @@
         if (point) drawNode(point, 6, AG.cssVar('--node-primary', '#f5c842'));
     }
 
+    function fitViewport(samples, engine, params, mode) {
+        if (mode === 'speed') {
+            const speeds = getBezierSpeeds(params);
+            let min = Math.min(0, speeds.s1, speeds.s2);
+            let max = Math.max(0, speeds.s1, speeds.s2);
+            samples.forEach(function (p) { if (Number.isFinite(p.v)) { min = Math.min(min, p.v); max = Math.max(max, p.v); } });
+            // Fit the visible speed range, including low peaks. A fixed minimum
+            // of 1 made some valid curves occupy only the bottom of the plot.
+            if (max - min < 0.000001) { min = 0; max = 1; }
+            const margin = (max - min) * 0.06;
+            const origin = min < 0 ? min - margin : 0;
+            return { mode: mode, scaleY: 1 / (max + margin - origin), speedMinY: origin };
+        }
+
+        let maxV = 1.0;
+        let minV = 0.0;
+        if (engine === 'bezier') {
+            maxV = Math.max(maxV, params.y1, params.y2);
+            minV = Math.min(minV, params.y1, params.y2);
+        } else if (engine === 'custom') {
+            (params.anchors || []).forEach(function (a) {
+                if (a.v > maxV) maxV = a.v;
+                if (a.v < minV) minV = a.v;
+            });
+        }
+        for (let i = 0; i < samples.length; i++) {
+            if (samples[i].v > maxV) maxV = samples[i].v;
+            if (samples[i].v < minV) minV = samples[i].v;
+        }
+        const maxDist = Math.max(Math.abs(maxV - 0.5), Math.abs(minV - 0.5));
+        return { mode: 'value', scaleY: maxDist > 0.5 ? Math.max(0.0001, Math.min(1, 0.46 / maxDist)) : 1, speedMinY: 0 };
+    }
+
+    function getReferenceViewport(snapshot, samples) {
+        snapshot = snapshot || AG.state.referenceCurve;
+        if (!snapshot) return null;
+        const mode = AG.getCanvasViewport().mode;
+        if (mode === 'speed' && snapshot.engine !== 'bezier') return null;
+        let views = referenceViews.get(snapshot);
+        if (!views) { views = {}; referenceViews.set(snapshot, views); }
+        if (!views[mode]) {
+            const captured = snapshot.viewport;
+            views[mode] = captured && captured.mode === mode && Number.isFinite(captured.scaleY) && captured.scaleY > 0 ?
+                { mode: mode, scaleY: captured.scaleY, speedMinY: captured.speedMinY || 0 } :
+                fitViewport(samples || AG.getSnapshotSamples(snapshot, 240), snapshot.engine, snapshot.params, mode);
+        }
+        return views[mode];
+    }
+
+    function zoomReferenceViewport(factor) {
+        if (!AG.isGhostEnabled() || !AG.state.referenceCurve) return;
+        const view = getReferenceViewport();
+        if (!view) return;
+        view.scaleY = Math.max(0.000001, Math.min(1000000, view.scaleY * factor));
+    }
+
+    function resetReferenceViewport() {
+        const snapshot = AG.state.referenceCurve;
+        if (!snapshot) return;
+        if (!getReferenceViewport()) return;
+        const mode = AG.getCanvasViewport().mode;
+        referenceViews.get(snapshot)[mode] = fitViewport(AG.getSnapshotSamples(snapshot, 240), snapshot.engine, snapshot.params, mode);
+    }
+
+    function updateAutoFit(samples) {
+        if (AG.state.manualZoom) return;
+        const mode = AG.getCanvasViewport().mode;
+        const view = fitViewport(samples, AG.state.engine, AG.state.params[AG.state.engine], mode);
+        AG.scaleY = view.scaleY;
+        AG.speedMinY = view.speedMinY;
+    }
+
+    function getFittedSpeedViewport(params) {
+        return fitViewport(window.ArkaGraphEngine.Bezier.speedSample(240, params), 'bezier', params, 'speed');
+    }
+
+    function fitSpeedGraph() {
+        if (AG.getCanvasViewport().mode !== 'speed') return false;
+        AG.state.manualZoom = false;
+        updateAutoFit(AG.getSamples(240));
+        scheduleDraw();
+        return true;
+    }
+
+    function zoomSpeedGraph(factor) {
+        if (AG.getCanvasViewport().mode !== 'speed') return false;
+        AG.state.manualZoom = true;
+        AG.scaleY = Math.max(0.000001, Math.min(10, AG.scaleY * factor));
+        scheduleDraw();
+        return true;
+    }
+
     function draw() {
         const canvas = AG.dom.canvas;
         const ctx = AG.ctx;
         const w = canvas.width, h = canvas.height;
+        if (!w || !h || AG.state.activeView !== 'graph' || document.hidden) return;
         const padding = 24 * AG.dpr();
-        const samples = AG.getSamples(80);
-        const refSamples = AG.state.referenceCurve ? AG.getSnapshotSamples(AG.state.referenceCurve, 80) : [];
+        const samples = AG.getSamples(240);
+        const refSamples = AG.isGhostEnabled() && AG.state.referenceCurve ? AG.getSnapshotSamples(AG.state.referenceCurve, 240) : [];
+        updateAutoFit(samples);
+        const speedTools = document.getElementById('canvas-speed-tools');
+        if (speedTools) speedTools.classList.toggle('hidden', AG.getCanvasViewport().mode !== 'speed');
         ctx.clearRect(0, 0, w, h);
         if (!AG.hasGraphBackground || !AG.hasGraphBackground()) {
             ctx.fillStyle = AG.cssVar('--canvas-bg', '#111111');
@@ -181,7 +318,7 @@
         drawGrid(padding, w, h);
         if (AG.isGhostEnabled() && refSamples.length) {
             ctx.save();
-            drawReferenceCurve(refSamples, padding, h);
+            drawReferenceCurve(refSamples, getReferenceViewport(AG.state.referenceCurve, refSamples));
             ctx.restore();
         }
         drawSamples(samples, padding, h, w);
@@ -191,16 +328,36 @@
     }
 
     function resizeCanvas() {
-        const rect = AG.dom.canvasContainer.getBoundingClientRect();
+        const container = AG.dom.canvasContainer;
         const ratio = AG.dpr();
-        AG.dom.canvas.width = Math.round(rect.width * ratio);
-        AG.dom.canvas.height = Math.round(rect.height * ratio);
-        AG.dom.canvas.style.width = rect.width + 'px';
-        AG.dom.canvas.style.height = rect.height + 'px';
-        draw();
+        const width = Math.round(container.clientWidth * ratio);
+        const height = Math.round(container.clientHeight * ratio);
+        if (!width || !height) return;
+        if (AG.dom.canvas.width !== width) AG.dom.canvas.width = width;
+        if (AG.dom.canvas.height !== height) AG.dom.canvas.height = height;
+        scheduleDraw();
     }
 
+    function scheduleDraw() {
+        if (pendingDraw !== null) return;
+        pendingDraw = requestAnimationFrame(function () {
+            pendingDraw = null;
+            draw();
+        });
+    }
+
+    window.addEventListener('unload', function () {
+        if (pendingDraw !== null) cancelAnimationFrame(pendingDraw);
+    });
+
     AG.getBezierSpeeds = getBezierSpeeds;
-    AG.draw = draw;
+    AG.draw = scheduleDraw;
+    AG.renderGraph = draw;
     AG.resizeCanvas = resizeCanvas;
+    AG.getReferenceViewport = getReferenceViewport;
+    AG.zoomReferenceViewport = zoomReferenceViewport;
+    AG.resetReferenceViewport = resetReferenceViewport;
+    AG.getFittedSpeedViewport = getFittedSpeedViewport;
+    AG.fitSpeedGraph = fitSpeedGraph;
+    AG.zoomSpeedGraph = zoomSpeedGraph;
 })();

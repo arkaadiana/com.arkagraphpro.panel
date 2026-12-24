@@ -468,6 +468,12 @@
         function renderToggles() {
             options.enableMirror.checked = settings.features.mirrorEnabled;
             options.enableGhost.checked = settings.features.ghostEnabled;
+            if (options.undoModeButtons) {
+                const currentUndoMode = settings.features.undoMode || 'step';
+                options.undoModeButtons.forEach(function (btn) {
+                    btn.classList.toggle('active', btn.dataset.undoMode === currentUndoMode);
+                });
+            }
         }
 
         function renderBackground() {
@@ -537,18 +543,150 @@
             if (successMessage) setBackgroundMessage(successMessage, 'ok');
         }
 
+        function renderShortcuts() {
+            if (!options.shortcutsList || !root.ArkaGraphShortcuts) return;
+            options.shortcutsList.innerHTML = '';
+
+            const defs = root.ArkaGraphShortcuts.DEFINITIONS;
+            const currentMap = Object.assign({}, storage.defaults.shortcuts, settings.shortcuts || {});
+
+            let currentCategory = '';
+            defs.forEach(function (def) {
+                if (def.category !== currentCategory) {
+                    currentCategory = def.category;
+                    const catHeader = document.createElement('div');
+                    catHeader.className = 'shortcut-category-header';
+                    catHeader.textContent = currentCategory.toUpperCase();
+                    options.shortcutsList.appendChild(catHeader);
+                }
+
+                const row = document.createElement('div');
+                row.className = 'shortcut-row';
+
+                const label = document.createElement('span');
+                label.className = 'shortcut-label';
+                label.textContent = def.label;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'shortcut-key-btn';
+                btn.textContent = currentMap[def.id] || def.defaultKey;
+                btn.title = 'Click to customize shortcut';
+
+                btn.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' || e.key === 'Esc' || e.keyCode === 27 || e.which === 27) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        root.ArkaGraphShortcuts.cancelRecording();
+                        btn.classList.remove('recording');
+                        btn.textContent = currentMap[def.id] || def.defaultKey;
+                    }
+                });
+
+                btn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    if (btn.classList.contains('recording')) {
+                        root.ArkaGraphShortcuts.cancelRecording();
+                        btn.classList.remove('recording');
+                        btn.textContent = currentMap[def.id] || def.defaultKey;
+                        return;
+                    }
+
+                    options.shortcutsList.querySelectorAll('.shortcut-key-btn.recording').forEach(function (b) {
+                        b.classList.remove('recording');
+                        const actId = b.dataset.actionId;
+                        b.textContent = currentMap[actId] || '';
+                    });
+
+                    btn.classList.add('recording');
+                    btn.dataset.actionId = def.id;
+                    btn.textContent = 'Press keys...';
+                    btn.focus();
+
+                    root.ArkaGraphShortcuts.startRecording(def.id, function (newKey, actionId) {
+                        btn.classList.remove('recording');
+                        if (newKey) {
+                            if (!settings.shortcuts) settings.shortcuts = {};
+                            settings.shortcuts[actionId] = newKey;
+                            persistAndNotify();
+                            btn.textContent = newKey;
+                            btn.classList.add('flash-success');
+                            setTimeout(function () { btn.classList.remove('flash-success'); }, 800);
+                        } else {
+                            btn.textContent = currentMap[def.id] || def.defaultKey;
+                        }
+                    });
+                });
+
+                row.appendChild(label);
+                row.appendChild(btn);
+                options.shortcutsList.appendChild(row);
+            });
+
+            if (options.gesturesList && root.ArkaGraphShortcuts.GESTURES) {
+                options.gesturesList.innerHTML = '';
+                root.ArkaGraphShortcuts.GESTURES.forEach(function (item) {
+                    const gRow = document.createElement('div');
+                    gRow.className = 'gesture-row';
+
+                    const gKey = document.createElement('kbd');
+                    gKey.className = 'shortcut-kbd-mini';
+                    gKey.textContent = item.gesture;
+
+                    const gDesc = document.createElement('span');
+                    gDesc.className = 'gesture-desc';
+                    gDesc.textContent = item.description;
+
+                    gRow.appendChild(gKey);
+                    gRow.appendChild(gDesc);
+                    options.gesturesList.appendChild(gRow);
+                });
+            }
+        }
+
         function render() {
             renderToggles();
             renderThemes();
             renderAccents();
             renderBackground();
+            renderShortcuts();
         }
+
+        const settingsTabButtons = document.querySelectorAll('#settings-tab-bar .seg-btn');
+        const settingsTabPanes = {
+            tools: document.getElementById('settings-pane-tools'),
+            theme: document.getElementById('settings-pane-theme'),
+            background: document.getElementById('settings-pane-background'),
+            shortcuts: document.getElementById('settings-pane-shortcuts')
+        };
+
+        function switchSettingsTab(tabKey) {
+            settingsTabButtons.forEach(function (btn) {
+                btn.classList.toggle('active', btn.dataset.settingsTab === tabKey);
+            });
+            Object.keys(settingsTabPanes).forEach(function (key) {
+                const pane = settingsTabPanes[key];
+                if (pane) {
+                    pane.classList.toggle('active', key === tabKey);
+                }
+            });
+        }
+
+        settingsTabButtons.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const tabKey = btn.dataset.settingsTab;
+                if (tabKey) switchSettingsTab(tabKey);
+            });
+        });
 
         function open() {
             options.backdrop.classList.remove('hidden');
         }
 
         function close() {
+            if (root.ArkaGraphShortcuts) {
+                root.ArkaGraphShortcuts.cancelRecording();
+            }
             options.backdrop.classList.add('hidden');
         }
 
@@ -561,6 +699,16 @@
             settings.features.ghostEnabled = options.enableGhost.checked;
             persistAndNotify();
         });
+
+        if (options.undoModeButtons) {
+            options.undoModeButtons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    settings.features.undoMode = btn.dataset.undoMode;
+                    renderToggles();
+                    persistAndNotify();
+                });
+            });
+        }
 
         options.backgroundEnabled.addEventListener('change', function () {
             if (!settings.background.dataUrl) {
@@ -637,6 +785,59 @@
         options.backdrop.addEventListener('click', function (event) {
             if (event.target === options.backdrop) {
                 close();
+            }
+        });
+
+        const btnSupport = document.getElementById('btn-support-sociabuzz');
+        if (btnSupport) {
+            btnSupport.addEventListener('click', function () {
+                if (window.AG && typeof window.AG.openExternalLink === 'function') {
+                    window.AG.openExternalLink('https://sociabuzz.com/4rrka/support');
+                } else {
+                    window.open('https://sociabuzz.com/4rrka/support', '_blank');
+                }
+            });
+        }
+
+        const btnLinkIg = document.getElementById('settings-link-ig');
+        if (btnLinkIg) {
+            btnLinkIg.addEventListener('click', function () {
+                if (window.AG && typeof window.AG.openExternalLink === 'function') {
+                    window.AG.openExternalLink('https://www.instagram.com/4rrka/');
+                } else {
+                    window.open('https://www.instagram.com/4rrka/', '_blank');
+                }
+            });
+        }
+
+        const btnLinkGithub = document.getElementById('settings-link-github');
+        if (btnLinkGithub) {
+            btnLinkGithub.addEventListener('click', function () {
+                if (window.AG && typeof window.AG.openExternalLink === 'function') {
+                    window.AG.openExternalLink('https://github.com/arkaadiana');
+                } else {
+                    window.open('https://github.com/arkaadiana', '_blank');
+                }
+            });
+        }
+
+        if (options.resetShortcuts) {
+            options.resetShortcuts.addEventListener('click', function () {
+                settings.shortcuts = clone(storage.defaults.shortcuts);
+                persistAndNotify();
+                renderShortcuts();
+                if (typeof root.AG.setStatus === 'function') {
+                    root.AG.setStatus('SHORTCUTS RESET TO DEFAULT ✓', 'ok');
+                }
+            });
+        }
+
+        document.addEventListener('click', function (e) {
+            if (root.ArkaGraphShortcuts && typeof root.ArkaGraphShortcuts.isRecording === 'function' && root.ArkaGraphShortcuts.isRecording()) {
+                if (!e.target.closest('.shortcut-key-btn')) {
+                    root.ArkaGraphShortcuts.cancelRecording();
+                    renderShortcuts();
+                }
             }
         });
 

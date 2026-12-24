@@ -11,12 +11,12 @@
 
         defaults: { bounces: 3, restitution: 0.5, mode: 'out' },
 
-        sample: function (steps, params) {
+        sample: function (steps, params, times) {
             const config = params || this.defaults;
             const samples = [];
 
             for (let i = 0; i < steps; i++) {
-                const t = i / (steps - 1);
+                const t = times ? times[i] : i / (steps - 1);
                 samples.push({
                     t: t,
                     v: this.bounceOut(t, config.bounces, config.restitution)
@@ -61,7 +61,10 @@
                         const localT = t / durations[0];
                         return localT * localT;
                     }
-                    const localT = (t - start) / durations[i];
+                    let localT = (t - start) / durations[i];
+                    // Soften only the last landing; preserve earlier impacts,
+                    // bounce heights and durations. End at zero velocity.
+                    if (i === bounceCount) localT += localT * localT * (1 - localT);
                     const parabola = 1 - Math.pow(2 * localT - 1, 2);
                     return 1 - heights[i] * parabola;
                 }
@@ -75,13 +78,12 @@
         expression: function (params) {
             return (
                 "if(thisProperty.numKeys<2){value}else{\n" +
-                "var seg=1;\n" +
-                "while(seg<thisProperty.numKeys-1&&key(seg+1).time<=time)seg++;\n" +
+                arkaGraphEngine.segmentSearchSnippet() +
                 "var t0=key(seg).time,t1=key(seg+1).time;\n" +
                 "var v0=key(seg).value,v1=key(seg+1).value;\n" +
                 "if(time<=t0){v0}else if(time>=t1){v1}else{\n" +
                 "var t=(time-t0)/(t1-t0);\n" +
-                "var r=Math.max(0.1,Math.min(0.99," + params.restitution.toFixed(4) + "));\n" +
+                "var r=Math.max(0.1,Math.min(0.99," + Number(params.restitution) + "));\n" +
                 "var n=Math.max(1,Math.floor(" + Math.floor(params.bounces) + "));\n" +
                 "var h=[1]; for(var i=0;i<n;i++) h.push(h[i]*r*r);\n" +
                 "var rawDur=[1]; for(var i=1;i<=n;i++) rawDur.push(2*Math.sqrt(h[i]));\n" +
@@ -92,7 +94,7 @@
                 "  var s=cum, e=cum+durs[i];\n" +
                 "  if(t<=e||i===n){\n" +
                 "    if(i===0){ var lt=t/durs[0]; ease=lt*lt; }\n" +
-                "    else { var lt=(t-s)/durs[i]; var p=1-Math.pow(2*lt-1,2); ease=1-h[i]*p; }\n" +
+                "    else { var lt=(t-s)/durs[i]; if(i===n)lt+=lt*lt*(1-lt); var p=1-Math.pow(2*lt-1,2); ease=1-h[i]*p; }\n" +
                 "    break;\n" +
                 "  }\n" +
                 "  cum=e;\n" +

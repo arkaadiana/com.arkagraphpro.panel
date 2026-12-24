@@ -30,6 +30,10 @@ function arkaGraphClearTextAnimations() {
 
             textProps = layer.property("ADBE Text Properties");
             if (textProps) {
+                var srcDoc = textProps.property("ADBE Text Document");
+                if (srcDoc && srcDoc.expression && srcDoc.expression.indexOf("Typewriter Cursor") !== -1) {
+                    srcDoc.expression = "";
+                }
                 animators = textProps.property("ADBE Text Animators");
                 if (animators) {
                     for (animatorIndex = animators.numProperties; animatorIndex >= 1; animatorIndex--) {
@@ -44,7 +48,7 @@ function arkaGraphClearTextAnimations() {
             if (effects) {
                 for (effectIndex = effects.numProperties; effectIndex >= 1; effectIndex--) {
                     effectName = effects.property(effectIndex).name;
-                    if (effectName.indexOf("AG: IN") === 0 || effectName.indexOf("AG: OUT") === 0 || effectName.indexOf("AG: Bounce") === 0 || effectName.indexOf("AG: Delay") === 0) {
+                    if (effectName.indexOf("AG: IN") === 0 || effectName.indexOf("AG: OUT") === 0 || effectName.indexOf("AG: Bounce") === 0 || effectName.indexOf("AG: Delay") === 0 || effectName.indexOf("AG: Cursor") === 0 || effectName.indexOf("AG: Match Text Color") === 0 || effectName.indexOf("AG: Stable Position") === 0) {
                         effects.property(effectIndex).remove();
                     }
                 }

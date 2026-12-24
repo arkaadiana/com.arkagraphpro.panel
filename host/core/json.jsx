@@ -22,9 +22,18 @@ if (typeof JSON.stringify !== "function") {
 
         if (value === null) return "null";
         if (typeof value === "number" || typeof value === "boolean") return String(value);
-        if (typeof value === "string") return "\"" + value.replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\"";
+        if (typeof value === "string") {
+            return "\"" + value
+                .replace(/\\/g, "\\\\")
+                .replace(/"/g, "\\\"")
+                .replace(/\x08/g, "\\b")
+                .replace(/\f/g, "\\f")
+                .replace(/\n/g, "\\n")
+                .replace(/\r/g, "\\r")
+                .replace(/\t/g, "\\t") + "\"";
+        }
 
-        if (value instanceof Array) {
+        if (value instanceof Array || Object.prototype.toString.call(value) === "[object Array]") {
             items = [];
             for (i = 0; i < value.length; i++) {
                 items.push(JSON.stringify(value[i]));

@@ -6,6 +6,7 @@
     const STORE_VERSION = 1;
     const DEFAULT_STORE = {
         version: STORE_VERSION,
+        tools: { anchor: {} },
         presets: {
             userPresets: [],
             builtinFavorites: []
@@ -17,7 +18,8 @@
         text: {
             favorites: [],
             directions: {}
-        }
+        },
+        vault: {}
     };
 
     let fs = null;
@@ -130,6 +132,13 @@
             next.text.directions = store.text.directions && typeof store.text.directions === 'object' ? store.text.directions : {};
         }
 
+        if (store.tools && store.tools.anchor && typeof store.tools.anchor === 'object') {
+            next.tools.anchor = clone(store.tools.anchor);
+        }
+
+        if (store.vault && typeof store.vault === 'object') {
+            next.vault = clone(store.vault);
+        }
         return next;
     }
 

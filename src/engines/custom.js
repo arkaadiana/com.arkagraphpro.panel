@@ -19,25 +19,32 @@
             ]
         },
 
-        sample: function (steps, params) {
-            const config = params || this.defaults;
-            const points = config.anchors.slice().sort(function (left, right) {
+        preparePoints: function (params) {
+            const anchors = params && Array.isArray(params.anchors) ? params.anchors : this.defaults.anchors;
+            const sorted = anchors.filter(function (p) {
+                return p && Number.isFinite(p.t) && Number.isFinite(p.v);
+            }).map(function (p) { return { t: clamp(p.t, 0, 1), v: p.v }; }).sort(function (left, right) {
                 return left.t - right.t;
             });
+            const points = [{ t: 0, v: 0 }];
+            sorted.forEach(function (p) {
+                if (p.t <= 0 || p.t >= 1) return;
+                if (points[points.length - 1].t === p.t) points[points.length - 1] = p;
+                else points.push(p);
+            });
+            points.push({ t: 1, v: 1 });
+            return points;
+        },
+
+        sample: function (steps, params, times) {
+            const points = this.preparePoints(params);
             const samples = [];
 
-            if (points[0].t > 0) {
-                points.unshift({ t: 0, v: points[0].v });
-            }
-            if (points[points.length - 1].t < 1) {
-                points.push({ t: 1, v: points[points.length - 1].v });
-            }
-
             for (let i = 0; i < steps; i++) {
-                const t = i / (steps - 1);
+                const t = times ? times[i] : i / (steps - 1);
                 samples.push({
                     t: t,
-                    v: clamp(this.hermite(points, t), 0, 1.2)
+                    v: this.hermite(points, t)
                 });
             }
 
@@ -84,17 +91,14 @@
         },
 
         expression: function (params) {
-            const sorted = params.anchors.slice().sort(function (left, right) {
-                return left.t - right.t;
-            });
-            const times  = JSON.stringify(sorted.map(function (p) { return +p.t.toFixed(4); }));
-            const values = JSON.stringify(sorted.map(function (p) { return +p.v.toFixed(4); }));
+            const sorted = this.preparePoints(params);
+            const times  = JSON.stringify(sorted.map(function (p) { return p.t; }));
+            const values = JSON.stringify(sorted.map(function (p) { return p.v; }));
 
             return (
                 "var aT=" + times + ",aV=" + values + ";\n" +
                 "if(thisProperty.numKeys<2){value}else{\n" +
-                "var seg=1;\n" +
-                "while(seg<thisProperty.numKeys-1&&key(seg+1).time<=time)seg++;\n" +
+                arkaGraphEngine.segmentSearchSnippet() +
                 "var t0=key(seg).time,t1=key(seg+1).time;\n" +
                 "var v0=key(seg).value,v1=key(seg+1).value;\n" +
                 "if(time<=t0){v0}else if(time>=t1){v1}else{\n" +

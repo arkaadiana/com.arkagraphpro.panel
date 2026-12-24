@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "test": "node tests/regression.cjs",
     "build": "node build.js"
   },
   "keywords": [],

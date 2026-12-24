@@ -31,10 +31,9 @@ console.log('Mengunci (Obfuscating) kode...');
 
 const obfuscated = Obfuscator.obfuscate(combinedJs, {
     compact: true,
-    controlFlowFlattening: true,
-    controlFlowFlatteningThreshold: 1,
-    deadCodeInjection: true,
-    deadCodeInjectionThreshold: 0.5,
+    // Do not inflate per-frame math/render loops with dead branches and dispatchers.
+    controlFlowFlattening: false,
+    deadCodeInjection: false,
     stringArray: true,
     stringArrayEncoding: ['base64'],
     disableConsoleOutput: true,
@@ -50,5 +49,12 @@ cleanHtml = cleanHtml.replace('</body>', '    <script src="bundle.js"></script>\
 fs.writeFileSync(path.join(distDir, 'index.html'), cleanHtml);
 
 fs.copyFileSync(path.join(srcDir, 'styles.css'), path.join(distDir, 'styles.css'));
+
+console.log('Menyalin folder assets (icons, ffx, previews)...');
+const assetsSrc = path.join(srcDir, 'assets');
+const assetsDist = path.join(distDir, 'assets');
+if (fs.existsSync(assetsSrc)) {
+    fs.cpSync(assetsSrc, assetsDist, { recursive: true });
+}
 
 console.log('✅ BUILD CEP SUKSES! File aman di dalam folder dist/');

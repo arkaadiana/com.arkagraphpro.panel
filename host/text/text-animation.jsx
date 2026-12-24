@@ -44,10 +44,10 @@ function arkaGraphApplyTextAnimation(presetJSONString) {
         var outMarkerTime;
         var outAmountProp;
 
-        if (!preset) return "ERROR: Invalid text preset.";
+        if (!preset) return "ERROR: Invalid text preset data.";
 
         comp = arkaGraphGetActiveComposition();
-        if (!comp) return "ERROR: No active composition.";
+        if (!comp) return "ERROR: No active composition found. Please open a composition in After Effects.";
 
         for (layerIndex = 0; layerIndex < comp.selectedLayers.length; layerIndex++) {
             if (comp.selectedLayers[layerIndex] instanceof TextLayer) {
@@ -56,7 +56,7 @@ function arkaGraphApplyTextAnimation(presetJSONString) {
             }
         }
 
-        if (!layer) return "ERROR: Please select a text layer first.";
+        if (!layer) return "ERROR: No text layer selected. Please select a text layer first.";
 
         animMode = String(preset.animMode || "both").toLowerCase();
         animatorData = preset.animator || {};
@@ -110,17 +110,90 @@ function arkaGraphApplyTextAnimation(presetJSONString) {
         }
 
         span = layer.outPoint - layer.inPoint;
-        safeDuration = Math.min(preset.duration || 0.6, span * 0.3);
+        var reqDur = Number(preset.duration) || 0.6;
+        var maxAllowed = (animMode === "both") ? Math.max(0.2, (span - 0.1) * 0.45) : Math.max(0.2, span * 0.85);
+        safeDuration = Math.min(reqDur, maxAllowed);
+
+        var userPower = (typeof preset.power !== "undefined") ? Number(preset.power) : 100;
+        var userDelay = (typeof preset.delay !== "undefined") ? Number(preset.delay) : 35;
+
+        if (preset.id === "typewriterCursor") {
+            var srcDoc = layer.property("ADBE Text Properties").property("ADBE Text Document");
+            var curAccentRgb = preset.accentRgb || [0, 0.77, 0.65, 1];
+            var cursorMetrics = arkaGraphMeasureTypewriterCursor(layer, comp.time);
+
+            if (effectsGroup) {
+                for (var efIdx = effectsGroup.numProperties; efIdx >= 1; efIdx--) {
+                    var efName = effectsGroup.property(efIdx).name;
+                    if (efName.indexOf("[" + fxName + "]") !== -1) {
+                        effectsGroup.property(efIdx).remove();
+                    }
+                }
+            }
+            if (animators) {
+                for (var anIdx = animators.numProperties; anIdx >= 1; anIdx--) {
+                    var aName = animators.property(anIdx).name;
+                    if (aName.indexOf("[" + fxName + "]") !== -1) {
+                        animators.property(anIdx).remove();
+                    }
+                }
+            }
+
+            if (animMode === "in" || animMode === "both") {
+                inMarkerTime = arkaGraphGetSafeTextMarkerTime(markerProp, layer.inPoint + safeDuration, false);
+                arkaGraphAddTextMarker(markerProp, inMarkerTime, inTag);
+            }
+            if (animMode === "out" || animMode === "both") {
+                outMarkerTime = arkaGraphGetSafeTextMarkerTime(markerProp, layer.outPoint - safeDuration, true);
+                arkaGraphAddTextMarker(markerProp, outMarkerTime, outTag);
+            }
+
+            if (effectsGroup) {
+                var inBlinkRate = effectsGroup.addProperty("ADBE Slider Control");
+                inBlinkRate.name = "AG: Cursor Blink Rate [" + fxName + "]";
+                inBlinkRate.property("Slider").setValue(Math.max(0.1, Number(preset.cursorBlinkRate) || 3.0));
+
+                var inSymbol = effectsGroup.addProperty("ADBE Slider Control");
+                inSymbol.name = "AG: Cursor Symbol [" + fxName + "]";
+                var symVal = (preset.cursorChar === "_") ? 2 : ((preset.cursorChar === "\u2588" || preset.cursorChar === "█") ? 3 : ((preset.cursorChar === "" || preset.cursorChar === "none") ? 4 : 1));
+                inSymbol.property("Slider").setValue(symVal);
+
+                var inStable = effectsGroup.addProperty("ADBE Checkbox Control");
+                inStable.name = "AG: Stable Position [" + fxName + "]";
+                var isStable = (typeof preset.cursorStable !== "undefined") ? (preset.cursorStable ? 1 : 0) : 1;
+                inStable.property("Checkbox").setValue(isStable);
+
+                var inMatchColor = effectsGroup.addProperty("ADBE Checkbox Control");
+                inMatchColor.name = "AG: Match Text Color [" + fxName + "]";
+                inMatchColor.property("Checkbox").setValue((preset.cursorColorMode === "accent" || preset.cursorColorMode === "custom") ? 0 : 1);
+
+                var inColor = effectsGroup.addProperty("ADBE Color Control");
+                inColor.name = "AG: Cursor Color [" + fxName + "]";
+                inColor.property("Color").setValue(curAccentRgb);
+            }
+
+            if (srcDoc && srcDoc.canSetExpression) {
+                srcDoc.expression = arkaGraphBuildTypewriterSourceTextExpression(inTag, (animMode === "out" || animMode === "both") ? outTag : null, fxName);
+            }
+
+            arkaGraphBuildTypewriterCursorColorAnimator(animators, fxName, curAccentRgb);
+            arkaGraphBuildTypewriterCursorOpacityAnimator(animators, fxName);
+            arkaGraphBuildTypewriterCursorPositionAnimator(animators, fxName, cursorMetrics);
+
+            app.endUndoGroup();
+            undoStarted = false;
+            return "OK: Text animation applied.";
+        }
 
         if (animMode === "in" || animMode === "both") {
             if (effectsGroup) {
                 inPower = effectsGroup.addProperty("ADBE Slider Control");
                 inPower.name = inPowerName;
-                inPower.property("Slider").setValue(100);
+                inPower.property("Slider").setValue(userPower);
 
                 inDelay = effectsGroup.addProperty("ADBE Slider Control");
                 inDelay.name = inDelayName;
-                inDelay.property("Slider").setValue(35);
+                inDelay.property("Slider").setValue(userDelay);
             }
 
             inMarkerTime = arkaGraphGetSafeTextMarkerTime(markerProp, layer.inPoint + safeDuration, false);
@@ -128,6 +201,9 @@ function arkaGraphApplyTextAnimation(presetJSONString) {
 
             if (preset.id === "scatterExplode") {
                 arkaGraphAddScatterPositionAnimator(animators, fxName, "IN", false, inPowerName, inDelayName, inTag);
+            }
+            if (preset.id === "ransomSlap") {
+                arkaGraphAddRansomTiltAnimator(animators, fxName, "IN", Number(preset.staticRandomTilt) || 8);
             }
 
             inAmountProp = arkaGraphBuildTextSubAnimator(animators, fxName, preset, animatorData, "IN", false, is3DPreset);
@@ -140,11 +216,11 @@ function arkaGraphApplyTextAnimation(presetJSONString) {
             if (effectsGroup) {
                 outPower = effectsGroup.addProperty("ADBE Slider Control");
                 outPower.name = outPowerName;
-                outPower.property("Slider").setValue(100);
+                outPower.property("Slider").setValue(userPower);
 
                 outDelay = effectsGroup.addProperty("ADBE Slider Control");
                 outDelay.name = outDelayName;
-                outDelay.property("Slider").setValue(35);
+                outDelay.property("Slider").setValue(userDelay);
             }
 
             outMarkerTime = arkaGraphGetSafeTextMarkerTime(markerProp, layer.outPoint - safeDuration, true);
@@ -280,6 +356,16 @@ function arkaGraphBuildTextSubAnimator(animators, fxName, preset, animatorData, 
         arkaGraphAddTextAnimatorProperty(animatorProps, ["ADBE Text Tracking Amount", "ADBE Text Tracking"], Number(animatorData.tracking));
     }
 
+    if (typeof animatorData.skew !== "undefined") {
+        var skewVal = Number(animatorData.skew);
+        if (isOutPhase) skewVal = -skewVal;
+        arkaGraphAddTextAnimatorProperty(animatorProps, ["ADBE Text Skew", "Skew"], skewVal);
+    }
+
+    if (typeof animatorData.skewAxis !== "undefined") {
+        arkaGraphAddTextAnimatorProperty(animatorProps, ["ADBE Text Skew Axis", "Skew Axis"], Number(animatorData.skewAxis));
+    }
+
     if (typeof animatorData.rotation !== "undefined") {
         rotationValue = Number(animatorData.rotation);
         if (isOutPhase && (preset.id === "chaoticRandom" || preset.id === "scatterExplode" || preset.id === "spiralVortex" || preset.id === "whipSwing" || preset.id === "zoomRotate3D" || preset.id === "swingingRotate")) {
@@ -323,6 +409,12 @@ function arkaGraphBuildTextSubAnimator(animators, fxName, preset, animatorData, 
 
     selector = selectors.addProperty("ADBE Text Expressible Selector");
     selector.name = "ArkaGraph Engine";
+    if (preset.advanced && preset.advanced.basedOn) {
+        try {
+            var basedOnProp = arkaGraphGetTextProperty(selector, ["ADBE Text Expressible Based On", "Based On"]);
+            if (basedOnProp) basedOnProp.setValue(Number(preset.advanced.basedOn));
+        } catch (basedOnErr) {}
+    }
     amountProp = arkaGraphGetTextProperty(selector, ["ADBE Text Expressible Amount", "Amount"]);
     if (!amountProp) {
         try {
@@ -357,5 +449,26 @@ function arkaGraphAddScatterPositionAnimator(animators, fxName, phase, isOutPhas
     }
     if (amountProp) {
         amountProp.expression = arkaGraphBuildScatterExplodeExpression(tag, isOutPhase, powerName, delayName);
+    }
+}
+
+function arkaGraphAddRansomTiltAnimator(animators, fxName, phase, tiltDeg) {
+    var animator = animators.addProperty("ADBE Text Animator");
+    animator.name = "AG: " + fxName + " (" + phase + ") [Cutout Tilt]";
+    var animatorProps = arkaGraphGetTextProperty(animator, ["ADBE Text Animator Properties", "Properties"]);
+    arkaGraphAddTextAnimatorProperty(animatorProps, ["ADBE Text Rotation", "Rotation"], Number(tiltDeg || 8));
+
+    var selectors = arkaGraphGetTextProperty(animator, ["ADBE Text Selectors", "Selectors"]);
+    var selector = selectors.addProperty("ADBE Text Expressible Selector");
+    selector.name = "ArkaGraph Cutout Tilt";
+    var amountProp = arkaGraphGetTextProperty(selector, ["ADBE Text Expressible Amount", "Amount"]);
+    if (!amountProp) {
+        try { amountProp = selector.property(2); } catch (e) {}
+    }
+    if (amountProp && amountProp.canSetExpression) {
+        amountProp.expression =
+            "seedRandom(textIndex * 97 + index * 13, true);\n" +
+            "var r = random(-100, 100);\n" +
+            "[r, r, r];";
     }
 }

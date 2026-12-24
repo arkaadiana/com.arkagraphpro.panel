@@ -3,12 +3,21 @@
     const AG = window.AG;
 
     function getCurrentSnapshot() {
-        return { engine: AG.state.engine, params: AG.clone(AG.state.params[AG.state.engine]) };
+        return { engine: AG.state.engine, params: AG.clone(AG.state.params[AG.state.engine]),
+            posterizeFps: AG.state.posterizeFps || 0, previewTiming: AG.clone(AG.state.previewTiming),
+            viewport: AG.getCanvasViewport ? AG.getCanvasViewport() : null };
     }
 
-    function setEngine(engineKey) {
+    function setEngine(engineKey, options) {
         AG.state.engine = engineKey;
         AG.scaleY = 1.0;
+        AG.state.manualZoom = false;
+        const zoomHint = document.getElementById('canvas-zoom-hint');
+        if (zoomHint) {
+            clearTimeout(zoomHint._fadeTimer);
+            zoomHint.classList.remove('active');
+            zoomHint.textContent = 'Ctrl + Scroll to Zoom';
+        }
         document.querySelectorAll('.eng-tab').forEach(function (tab) {
             tab.classList.toggle('active', tab.dataset.engine === engineKey);
         });
@@ -18,9 +27,15 @@
         AG.dom.presetEngineLabel.textContent = 'MODULE: ' + engineKey.toUpperCase();
         AG.syncCurrentInputs();
         AG.draw();
+        if (AG.history && (!options || !options.skipHistory)) {
+            AG.history.push('Module: ' + engineKey.toUpperCase(), 'baseline');
+        }
     }
 
     function applyPresetState(preset) {
+        if (typeof AG.captureReferenceCurve === 'function') {
+            AG.captureReferenceCurve(true);
+        }
         const defaults = AG.clone(window.ArkaGraphEngine.get(preset.engine).defaults);
         const merged = Object.assign(defaults, AG.clone(preset.params || {}));
         if (preset.engine === 'bezier' && !merged.mode) merged.mode = 'value';
@@ -39,10 +54,12 @@
             AG.state.params.bezier.mode = currentBezierMode || AG.state.params.bezier.mode || 'value';
         }
         AG.scaleY = 1.0;
+        AG.state.manualZoom = false;
         AG.syncCurrentInputs();
         AG.state.referenceCurve = null;
         AG.notifyPresetDirty();
         AG.draw();
+        if (AG.history) AG.history.push('Reset Graph', 'baseline');
         AG.setStatus('GRAPH RESET ✓', 'ok');
     }
 

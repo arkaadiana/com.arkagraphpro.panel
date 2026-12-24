@@ -20,9 +20,12 @@
         AG.dom.canvasBackground.style.backgroundImage = enabled ? 'url("' + background.dataUrl + '")' : '';
     }
 
-    function captureReferenceCurve() {
+    function captureReferenceCurve(replace, snapshot) {
         if (!isGhostEnabled()) { AG.state.referenceCurve = null; return; }
-        AG.state.referenceCurve = AG.getCurrentSnapshot();
+        // Editing an existing reference must not make the ghost follow the edit.
+        // Only an explicit baseline action (Apply, Sync or preset) replaces it.
+        if (AG.state.referenceCurve && !replace) return;
+        AG.state.referenceCurve = AG.clone(snapshot || AG.getCurrentSnapshot());
     }
 
     function refreshFeatureVisibility() {
@@ -39,6 +42,7 @@
             closeButtons: [AG.dom.settingsCloseButton, AG.dom.settingsDoneButton],
             enableMirror: AG.dom.settingsEnableMirror,
             enableGhost: AG.dom.settingsEnableGhost,
+            undoModeButtons: AG.dom.settingsUndoModeButtons,
             backgroundEnabled: AG.dom.settingsBackgroundEnabled,
             backgroundInput: AG.dom.settingsBackgroundInput,
             backgroundChoose: AG.dom.settingsBackgroundChoose,
@@ -48,12 +52,21 @@
             backgroundMessage: AG.dom.settingsBackgroundMessage,
             themeGrid: AG.dom.settingsThemeGrid,
             accentGrid: AG.dom.settingsAccentGrid,
+            shortcutsList: AG.dom.settingsShortcutsList,
+            gesturesList: AG.dom.settingsGesturesList,
+            resetShortcuts: AG.dom.settingsResetShortcuts,
             onChange: function (nextSettings) {
                 AG.currentSettings = nextSettings;
                 applyGraphBackground();
                 refreshFeatureVisibility();
                 if (AG.presetManager) AG.presetManager.refresh();
+                if (window.ArkaGraphShortcuts && window.ArkaGraphShortcuts.syncUiTags) {
+                    window.ArkaGraphShortcuts.syncUiTags();
+                }
                 AG.draw();
+                if (typeof AG.onThemeChange === 'function') {
+                    AG.onThemeChange();
+                }
             }
         });
         AG.currentSettings = AG.settingsPanel.getSettings();

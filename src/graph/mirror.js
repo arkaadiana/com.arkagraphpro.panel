@@ -35,6 +35,7 @@
         AG.applyPresetState({ engine: mirrored.engine, params: mirrored.params });
         AG.notifyPresetDirty();
         if (AG.presetManager) AG.presetManager.setEngine(AG.state.engine);
+        if (AG.history) AG.history.push('Mirror Graph', 'baseline');
         AG.setStatus(mirrored.engine === 'custom' ? 'MIRRORED AS CUSTOM ✓' : 'GRAPH MIRRORED ✓', 'ok');
     }
 

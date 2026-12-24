@@ -20,13 +20,18 @@
         <Extension Id="com.arkagraph.panel">
             <DispatchInfo>
                 <Resources>
-                    <MainPath>./dist/index.html</MainPath>
+                    <!-- Toggle MainPath: highlight and press Ctrl + / -->
+                    <MainPath>./src/index.html</MainPath>
+                    <!-- <MainPath>./dist/index.html</MainPath> -->
+
                     <ScriptPath>./host/index.jsx</ScriptPath>
                     <CEFCommandLine>
                         <Parameter>--enable-nodejs</Parameter>
                         <Parameter>--mixed-context</Parameter>
                         <Parameter>--allow-file-access-from-files</Parameter>
                         <Parameter>--allow-running-insecure-content</Parameter>
+                        <Parameter>--disable-application-cache</Parameter>
+                        <Parameter>--disable-gpu-shader-disk-cache</Parameter>
                     </CEFCommandLine>
                 </Resources>
                 <Lifecycle>
@@ -34,7 +39,11 @@
                 </Lifecycle>
                 <UI>
                     <Type>Panel</Type>
-                    <Menu>ArkaGraph</Menu>
+
+                    <!-- Toggle Menu Title: highlight and press Ctrl + / -->
+                    <Menu>ArkaGraph Dev</Menu>
+                    <!-- <Menu>ArkaGraph</Menu> -->
+
                     <Geometry>
                         <Size>
                             <Width>360</Width>

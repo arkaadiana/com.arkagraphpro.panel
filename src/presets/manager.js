@@ -348,6 +348,9 @@
             });
             activePresetId = preset.id;
             render();
+            if (root.ArkaGraphHistory) {
+                root.ArkaGraphHistory.push('Preset: ' + preset.label, 'baseline');
+            }
         }
 
         function createPresetCard(preset) {

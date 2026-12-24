@@ -18,12 +18,12 @@
         };
     };
 
-    arkaGraphEngine.sample = function (key, params, steps) {
+    arkaGraphEngine.sample = function (key, params, steps, times) {
         const definition = this.get(key);
         if (!definition || typeof definition.sample !== 'function') {
             return [];
         }
-        return definition.sample(steps, this.clone(params));
+        return definition.sample(Math.max(2, Math.round(steps || 80)), params, times);
     };
 
     arkaGraphEngine.expression = function (key, params) {

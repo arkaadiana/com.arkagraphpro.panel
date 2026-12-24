@@ -6,11 +6,30 @@
     const DEFAULTS = {
         features: {
             mirrorEnabled: true,
-            ghostEnabled: true
+            ghostEnabled: true,
+            undoMode: 'step' // 'step' (Per Point) or 'full' (Full Curve)
         },
         appearance: {
             theme: 'carbon',
             accent: 'mint'
+        },
+        shortcuts: {
+            apply: 'Ctrl+Enter',
+            bake: 'Ctrl+B',
+            undo: 'Ctrl+Z',
+            redo: 'Ctrl+Y',
+            mirror: 'Ctrl+M',
+            resetGraph: 'Ctrl+Alt+R',
+            clearExpr: 'Ctrl+Alt+C',
+            engine1: '1',
+            engine2: '2',
+            engine3: '3',
+            engine4: '4',
+            engine5: '5',
+            engine6: '6',
+            addBeatMarker: '*',
+            applyShake: 'Alt+S',
+            bakeShake: 'Alt+B'
         },
         background: {
             enabled: false,
@@ -34,6 +53,7 @@
         if (partial && partial.features) {
             next.features.mirrorEnabled = partial.features.mirrorEnabled !== false;
             next.features.ghostEnabled = partial.features.ghostEnabled !== false;
+            next.features.undoMode = (partial.features.undoMode === 'full') ? 'full' : 'step';
         }
 
         if (partial && partial.appearance) {
@@ -43,6 +63,10 @@
             if (partial.appearance.accent) {
                 next.appearance.accent = partial.appearance.accent;
             }
+        }
+
+        if (partial && partial.shortcuts && typeof partial.shortcuts === 'object') {
+            next.shortcuts = Object.assign({}, base.shortcuts, partial.shortcuts);
         }
 
         if (partial && partial.background) {

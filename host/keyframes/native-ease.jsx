@@ -1,8 +1,8 @@
-function arkaGraphApplyNativeEase(x1, y1, x2, y2) {
+function arkaGraphApplyNativeEase(x1, y1, x2, y2, fallbackExpression) {
     var undoStarted = false;
 
     try {
-        var comp = app.project.activeItem;
+        var comp = arkaGraphGetActiveComposition();
         var props;
         var influenceOut;
         var influenceIn;
@@ -26,11 +26,13 @@ function arkaGraphApplyNativeEase(x1, y1, x2, y2) {
         var dimensionIndex;
         var startComponent;
         var endComponent;
+        var appliedSegments = 0;
+        var propertySegments;
 
-        if (!comp) return "ERROR: No active composition.";
+        if (!comp) return "ERROR: No active composition found. Please open a composition in After Effects.";
 
         props = arkaGraphGetSelectedKeyframeProperties(comp);
-        if (props.length === 0) return "ERROR: No keys selected.";
+        if (props.length === 0) return "ERROR: No keyframes selected. Please select at least two keyframes in After Effects.";
 
         app.beginUndoGroup("ArkaGraph: Apply Ease");
         undoStarted = true;
@@ -42,15 +44,37 @@ function arkaGraphApplyNativeEase(x1, y1, x2, y2) {
 
         for (propIndex = 0; propIndex < props.length; propIndex++) {
             prop = props[propIndex];
+            if (!arkaGraphIsNumericProperty(prop)) continue;
+            // COLOR exposes one temporal ease, rather than four independent
+            // channel eases. Use the exact RGBA expression to preserve the curve.
+            var spatialFallback = (prop.propertyValueType === PropertyValueType.TwoD_SPATIAL || prop.propertyValueType === PropertyValueType.ThreeD_SPATIAL) &&
+                (y1 < 0 || y1 > 1 || y2 < 0 || y2 > 1);
+            if (prop.propertyValueType === PropertyValueType.COLOR || spatialFallback) {
+                var colorExpression = arkaGraphScopeExpression(prop, fallbackExpression || "", false);
+                if (colorExpression && prop.canSetExpression) {
+                    prop.expression = colorExpression;
+                    prop.expressionEnabled = true;
+                    prop.valueAtTime(comp.time, false);
+                    if (prop.expressionError) throw new Error(prop.expressionError);
+                    appliedSegments++;
+                }
+                continue;
+            }
+            propertySegments = 0;
             selectedKeys = [];
 
             for (keyIndex = 1; keyIndex <= prop.numKeys; keyIndex++) {
                 if (prop.keySelected(keyIndex)) selectedKeys.push(keyIndex);
             }
 
-            for (keyIndex = 0; keyIndex < selectedKeys.length; keyIndex++) {
+            // Selecting the property applies to all adjacent segments. Selecting keys
+            // applies only where both endpoints are selected, matching Bake.
+            if (selectedKeys.length === 0) {
+                for (keyIndex = 1; keyIndex <= prop.numKeys; keyIndex++) selectedKeys.push(keyIndex);
+            }
+            for (keyIndex = 0; keyIndex < selectedKeys.length - 1; keyIndex++) {
                 selectedKeyIndex = selectedKeys[keyIndex];
-                if (selectedKeyIndex >= prop.numKeys) continue;
+                if (selectedKeys[keyIndex + 1] !== selectedKeyIndex + 1) continue;
 
                 valueStart = prop.keyValue(selectedKeyIndex);
                 valueEnd = prop.keyValue(selectedKeyIndex + 1);
@@ -60,19 +84,14 @@ function arkaGraphApplyNativeEase(x1, y1, x2, y2) {
 
                 if (!isSpatial) {
                     if (prop.propertyValueType === PropertyValueType.TwoD) dimension = 2;
-                    if (prop.propertyValueType === PropertyValueType.ThreeD || prop.propertyValueType === PropertyValueType.COLOR) dimension = 3;
-                    if (prop.propertyValueType === PropertyValueType.FourD) dimension = 4;
+                    if (prop.propertyValueType === PropertyValueType.ThreeD) dimension = 3;
                 }
 
                 easeIn = [];
                 easeOut = [];
 
                 if (isSpatial) {
-                    distanceSum = 0;
-                    for (spatialIndex = 0; spatialIndex < valueStart.length; spatialIndex++) {
-                        distanceSum += Math.pow(valueEnd[spatialIndex] - valueStart[spatialIndex], 2);
-                    }
-                    averageSpeed = duration === 0 ? 0 : Math.sqrt(distanceSum) / duration;
+                    averageSpeed = duration === 0 ? 0 : arkaGraphSpatialSegmentLength(prop, selectedKeyIndex) / duration;
                     easeIn.push(new KeyframeEase(((1 - y2) / effectiveX2) * averageSpeed, influenceIn));
                     easeOut.push(new KeyframeEase((y1 / effectiveX1) * averageSpeed, influenceOut));
                 } else {
@@ -85,14 +104,26 @@ function arkaGraphApplyNativeEase(x1, y1, x2, y2) {
                     }
                 }
 
-                prop.setTemporalEaseAtKey(selectedKeyIndex, prop.keyInTemporalEase(selectedKeyIndex), easeOut);
-                prop.setTemporalEaseAtKey(selectedKeyIndex + 1, easeIn, prop.keyOutTemporalEase(selectedKeyIndex + 1));
+                // Hold/Linear and Auto Bezier can otherwise override the requested ease.
+                var preservedIn = prop.keyInTemporalEase(selectedKeyIndex);
+                var preservedOut = prop.keyOutTemporalEase(selectedKeyIndex + 1);
+                prop.setInterpolationTypeAtKey(selectedKeyIndex, prop.keyInInterpolationType(selectedKeyIndex), KeyframeInterpolationType.BEZIER);
+                prop.setInterpolationTypeAtKey(selectedKeyIndex + 1, KeyframeInterpolationType.BEZIER, prop.keyOutInterpolationType(selectedKeyIndex + 1));
+                prop.setTemporalAutoBezierAtKey(selectedKeyIndex, false);
+                prop.setTemporalAutoBezierAtKey(selectedKeyIndex + 1, false);
+                prop.setTemporalContinuousAtKey(selectedKeyIndex, false);
+                prop.setTemporalContinuousAtKey(selectedKeyIndex + 1, false);
+                prop.setTemporalEaseAtKey(selectedKeyIndex, preservedIn, easeOut);
+                prop.setTemporalEaseAtKey(selectedKeyIndex + 1, easeIn, preservedOut);
+                appliedSegments++;
+                propertySegments++;
             }
+            if (propertySegments > 0 && prop.canSetExpression && prop.expression) prop.expression = "";
         }
 
         app.endUndoGroup();
         undoStarted = false;
-        return "OK";
+        return appliedSegments > 0 ? "OK" : "ERROR: Select both endpoints of an adjacent keyframe segment.";
     } catch (e) {
         arkaGraphCloseUndoGroup(undoStarted);
         return "ERROR: " + e.toString();
@@ -101,7 +132,7 @@ function arkaGraphApplyNativeEase(x1, y1, x2, y2) {
 
 function arkaGraphSyncFromAE() {
     try {
-        var comp = app.project.activeItem;
+        var comp = arkaGraphGetActiveComposition();
         var props;
         var prop;
         var selectedKeys;
@@ -127,35 +158,52 @@ function arkaGraphSyncFromAE() {
         if (props.length === 0) return null;
 
         prop = props[0];
+        if (prop.canSetExpression && prop.expressionEnabled && prop.expression) {
+            var controls = prop.expression.match(/var x1=([^,;\n]+),y1=([^,;\n]+),x2=([^,;\n]+),y2=([^,;\n]+);/);
+            if (controls) {
+                var parsed = { x1: parseFloat(controls[1]), y1: parseFloat(controls[2]), x2: parseFloat(controls[3]), y2: parseFloat(controls[4]) };
+                if (isFinite(parsed.x1) && isFinite(parsed.y1) && isFinite(parsed.x2) && isFinite(parsed.y2)) return JSON.stringify(parsed);
+            }
+            return "ERROR: The selected property uses an expression that cannot be read as a Bezier curve.";
+        }
         selectedKeys = [];
 
         for (keyIndex = 1; keyIndex <= prop.numKeys; keyIndex++) {
             if (prop.keySelected(keyIndex)) selectedKeys.push(keyIndex);
         }
 
-        if (selectedKeys.length === 0) return null;
-
-        firstKey = selectedKeys[0];
+        firstKey = selectedKeys.length ? selectedKeys[0] : 1;
         if (firstKey >= prop.numKeys && prop.numKeys > 1) firstKey = firstKey - 1;
+        var outInterpolation = prop.keyOutInterpolationType(firstKey);
+        var inInterpolation = prop.keyInInterpolationType(firstKey + 1);
+        if (outInterpolation === KeyframeInterpolationType.HOLD) return "ERROR: Hold interpolation cannot be read as a Bezier curve.";
+        if (outInterpolation === KeyframeInterpolationType.LINEAR && inInterpolation === KeyframeInterpolationType.LINEAR) {
+            return JSON.stringify({ x1: 1 / 3, y1: 1 / 3, x2: 2 / 3, y2: 2 / 3 });
+        }
 
         valueStart = prop.keyValue(firstKey);
         valueEnd = prop.keyValue(firstKey + 1);
-        duration = comp.time - prop.keyTime(firstKey);
+        duration = prop.keyTime(firstKey + 1) - prop.keyTime(firstKey);
         valueDelta = 0;
+        var easeDimension = 0;
 
         if (prop.propertyValueType === PropertyValueType.TwoD_SPATIAL || prop.propertyValueType === PropertyValueType.ThreeD_SPATIAL) {
-            distanceSum = 0;
-            for (spatialIndex = 0; spatialIndex < valueStart.length; spatialIndex++) {
-                distanceSum += Math.pow(valueEnd[spatialIndex] - valueStart[spatialIndex], 2);
-            }
-            valueDelta = Math.sqrt(distanceSum);
+            valueDelta = arkaGraphSpatialSegmentLength(prop, firstKey);
         } else {
             valueDelta = (valueEnd instanceof Array ? valueEnd[0] : valueEnd) - (valueStart instanceof Array ? valueStart[0] : valueStart);
+            if (valueStart instanceof Array && prop.propertyValueType !== PropertyValueType.COLOR) {
+                for (var d = 1; d < valueStart.length; d++) {
+                    if (Math.abs(valueEnd[d] - valueStart[d]) > Math.abs(valueDelta)) {
+                        valueDelta = valueEnd[d] - valueStart[d];
+                        easeDimension = d;
+                    }
+                }
+            }
         }
 
         averageSpeed = duration === 0 ? 0 : valueDelta / duration;
-        easeOut = prop.keyOutTemporalEase(firstKey)[0];
-        easeIn = prop.keyInTemporalEase(firstKey + 1)[0];
+        easeOut = prop.keyOutTemporalEase(firstKey)[easeDimension];
+        easeIn = prop.keyInTemporalEase(firstKey + 1)[easeDimension];
         x1 = easeOut.influence / 100;
         x2 = 1 - easeIn.influence / 100;
 
@@ -167,13 +215,11 @@ function arkaGraphSyncFromAE() {
             y2 = 1;
         }
 
-        y1 = Math.max(-5, Math.min(5, y1));
-        y2 = Math.max(-5, Math.min(5, y2));
         if (isNaN(y1) || !isFinite(y1)) y1 = x1;
         if (isNaN(y2) || !isFinite(y2)) y2 = x2;
 
         return JSON.stringify({ x1: x1, y1: y1, x2: x2, y2: y2 });
     } catch (e) {
-        return "ERROR: " + e.toString();
+        return "ERROR: Failed to read keyframes: " + e.toString();
     }
 }
