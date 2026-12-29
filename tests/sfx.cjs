@@ -60,8 +60,10 @@ module.exports = function runSfxTests() {
         assert.ok(store.SFX_PACK_CONFIG && store.SFX_PACK_CONFIG.downloadUrl.indexOf('https://') === 0);
         assert.equal(typeof store.getStarterPackDir, 'function');
         assert.ok(store.getDefaultPackInstallDir().indexOf('4Rrka-Motion-Supply') !== -1);
+        assert.ok(store.getPacksRootDir().endsWith('SFX'));
+        assert.ok(read('sfx-packs.json').includes('4Rrka-Motion-Supply.zip'));
         assert.ok(read('src/sfx/render.js').includes('Install Full Pack'));
-        assert.ok(read('src/sfx/api.js').includes('downloadAndExtractPack'));
+        assert.ok(read('src/sfx/api.js').includes('downloadAndExtractPack') && read('src/sfx/api.js').includes('fetchPackCatalog'));
 
         assert.equal(store.getCacheDir(), cacheDir);
         store.saveCacheMetaEntry(cacheDir, {

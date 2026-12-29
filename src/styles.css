@@ -7917,6 +7917,7 @@ body {
 .sfx-pack-banner {
     grid-column: 1 / -1;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 6px;
@@ -7936,13 +7937,15 @@ body {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    min-width: 0;
 }
 
 .sfx-pack-actions {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
-    flex-shrink: 0;
+    max-width: 100%;
 }
 
 .sfx-pack-mini-btn {

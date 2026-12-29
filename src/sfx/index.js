@@ -17,7 +17,10 @@
         localItems: [],
         localCategories: [],
         localSourceKind: 'none',
+        availablePacks: [],
+        catalogLoaded: false,
         packInstalling: false,
+        installingPackId: '',
         packProgressText: '',
         packError: '',
         cachedItems: [],
@@ -142,11 +145,40 @@
         return out;
     }
 
+    function annotatePacks(m, list) {
+        const src = Array.isArray(list) && list.length > 0
+            ? list
+            : (m.store && m.store.SFX_PACK_CONFIG ? [m.store.SFX_PACK_CONFIG] : []);
+        return src.map(function (p) {
+            const installed = (m.store && typeof m.store.isPackInstalled === 'function')
+                ? m.store.isPackInstalled(p.folderName)
+                : false;
+            return Object.assign({}, p, { installed: installed });
+        });
+    }
+
+    async function refreshPackCatalog() {
+        const m = getModules();
+        if (!m.store || !m.api || typeof m.api.fetchPackCatalog !== 'function') return;
+        const cfg = m.store.SFX_PACK_CONFIG;
+        if (!cfg) return;
+        const fallback = [cfg];
+        const prevKey = JSON.stringify(sfxState.availablePacks.map(function (p) { return p.id + ':' + !!p.installed; }));
+        const list = await m.api.fetchPackCatalog(cfg.manifestUrl, fallback);
+        sfxState.availablePacks = annotatePacks(m, list);
+        sfxState.catalogLoaded = true;
+        const nextKey = JSON.stringify(sfxState.availablePacks.map(function (p) { return p.id + ':' + !!p.installed; }));
+        if (prevKey !== nextKey && sfxState.source === 'local') {
+            renderView();
+        }
+    }
+
     function renderView() {
         const m = getModules();
         const container = getContainer();
         if (!container || !m.store || !m.ui) return;
         const prefs = m.store.loadPrefs();
+        sfxState.availablePacks = annotatePacks(m, sfxState.availablePacks);
         const counts = computeCounts(prefs);
         m.ui.render(container, sfxState, prefs, counts, sfxState.localCategories, handlers);
     }
@@ -165,9 +197,11 @@
                 return;
             }
         }
-        const packDir = typeof m.store.getDefaultPackInstallDir === 'function' ? m.store.getDefaultPackInstallDir() : '';
-        if (packDir) {
-            const packItems = m.store.scanLocalSfx(packDir);
+        const packsRoot = typeof m.store.getPacksRootDir === 'function'
+            ? m.store.getPacksRootDir()
+            : (typeof m.store.getDefaultPackInstallDir === 'function' ? m.store.getDefaultPackInstallDir() : '');
+        if (packsRoot) {
+            const packItems = m.store.scanLocalSfx(packsRoot);
             if (packItems.length > 0) {
                 sfxState.localItems = packItems;
                 sfxState.localSourceKind = 'pack';
@@ -314,6 +348,9 @@
             scanLocal(prefs);
         }
         await computeItems();
+        if (!sfxState.catalogLoaded) {
+            refreshPackCatalog();
+        }
     }
 
     async function importSfx(item) {
@@ -486,26 +523,30 @@
             if (!m.store) return;
             m.store.savePrefs({ packUrl: String(urlVal || '').trim() });
         },
-        onOpenPackLink: function () {
+        onOpenPackLink: function (packObj) {
             const m = getModules();
             const cfg = m.store && m.store.SFX_PACK_CONFIG;
-            const url = (cfg && cfg.releasePageUrl) || 'https://github.com/arkaadiana';
+            const url = (packObj && packObj.releasePageUrl) || (cfg && cfg.releasePageUrl) || 'https://github.com/arkaadiana';
             if (typeof AG.openExternalLink === 'function') {
                 AG.openExternalLink(url);
             } else if (typeof root.open === 'function') {
                 root.open(url, '_blank');
             }
         },
-        onInstallFullPack: async function () {
+        onInstallFullPack: async function (packObj) {
             const m = getModules();
             if (!m.store || !m.api || typeof m.api.downloadAndExtractPack !== 'function' || sfxState.packInstalling) return;
             const prefs = m.store.loadPrefs();
             const cfg = m.store.SFX_PACK_CONFIG || {};
-            const zipUrl = (prefs.packUrl && prefs.packUrl.trim()) || cfg.downloadUrl;
-            const destDir = typeof m.store.getDefaultPackInstallDir === 'function' ? m.store.getDefaultPackInstallDir() : '';
+            const targetPack = (packObj && packObj.downloadUrl) ? packObj : null;
+            const zipUrl = (targetPack && targetPack.downloadUrl) || (prefs.packUrl && prefs.packUrl.trim()) || cfg.downloadUrl;
+            const folderName = (targetPack && targetPack.folderName) || cfg.folderName;
+            const packsRoot = typeof m.store.getPacksRootDir === 'function' ? m.store.getPacksRootDir() : '';
+            const destDir = typeof m.store.getDefaultPackInstallDir === 'function' ? m.store.getDefaultPackInstallDir(folderName) : '';
             if (!zipUrl || !destDir) return;
 
             sfxState.packInstalling = true;
+            sfxState.installingPackId = targetPack ? targetPack.id : (cfg.id || 'vol1');
             sfxState.packError = '';
             sfxState.packProgressText = 'Starting download...';
             sfxState.source = 'local';
@@ -527,17 +568,19 @@
                     const progLabel = document.getElementById('sfx-pack-status-text');
                     if (progLabel) progLabel.textContent = sfxState.packProgressText;
                 });
-                const updated = m.store.savePrefs({ localFolder: destDir });
+                const updated = m.store.savePrefs({ localFolder: packsRoot || destDir });
                 sfxState.packInstalling = false;
+                sfxState.installingPackId = '';
                 sfxState.packProgressText = '';
                 sfxState.packError = '';
                 scanLocal(updated);
                 await computeItems();
                 if (typeof AG.setStatus === 'function') {
-                    AG.setStatus('FULL SFX PACK INSTALLED (' + sfxState.localItems.length + ') \u2713', 'ok');
+                    AG.setStatus('SFX PACK INSTALLED (' + sfxState.localItems.length + ') \u2713', 'ok');
                 }
             } catch (errPack) {
                 sfxState.packInstalling = false;
+                sfxState.installingPackId = '';
                 sfxState.packProgressText = '';
                 sfxState.packError = errPack && errPack.message ? errPack.message : 'Download failed';
                 renderView();

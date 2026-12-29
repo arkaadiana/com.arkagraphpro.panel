@@ -261,8 +261,11 @@
 
         if (state.source === 'local' && state.category === 'all' && state.localItems.length === 0) {
             if (createEmpty) {
+                const packs = Array.isArray(state.availablePacks) ? state.availablePacks : [];
+                const uninstalled = packs.filter(function (p) { return !p.installed; });
+                const primaryPack = uninstalled[0] || packs[0] || null;
                 const descText = state.packInstalling
-                    ? (state.packProgressText || 'Downloading and extracting 4Rrka Motion Supply SFX...')
+                    ? (state.packProgressText || 'Downloading and extracting SFX pack...')
                     : (state.packError
                         ? ('Pack install failed (' + state.packError + '). Open the release link or pick a local folder.')
                         : 'Install the full 4Rrka Motion Supply pack in 1 click, download manually via link, or choose a local folder.');
@@ -272,9 +275,9 @@
                     title: state.packInstalling ? 'Installing SFX Pack...' : 'Get Started with Local SFX',
                     description: descText,
                     actions: [
-                        { id: 'sfx-empty-install-pack', label: state.packInstalling ? (state.packProgressText || 'Installing...') : 'Install Full Pack', variant: 'primary', onClick: handlers.onInstallFullPack },
+                        { id: 'sfx-empty-install-pack', label: state.packInstalling ? (state.packProgressText || 'Installing...') : 'Install Full Pack', variant: 'primary', onClick: function () { handlers.onInstallFullPack(primaryPack); } },
                         { id: 'sfx-empty-pick-folder', label: 'Choose Folder', variant: 'secondary', onClick: handlers.onPickLocalFolder },
-                        { id: 'sfx-empty-open-link', label: 'Download Link \u2197', variant: 'secondary', onClick: handlers.onOpenPackLink },
+                        { id: 'sfx-empty-open-link', label: 'Download Link \u2197', variant: 'secondary', onClick: function () { handlers.onOpenPackLink(primaryPack); } },
                         { id: 'sfx-empty-go-online', label: 'Online CC0', variant: 'secondary', onClick: function () { handlers.onSourceChange('online'); } }
                     ]
                 }));
@@ -434,31 +437,58 @@
 
         if (listWrapEl) {
             listWrapEl.querySelectorAll('.ag-custom-banner, #sfx-pack-banner').forEach(function (b) { b.remove(); });
-            if (state.source === 'local' && state.localSourceKind === 'starter') {
+            const packs = Array.isArray(state.availablePacks) ? state.availablePacks : [];
+            const uninstalledPacks = packs.filter(function (p) { return !p.installed; });
+            const showPackBanner = state.source === 'local' && (
+                state.localSourceKind === 'starter' ||
+                uninstalledPacks.length > 0 ||
+                state.packInstalling ||
+                state.packError
+            );
+            if (showPackBanner) {
                 const packBar = document.createElement('div');
                 packBar.id = 'sfx-pack-banner';
                 packBar.className = 'sfx-pack-banner';
                 const infoSpan = document.createElement('span');
                 infoSpan.id = 'sfx-pack-status-text';
                 infoSpan.className = 'sfx-pack-status';
-                infoSpan.textContent = state.packInstalling
-                    ? (state.packProgressText || 'Installing Full Pack...')
-                    : (state.packError ? ('Error: ' + state.packError) : ('Starter Samples (' + state.localItems.length + ')'));
+                if (state.packInstalling) {
+                    infoSpan.textContent = state.packProgressText || 'Installing Full Pack...';
+                } else if (state.packError) {
+                    infoSpan.textContent = 'Error: ' + state.packError;
+                } else if (state.localSourceKind === 'starter') {
+                    infoSpan.textContent = 'Starter Samples (' + state.localItems.length + ')';
+                } else if (uninstalledPacks.length === 1) {
+                    infoSpan.textContent = 'Available: ' + (uninstalledPacks[0].shortName || uninstalledPacks[0].title || 'SFX Pack');
+                } else {
+                    infoSpan.textContent = uninstalledPacks.length + ' Packs Available';
+                }
                 const actsDiv = document.createElement('div');
                 actsDiv.className = 'sfx-pack-actions';
-                const installBtn = document.createElement('button');
-                installBtn.type = 'button';
-                installBtn.className = 'btn-primary sfx-pack-mini-btn';
-                installBtn.disabled = !!state.packInstalling;
-                installBtn.textContent = state.packInstalling ? '...' : 'Get Full Pack';
-                installBtn.addEventListener('click', handlers.onInstallFullPack);
+                const targets = uninstalledPacks.length > 0 ? uninstalledPacks : [packs[0] || null];
+                targets.forEach(function (pack) {
+                    const isThisBusy = !!(state.packInstalling && (!pack || state.installingPackId === pack.id));
+                    const installBtn = document.createElement('button');
+                    installBtn.type = 'button';
+                    installBtn.className = 'btn-primary sfx-pack-mini-btn';
+                    installBtn.disabled = !!state.packInstalling;
+                    installBtn.title = pack ? ((pack.title || pack.shortName || 'Install Pack') + (pack.sizeLabel ? (' (' + pack.sizeLabel + ')') : '')) : 'Install Full Pack';
+                    installBtn.textContent = isThisBusy
+                        ? '...'
+                        : (pack && pack.shortName && (uninstalledPacks.length > 1 || state.localSourceKind === 'pack') ? ('Get ' + pack.shortName) : 'Get Full Pack');
+                    installBtn.addEventListener('click', function () {
+                        handlers.onInstallFullPack(pack);
+                    });
+                    actsDiv.appendChild(installBtn);
+                });
                 const linkBtn = document.createElement('button');
                 linkBtn.type = 'button';
                 linkBtn.className = 'btn-secondary sfx-pack-mini-btn';
                 linkBtn.title = 'Open Pack Download Page';
                 linkBtn.textContent = 'Link \u2197';
-                linkBtn.addEventListener('click', handlers.onOpenPackLink);
-                actsDiv.appendChild(installBtn);
+                linkBtn.addEventListener('click', function () {
+                    handlers.onOpenPackLink(uninstalledPacks[0] || packs[0] || null);
+                });
                 actsDiv.appendChild(linkBtn);
                 packBar.appendChild(infoSpan);
                 packBar.appendChild(actsDiv);

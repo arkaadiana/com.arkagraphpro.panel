@@ -3,11 +3,13 @@
 
     const SUPPORTED_EXTS = ['.wav', '.mp3', '.aif', '.aiff', '.m4a'];
     const SFX_PACK_CONFIG = {
-        id: '4rrka-motion-supply',
-        name: '4Rrka Motion Supply SFX',
+        id: '4rrka-motion-supply-vol1',
+        name: '4Rrka Motion Supply (Vol 1)',
+        sizeLabel: '23 MB',
         folderName: '4Rrka-Motion-Supply',
         downloadUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/sfx-v1.0.0/4Rrka-Motion-Supply.zip',
-        releasePageUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/sfx-v1.0.0'
+        releasePageUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/sfx-v1.0.0',
+        manifestUrl: 'https://raw.githubusercontent.com/arkaadiana/com.arkagraphpro.panel/pro-features/sfx-packs.json'
     };
     const DEFAULT_PREFS = {
         source: 'local',
@@ -361,17 +363,31 @@
         return '';
     }
 
-    function getDefaultPackInstallDir() {
+    function getPacksRootDir() {
         const node = getNodeModules();
         if (!node) return '';
         if (root.ArkaGraphVaultConfig && typeof root.ArkaGraphVaultConfig.resolveRootPath === 'function') {
             const vaultRoot = root.ArkaGraphVaultConfig.resolveRootPath();
             if (vaultRoot) {
-                return node.path.join(vaultRoot, 'SFX', SFX_PACK_CONFIG.folderName);
+                return node.path.join(vaultRoot, 'SFX');
             }
         }
         const home = (node.os && typeof node.os.homedir === 'function') ? node.os.homedir() : '';
-        return home ? node.path.join(home, 'Documents', 'ArkaVault', 'SFX', SFX_PACK_CONFIG.folderName) : '';
+        return home ? node.path.join(home, 'Documents', 'ArkaVault', 'SFX') : '';
+    }
+
+    function getDefaultPackInstallDir(folderName) {
+        const node = getNodeModules();
+        const packsRoot = getPacksRootDir();
+        if (!node || !packsRoot) return '';
+        return node.path.join(packsRoot, folderName || SFX_PACK_CONFIG.folderName);
+    }
+
+    function isPackInstalled(folderName) {
+        const node = getNodeModules();
+        const dir = getDefaultPackInstallDir(folderName);
+        if (!node || !dir || !node.fs.existsSync(dir)) return false;
+        return scanLocalSfx(dir).length > 0;
     }
 
     function revealFolder(targetPath) {
@@ -401,7 +417,9 @@
         savePrefs: savePrefs,
         getCacheDir: getCacheDir,
         getStarterPackDir: getStarterPackDir,
+        getPacksRootDir: getPacksRootDir,
         getDefaultPackInstallDir: getDefaultPackInstallDir,
+        isPackInstalled: isPackInstalled,
         formatCategoryName: formatCategoryName,
         isSupportedAudioExt: isSupportedAudioExt,
         scanLocalSfx: scanLocalSfx,

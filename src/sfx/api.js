@@ -551,6 +551,20 @@
         }
     }
 
+    async function fetchPackCatalog(manifestUrl, fallbackPacks) {
+        const defaults = Array.isArray(fallbackPacks) ? fallbackPacks : [];
+        if (!manifestUrl) return defaults;
+        try {
+            const data = await httpGetJsonNode(manifestUrl, 4);
+            if (data && Array.isArray(data.packs) && data.packs.length > 0) {
+                return data.packs.filter(function (p) {
+                    return p && typeof p.id === 'string' && typeof p.downloadUrl === 'string';
+                });
+            }
+        } catch (e) {}
+        return defaults;
+    }
+
     root.ArkaGraphSfxApi = {
         ALLOWED_EXTS: Object.keys(ALLOWED_EXTS),
         formatDurationMs: formatDurationMs,
@@ -559,6 +573,7 @@
         loadSavedOnlinePool: loadSavedOnlinePool,
         searchOpenverse: searchOpenverse,
         downloadToCache: downloadToCache,
-        downloadAndExtractPack: downloadAndExtractPack
+        downloadAndExtractPack: downloadAndExtractPack,
+        fetchPackCatalog: fetchPackCatalog
     };
 })(typeof window !== 'undefined' ? window : globalThis);
