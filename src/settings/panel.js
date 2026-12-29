@@ -1267,20 +1267,33 @@
                 renderBackground();
                 return;
             }
-            const activeUserItem = findGalleryItem(gallery, bg.activeId);
-            const nextGallery = gallery.filter(function (item) {
-                return item.id !== bg.activeId;
-            });
-            if (activeUserItem && nextGallery.length) {
-                commitBackground(withGallery(backgroundFromItem(nextGallery[0], true), nextGallery), 'Background removed.');
-            } else if (activeUserItem) {
-                const emptyBackground = clone(storage.defaults.background);
-                emptyBackground.gallery = nextGallery;
-                commitBackground(emptyBackground, 'Background removed.');
+            function doRemoveBg() {
+                const activeUserItem = findGalleryItem(gallery, bg.activeId);
+                const nextGallery = gallery.filter(function (item) {
+                    return item.id !== bg.activeId;
+                });
+                if (activeUserItem && nextGallery.length) {
+                    commitBackground(withGallery(backgroundFromItem(nextGallery[0], true), nextGallery), 'Background removed.');
+                } else if (activeUserItem) {
+                    const emptyBackground = clone(storage.defaults.background);
+                    emptyBackground.gallery = nextGallery;
+                    commitBackground(emptyBackground, 'Background removed.');
+                } else {
+                    const emptyBackground = clone(storage.defaults.background);
+                    emptyBackground.gallery = gallery;
+                    commitBackground(emptyBackground, 'Background disabled.');
+                }
+            }
+            if (root.AG && typeof root.AG.confirmModal === 'function') {
+                root.AG.confirmModal({
+                    title: 'Remove Background?',
+                    description: 'Delete this custom background image from your gallery?',
+                    confirmLabel: 'Remove',
+                    tone: 'danger',
+                    onConfirm: doRemoveBg
+                });
             } else {
-                const emptyBackground = clone(storage.defaults.background);
-                emptyBackground.gallery = gallery;
-                commitBackground(emptyBackground, 'Background disabled.');
+                doRemoveBg();
             }
         });
 
@@ -1374,11 +1387,24 @@
 
         if (options.resetShortcuts) {
             options.resetShortcuts.addEventListener('click', function () {
-                settings.shortcuts = clone(storage.defaults.shortcuts);
-                persistAndNotify();
-                renderShortcuts();
-                if (typeof root.AG.setStatus === 'function') {
-                    root.AG.setStatus('SHORTCUTS RESET TO DEFAULT ✓', 'ok');
+                function doResetShortcuts() {
+                    settings.shortcuts = clone(storage.defaults.shortcuts);
+                    persistAndNotify();
+                    renderShortcuts();
+                    if (typeof root.AG.setStatus === 'function') {
+                        root.AG.setStatus('SHORTCUTS RESET TO DEFAULT \u2713', 'ok');
+                    }
+                }
+                if (root.AG && typeof root.AG.confirmModal === 'function') {
+                    root.AG.confirmModal({
+                        title: 'Reset Shortcuts?',
+                        description: 'Restore all keyboard shortcuts back to factory defaults?',
+                        confirmLabel: 'Reset All',
+                        tone: 'danger',
+                        onConfirm: doResetShortcuts
+                    });
+                } else {
+                    doResetShortcuts();
                 }
             });
         }

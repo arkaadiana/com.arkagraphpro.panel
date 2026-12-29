@@ -61,10 +61,10 @@ module.exports = function runSfxTests() {
         assert.equal(typeof store.getStarterPackDir, 'function');
         assert.ok(store.getDefaultPackInstallDir().indexOf('4Rrka-Motion-Supply') !== -1);
         assert.ok(store.getPacksRootDir().endsWith('SFX'));
-        assert.ok(read('sfx-packs.json').includes('4Rrka-Motion-Supply.zip'));
+        assert.ok(read('sfx-packs.json').includes('4Rrka-Motion-Supply.zip') && read('sfx-packs.json').includes('4Rrka-Matter-in-Motion-Vol02.zip'));
         assert.ok(read('src/sfx/render.js').includes('Install Full Pack'));
         assert.ok(read('src/sfx/render.js').includes('sfx-btn-reset-dir') && read('src/sfx/render.js').includes('sfx-btn-remove-folder'));
-        assert.ok(read('src/sfx/render.js').includes('buildLocalFolderTree') && read('src/sfx/render.js').includes('sfx-confirm-banner'));
+        assert.ok(read('src/sfx/render.js').includes('buildLocalFolderTree') && read('src/ui/confirm-modal.js').includes('confirmModal'));
         assert.ok(read('src/sfx/api.js').includes('downloadAndExtractPack') && read('src/sfx/api.js').includes('fetchPackCatalog'));
 
         const deepItem = scanned.find(function (it) { return it.name === 'boom'; });

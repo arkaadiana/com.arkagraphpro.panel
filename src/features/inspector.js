@@ -321,7 +321,18 @@
                     }));
                 }
                 acts.appendChild(makeActionButton(t('inspector.removeBtn', 'Delete'), 'btn-danger inspector-mini-btn', function () {
-                    runInspectorAction({ action: 'remove_text_preset', fxName: ta.name });
+                    const msg = 'Remove text animator "' + ta.name + '" from layer?';
+                    if (typeof AG.confirmModal === 'function') {
+                        AG.confirmModal({
+                            title: 'Delete Text Animator?',
+                            description: msg,
+                            confirmLabel: t('inspector.removeBtn', 'Delete'),
+                            tone: 'danger',
+                            onConfirm: function () { runInspectorAction({ action: 'remove_text_preset', fxName: ta.name }); }
+                        });
+                    } else {
+                        runInspectorAction({ action: 'remove_text_preset', fxName: ta.name });
+                    }
                 }));
 
                 topRow.appendChild(info);
@@ -396,7 +407,17 @@
                     if (AG.dom && AG.dom.syncButton) AG.dom.syncButton.click();
                 }));
                 acts.appendChild(makeActionButton(t('inspector.clearBtn', 'Delete'), 'btn-danger inspector-mini-btn', function () {
-                    runInspectorAction({ action: 'remove_graph_expr', matchName: ge.matchName });
+                    if (typeof AG.confirmModal === 'function') {
+                        AG.confirmModal({
+                            title: 'Delete Expression?',
+                            description: 'Clear ArkaGraph expression on "' + ge.propName + '"?',
+                            confirmLabel: t('inspector.clearBtn', 'Delete'),
+                            tone: 'danger',
+                            onConfirm: function () { runInspectorAction({ action: 'remove_graph_expr', matchName: ge.matchName }); }
+                        });
+                    } else {
+                        runInspectorAction({ action: 'remove_graph_expr', matchName: ge.matchName });
+                    }
                 }));
 
                 row.appendChild(info);
@@ -434,7 +455,17 @@
                     if (readBtn) readBtn.click();
                 }));
                 acts.appendChild(makeActionButton(t('inspector.clearBtn', 'Delete'), 'btn-danger inspector-mini-btn', function () {
-                    runInspectorAction({ action: 'clear_shake', layerIndex: sk.layerIndex });
+                    if (typeof AG.confirmModal === 'function') {
+                        AG.confirmModal({
+                            title: 'Remove Shake Rig?',
+                            description: 'Remove ArkaGraph Shake from "' + sk.layerName + '"?',
+                            confirmLabel: t('inspector.clearBtn', 'Delete'),
+                            tone: 'danger',
+                            onConfirm: function () { runInspectorAction({ action: 'clear_shake', layerIndex: sk.layerIndex }); }
+                        });
+                    } else {
+                        runInspectorAction({ action: 'clear_shake', layerIndex: sk.layerIndex });
+                    }
                 }));
 
                 topRow.appendChild(info);
@@ -489,7 +520,17 @@
                         runInspectorAction({ action: 'toggle_effect', effectIndex: st.effectIndex });
                     }));
                     acts.appendChild(makeActionButton(t('inspector.removeBtn', 'Delete'), 'btn-danger inspector-mini-btn', function () {
-                        runInspectorAction({ action: 'remove_effect', effectIndex: st.effectIndex });
+                        if (typeof AG.confirmModal === 'function') {
+                            AG.confirmModal({
+                                title: 'Delete Effect?',
+                                description: 'Remove "' + st.name + '" effect from layer?',
+                                confirmLabel: t('inspector.removeBtn', 'Delete'),
+                                tone: 'danger',
+                                onConfirm: function () { runInspectorAction({ action: 'remove_effect', effectIndex: st.effectIndex }); }
+                            });
+                        } else {
+                            runInspectorAction({ action: 'remove_effect', effectIndex: st.effectIndex });
+                        }
                     }));
                 } else {
                     acts.appendChild(makeActionButton(st.enabled === false ? 'Show' : 'Hide', 'btn-secondary inspector-mini-btn', function () {
@@ -500,7 +541,17 @@
                     }));
                     if (st.removable) {
                         acts.appendChild(makeActionButton(t('inspector.removeBtn', 'Delete'), 'btn-danger inspector-mini-btn', function () {
-                            runInspectorAction({ action: 'delete_layer', layerIndex: st.layerIndex });
+                            if (typeof AG.confirmModal === 'function') {
+                                AG.confirmModal({
+                                    title: 'Delete Overlay Layer?',
+                                    description: 'Permanently delete "' + st.name + '" from composition?',
+                                    confirmLabel: t('inspector.removeBtn', 'Delete'),
+                                    tone: 'danger',
+                                    onConfirm: function () { runInspectorAction({ action: 'delete_layer', layerIndex: st.layerIndex }); }
+                                });
+                            } else {
+                                runInspectorAction({ action: 'delete_layer', layerIndex: st.layerIndex });
+                            }
                         }));
                     }
                 }
@@ -514,7 +565,17 @@
         const clearAllRow = document.createElement('div');
         clearAllRow.className = 'inspector-clear-all-row';
         clearAllRow.appendChild(makeActionButton(t('inspector.clearAllBtn', 'Clear All ArkaGraph on Layer'), 'btn-danger inspector-clear-all-btn', function () {
-            runInspectorAction({ action: 'clear_all_ag' });
+            if (typeof AG.confirmModal === 'function') {
+                AG.confirmModal({
+                    title: 'Clear All ArkaGraph?',
+                    description: 'Remove all ArkaGraph animators, expressions, shake rigs, and effects from "' + (layer.name || 'selected layer') + '"?',
+                    confirmLabel: 'Clear All',
+                    tone: 'danger',
+                    onConfirm: function () { runInspectorAction({ action: 'clear_all_ag' }); }
+                });
+            } else {
+                runInspectorAction({ action: 'clear_all_ag' });
+            }
         }));
         body.appendChild(clearAllRow);
     }

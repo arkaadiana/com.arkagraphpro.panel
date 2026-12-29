@@ -12931,3 +12931,20 @@ body.ag-sidebar-cats .ag-filter-bar .ag-category-chips .cat-btn.sfx-dir-child {
 .sfx-dir-tray-actions .sfx-pack-mini-btn {
     flex: 1;
 }
+
+.ag-confirm-backdrop {
+    z-index: 12000;
+}
+
+.ag-confirm-dialog {
+    width: min(300px, calc(100vw - 24px));
+    padding: 13px;
+}
+
+.ag-confirm-dialog.is-danger .dialog-title {
+    color: #ff6b81;
+}
+
+.ag-confirm-head-copy {
+    min-width: 0;
+}

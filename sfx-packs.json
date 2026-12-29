@@ -8,6 +8,15 @@
       "folderName": "4Rrka-Motion-Supply",
       "downloadUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/sfx-v1.0.0/4Rrka-Motion-Supply.zip",
       "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/sfx-v1.0.0"
+    },
+    {
+      "id": "4rrka-motion-supply-vol2",
+      "name": "4Rrka Motion Supply (Vol 2)",
+      "shortName": "Vol 2",
+      "sizeLabel": "19 MB",
+      "folderName": "4Rrka-Matter-in-Motion-Vol02",
+      "downloadUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/sfx-v2.0.0/4Rrka-Matter-in-Motion-Vol02.zip",
+      "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/sfx-v2.0.0"
     }
   ]
 }

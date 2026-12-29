@@ -642,33 +642,6 @@
 
         if (listWrapEl) {
             listWrapEl.querySelectorAll('.ag-custom-banner, #sfx-pack-banner, #sfx-confirm-banner').forEach(function (b) { b.remove(); });
-            if (state.confirmRemove && state.source === 'local') {
-                const cBar = document.createElement('div');
-                cBar.id = 'sfx-confirm-banner';
-                cBar.className = 'sfx-pack-banner is-danger';
-                const cText = document.createElement('span');
-                cText.className = 'sfx-pack-status';
-                cText.textContent = state.confirmRemove.isManagedPack
-                    ? ('Delete "' + state.confirmRemove.label + '"?')
-                    : ('Remove "' + state.confirmRemove.label + '"?');
-                const cActs = document.createElement('div');
-                cActs.className = 'sfx-pack-actions';
-                const okBtn = document.createElement('button');
-                okBtn.type = 'button';
-                okBtn.className = 'btn-danger sfx-pack-mini-btn';
-                okBtn.textContent = state.confirmRemove.isManagedPack ? 'Delete Folder' : 'Remove';
-                okBtn.addEventListener('click', handlers.onConfirmRemoveFolder);
-                const cancelBtn = document.createElement('button');
-                cancelBtn.type = 'button';
-                cancelBtn.className = 'btn-secondary sfx-pack-mini-btn';
-                cancelBtn.textContent = 'Cancel';
-                cancelBtn.addEventListener('click', handlers.onCancelRemoveFolder);
-                cActs.appendChild(okBtn);
-                cActs.appendChild(cancelBtn);
-                cBar.appendChild(cText);
-                cBar.appendChild(cActs);
-                listWrapEl.insertBefore(cBar, listEl);
-            }
             const packs = Array.isArray(state.availablePacks) ? state.availablePacks : [];
             const uninstalledPacks = packs.filter(function (p) { return !p.installed; });
             const showPackBanner = state.source === 'local' && (

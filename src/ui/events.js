@@ -3376,12 +3376,36 @@
         }
 
         if (AG.dom.clearTextButton) {
-            AG.dom.clearTextButton.addEventListener('click', AG.clearTextAnimations);
+            AG.dom.clearTextButton.addEventListener('click', function () {
+                if (typeof AG.confirmModal === 'function') {
+                    AG.confirmModal({
+                        title: 'Clear Text Animation?',
+                        description: 'Remove ArkaGraph text animators and expressions from selected layers?',
+                        confirmLabel: 'Clear',
+                        tone: 'danger',
+                        onConfirm: AG.clearTextAnimations
+                    });
+                } else {
+                    AG.clearTextAnimations();
+                }
+            });
         }
 
         AG.dom.applyButton.addEventListener('click', AG.applyToSelected);
         AG.dom.bakeButton.addEventListener('click', AG.bakeKeys);
-        AG.dom.clearButton.addEventListener('click', AG.clearExpression);
+        AG.dom.clearButton.addEventListener('click', function () {
+            if (typeof AG.confirmModal === 'function') {
+                AG.confirmModal({
+                    title: 'Clear Expression?',
+                    description: 'Remove ArkaGraph easing expression from selected After Effects properties?',
+                    confirmLabel: 'Clear Expr',
+                    tone: 'danger',
+                    onConfirm: AG.clearExpression
+                });
+            } else {
+                AG.clearExpression();
+            }
+        });
         AG.dom.resetButton.addEventListener('click', AG.resetCurrentEngine);
         AG.dom.syncButton.addEventListener('click', AG.syncFromAfterEffects);
         if (AG.dom.undoButton) {

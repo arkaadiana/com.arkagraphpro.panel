@@ -1606,6 +1606,22 @@
     </div>
 </div>
 
+<div id="ag-confirm-backdrop" class="dialog-backdrop ag-confirm-backdrop hidden">
+    <div id="ag-confirm-dialog" class="dialog-panel ag-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="ag-confirm-title" aria-describedby="ag-confirm-description">
+        <div class="dialog-header">
+            <div class="ag-confirm-head-copy">
+                <div id="ag-confirm-title" class="dialog-title">Confirm Action</div>
+                <div id="ag-confirm-description" class="dialog-description">Are you sure?</div>
+            </div>
+            <button id="ag-confirm-close" class="icon-action-btn dialog-close-btn" type="button" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+        <div class="dialog-actions">
+            <button id="ag-confirm-cancel" class="dialog-btn ghost" type="button">Cancel</button>
+            <button id="ag-confirm-ok" class="dialog-btn danger" type="button">Delete</button>
+        </div>
+    </div>
+</div>
+
 <script>try{if(sessionStorage.getItem('ag_reloaded')==='1')document.getElementById('reload-dialog-backdrop').classList.remove('hidden');}catch(e){}</script>
 
 <script src="CSInterface.js"></script>
@@ -1662,6 +1678,7 @@
 <script src="features/settings.js"></script>
 <script src="features/tutorial.js"></script>
 <script src="ui/empty-state.js"></script>
+<script src="ui/confirm-modal.js"></script>
 <script src="features/preset.js"></script>
 <script src="features/custom-categories.js"></script>
 <script src="shake/shake-preview.js"></script>

@@ -530,79 +530,125 @@
             sfxState.expandedDirs[dirKey] = typeof forceState === 'boolean' ? forceState : !cur;
             renderView();
         },
-        onResetDirectory: async function () {
+        onResetDirectory: function () {
             const m = getModules();
             if (!m.store) return;
-            stopPlayback();
-            m.store.savePrefs({ localFolder: '', directoryCleared: true });
-            sfxState.category = 'all';
-            sfxState.search = '';
-            sfxState.confirmRemove = null;
-            sfxState.localItems = [];
-            sfxState.localCategories = [];
-            sfxState.localSourceKind = 'none';
-            sfxState.activeLocalRoot = '';
-            sfxState.loadedOnce = true;
-            const searchEl = document.getElementById('sfx-search-input');
-            if (searchEl) searchEl.value = '';
-            await computeItems();
-            if (typeof AG.setStatus === 'function') AG.setStatus('SFX DIRECTORY RESET \u2713', 'ok');
+            async function doReset() {
+                stopPlayback();
+                m.store.savePrefs({ localFolder: '', directoryCleared: true });
+                sfxState.category = 'all';
+                sfxState.search = '';
+                sfxState.confirmRemove = null;
+                sfxState.localItems = [];
+                sfxState.localCategories = [];
+                sfxState.localSourceKind = 'none';
+                sfxState.activeLocalRoot = '';
+                sfxState.loadedOnce = true;
+                const searchEl = document.getElementById('sfx-search-input');
+                if (searchEl) searchEl.value = '';
+                await computeItems();
+                if (typeof AG.setStatus === 'function') AG.setStatus('SFX DIRECTORY RESET \u2713', 'ok');
+            }
+            if (typeof AG.confirmModal === 'function') {
+                AG.confirmModal({
+                    title: 'Reset SFX Directory?',
+                    description: 'Clear the active local SFX directory view? Your files on disk will not be deleted.',
+                    confirmLabel: 'Reset Dir',
+                    tone: 'danger',
+                    onConfirm: doReset
+                });
+            } else {
+                doReset();
+            }
         },
         onRequestRemoveFolder: function (optTarget) {
             const m = getModules();
             if (!m.store || sfxState.source !== 'local') return;
+            let req = null;
             if (optTarget && optTarget.label) {
-                sfxState.confirmRemove = {
+                req = {
                     label: optTarget.label,
                     targetPath: optTarget.fullPath || '',
                     isManagedPack: !!(optTarget.fullPath && m.store.isInsidePacksRoot && m.store.isInsidePacksRoot(optTarget.fullPath)),
                     kind: optTarget.kind || 'pack'
                 };
-                renderView();
-                return;
-            }
-            const prefs = m.store.loadPrefs();
-            if (sfxState.localSourceKind === 'custom' && prefs.localFolder) {
-                const folderBase = prefs.localFolder.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || prefs.localFolder;
-                sfxState.confirmRemove = {
-                    label: folderBase,
-                    targetPath: prefs.localFolder,
-                    isManagedPack: !!(m.store.isInsidePacksRoot && m.store.isInsidePacksRoot(prefs.localFolder)),
-                    kind: 'custom'
-                };
-                renderView();
-                return;
-            }
-            if (sfxState.localSourceKind === 'pack') {
-                const packsRoot = m.store.getPacksRootDir();
-                let selectedTop = '';
-                if (sfxState.category.indexOf('dir:') === 0) {
-                    selectedTop = sfxState.category.slice(4).split('/')[0];
-                } else if (sfxState.localItems.length > 0) {
-                    const fp = sfxState.localItems[0].folderPath || '';
-                    selectedTop = fp.indexOf('/') !== -1 ? fp.split('/')[0] : '';
-                }
-                const targetPath = selectedTop ? m.store.getDefaultPackInstallDir(selectedTop) : packsRoot;
-                const isChildPack = !!(selectedTop && targetPath && m.store.isInsidePacksRoot && m.store.isInsidePacksRoot(targetPath));
-                if (isChildPack) {
-                    sfxState.confirmRemove = {
-                        label: selectedTop,
-                        targetPath: targetPath,
-                        isManagedPack: true,
-                        kind: 'pack'
+            } else {
+                const prefs = m.store.loadPrefs();
+                if (sfxState.localSourceKind === 'custom' && prefs.localFolder) {
+                    const folderBase = prefs.localFolder.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || prefs.localFolder;
+                    req = {
+                        label: folderBase,
+                        targetPath: prefs.localFolder,
+                        isManagedPack: !!(m.store.isInsidePacksRoot && m.store.isInsidePacksRoot(prefs.localFolder)),
+                        kind: 'custom'
                     };
-                    renderView();
-                    return;
+                } else if (sfxState.localSourceKind === 'pack') {
+                    const packsRoot = m.store.getPacksRootDir();
+                    let selectedTop = '';
+                    if (sfxState.category.indexOf('dir:') === 0) {
+                        selectedTop = sfxState.category.slice(4).split('/')[0];
+                    } else if (sfxState.localItems.length > 0) {
+                        const fp = sfxState.localItems[0].folderPath || '';
+                        selectedTop = fp.indexOf('/') !== -1 ? fp.split('/')[0] : '';
+                    }
+                    const targetPath = selectedTop ? m.store.getDefaultPackInstallDir(selectedTop) : packsRoot;
+                    const isChildPack = !!(selectedTop && targetPath && m.store.isInsidePacksRoot && m.store.isInsidePacksRoot(targetPath));
+                    if (isChildPack) {
+                        req = {
+                            label: selectedTop,
+                            targetPath: targetPath,
+                            isManagedPack: true,
+                            kind: 'pack'
+                        };
+                    }
+                } else if (sfxState.localItems.length > 0) {
+                    req = {
+                        label: 'Starter Samples',
+                        targetPath: '',
+                        isManagedPack: false,
+                        kind: 'starter'
+                    };
                 }
             }
-            if (sfxState.localItems.length > 0) {
-                sfxState.confirmRemove = {
-                    label: 'Starter Samples',
-                    targetPath: '',
-                    isManagedPack: false,
-                    kind: 'starter'
-                };
-                renderView();
+            if (!req) return;
+            async function doRemove() {
+                stopPlayback();
+                let removedDisk = false;
+                if (req.isManagedPack && req.targetPath && typeof m.store.removeSfxFolder === 'function') {
+                    removedDisk = m.store.removeSfxFolder(req.targetPath);
+                }
+                const prefsNow = m.store.loadPrefs();
+                if (req.kind === 'custom' || req.kind === 'starter') {
+                    m.store.savePrefs({ localFolder: '', directoryCleared: true });
+                } else {
+                    const packsRoot = m.store.getPacksRootDir();
+                    const remaining = packsRoot ? m.store.scanLocalSfx(packsRoot) : [];
+                    if (remaining.length === 0) {
+                        m.store.savePrefs({ localFolder: '', directoryCleared: true });
+                    } else if (prefsNow.localFolder && req.targetPath && prefsNow.localFolder.toLowerCase() === req.targetPath.toLowerCase()) {
+                        m.store.savePrefs({ localFolder: '' });
+                    }
+                }
+                sfxState.category = 'all';
+                sfxState.confirmRemove = null;
+                scanLocal(m.store.loadPrefs());
+                await computeItems();
+                if (typeof AG.setStatus === 'function') {
+                    AG.setStatus((removedDisk ? 'FOLDER DELETED' : 'FOLDER REMOVED') + ' \u2713', 'ok');
+                }
+            }
+            if (typeof AG.confirmModal === 'function') {
+                AG.confirmModal({
+                    title: req.isManagedPack ? 'Delete Pack Folder?' : 'Remove Folder?',
+                    description: req.isManagedPack
+                        ? ('Permanently delete "' + req.label + '" and its audio files from ArkaVault/SFX?')
+                        : ('Remove "' + req.label + '" from extension view? Original files on disk stay intact.'),
+                    confirmLabel: req.isManagedPack ? 'Delete Folder' : 'Remove',
+                    tone: 'danger',
+                    onConfirm: doRemove
+                });
+            } else {
+                doRemove();
             }
         },
         onCancelRemoveFolder: function () {
@@ -610,36 +656,8 @@
             renderView();
         },
         onConfirmRemoveFolder: async function () {
-            const m = getModules();
-            const req = sfxState.confirmRemove;
             sfxState.confirmRemove = null;
-            if (!m.store || !req) {
-                renderView();
-                return;
-            }
-            stopPlayback();
-            let removedDisk = false;
-            if (req.isManagedPack && req.targetPath && typeof m.store.removeSfxFolder === 'function') {
-                removedDisk = m.store.removeSfxFolder(req.targetPath);
-            }
-            const prefs = m.store.loadPrefs();
-            if (req.kind === 'custom' || req.kind === 'starter') {
-                m.store.savePrefs({ localFolder: '', directoryCleared: true });
-            } else {
-                const packsRoot = m.store.getPacksRootDir();
-                const remaining = packsRoot ? m.store.scanLocalSfx(packsRoot) : [];
-                if (remaining.length === 0) {
-                    m.store.savePrefs({ localFolder: '', directoryCleared: true });
-                } else if (prefs.localFolder && req.targetPath && prefs.localFolder.toLowerCase() === req.targetPath.toLowerCase()) {
-                    m.store.savePrefs({ localFolder: '' });
-                }
-            }
-            sfxState.category = 'all';
-            scanLocal(m.store.loadPrefs());
-            await computeItems();
-            if (typeof AG.setStatus === 'function') {
-                AG.setStatus((removedDisk ? 'FOLDER DELETED' : 'FOLDER REMOVED') + ' \u2713', 'ok');
-            }
+            renderView();
         },
         onFolderButtonClick: async function () {
             const m = getModules();

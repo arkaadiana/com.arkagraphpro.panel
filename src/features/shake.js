@@ -71,7 +71,7 @@
         }
     }
 
-    async function handleClearShake() {
+    async function executeClearShake() {
         const AG = getAG();
         if (!AG.host || typeof AG.host.clearShake !== 'function') {
             if (AG.setStatus) AG.setStatus('HOST BRIDGE UNAVAILABLE', 'err');
@@ -88,12 +88,27 @@
         try {
             const res = await AG.host.clearShake();
             if (res && res.indexOf('OK') === 0) {
-                if (AG.setStatus) AG.setStatus(formatMsg(res, 'SHAKE CLEARED ✓'), 'ok');
+                if (AG.setStatus) AG.setStatus(formatMsg(res, 'SHAKE CLEARED \u2713'), 'ok');
             } else {
                 if (AG.setStatus) AG.setStatus(formatMsg(res, 'FAILED TO CLEAR SHAKE'), 'err');
             }
         } catch (e) {
             if (AG.setStatus) AG.setStatus('CLEAR FAILED: ' + (e.message || 'UNKNOWN ERROR').toUpperCase(), 'err');
+        }
+    }
+
+    function handleClearShake() {
+        const AG = getAG();
+        if (typeof AG.confirmModal === 'function') {
+            AG.confirmModal({
+                title: 'Clear Shake?',
+                description: 'Remove all ArkaGraph Shake expressions and controls from the selected layer?',
+                confirmLabel: 'Clear Shake',
+                tone: 'danger',
+                onConfirm: executeClearShake
+            });
+        } else {
+            executeClearShake();
         }
     }
 

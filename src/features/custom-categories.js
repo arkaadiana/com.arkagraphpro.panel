@@ -458,8 +458,21 @@
             del.textContent = '\u00d7';
             del.addEventListener('click', function (e) {
                 e.stopPropagation();
-                deleteCategory(scopeKey, cat);
-                if (typeof opts.onDelete === 'function') opts.onDelete(cat);
+                function doDelete() {
+                    deleteCategory(scopeKey, cat);
+                    if (typeof opts.onDelete === 'function') opts.onDelete(cat);
+                }
+                if (typeof AG.confirmModal === 'function') {
+                    AG.confirmModal({
+                        title: 'Delete Category?',
+                        description: 'Delete custom category "' + cat + '"? Items inside it stay in your library.',
+                        confirmLabel: 'Delete',
+                        tone: 'danger',
+                        onConfirm: doDelete
+                    });
+                } else {
+                    doDelete();
+                }
             });
             btn.appendChild(del);
 
@@ -511,8 +524,21 @@
         delBtn.className = 'btn-danger ag-custom-banner-btn';
         delBtn.textContent = 'Delete';
         delBtn.addEventListener('click', function () {
-            deleteCategory(scopeKey, catName);
-            if (typeof onDeleted === 'function') onDeleted(catName);
+            function doDelete() {
+                deleteCategory(scopeKey, catName);
+                if (typeof onDeleted === 'function') onDeleted(catName);
+            }
+            if (typeof AG.confirmModal === 'function') {
+                AG.confirmModal({
+                    title: 'Delete Category?',
+                    description: 'Delete custom category "' + catName + '"? Items inside it stay in your library.',
+                    confirmLabel: 'Delete',
+                    tone: 'danger',
+                    onConfirm: doDelete
+                });
+            } else {
+                doDelete();
+            }
         });
 
         actions.appendChild(pickBtn);
