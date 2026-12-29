@@ -43,6 +43,7 @@
         background: {
             enabled: false,
             dataUrl: '',
+            filePath: '',
             type: '',
             name: '',
             bytes: 0,
@@ -85,6 +86,7 @@
         if (partial && partial.background) {
             next.background.enabled = partial.background.enabled === true;
             next.background.dataUrl = typeof partial.background.dataUrl === 'string' ? partial.background.dataUrl : '';
+            next.background.filePath = typeof partial.background.filePath === 'string' ? partial.background.filePath : '';
             next.background.type = typeof partial.background.type === 'string' ? partial.background.type : '';
             next.background.name = typeof partial.background.name === 'string' ? partial.background.name : '';
             next.background.bytes = typeof partial.background.bytes === 'number' ? partial.background.bytes : 0;
@@ -96,6 +98,7 @@
                 return {
                     id: typeof item.id === 'string' && item.id ? item.id : 'stored-bg-' + index,
                     dataUrl: item.dataUrl,
+                    filePath: typeof item.filePath === 'string' ? item.filePath : '',
                     type: typeof item.type === 'string' ? item.type : '',
                     name: typeof item.name === 'string' ? item.name : '',
                     bytes: typeof item.bytes === 'number' ? item.bytes : 0,
@@ -107,6 +110,7 @@
                 next.background.gallery.push({
                     id: next.background.activeId,
                     dataUrl: next.background.dataUrl,
+                    filePath: next.background.filePath || '',
                     type: next.background.type,
                     name: next.background.name,
                     bytes: next.background.bytes,

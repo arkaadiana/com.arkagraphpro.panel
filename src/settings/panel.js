@@ -131,12 +131,133 @@
             }
         }
     ];
-    const MAX_SOURCE_IMAGE_BYTES = 12 * 1024 * 1024;
-    const MAX_STORED_IMAGE_BYTES = 1200 * 1024;
-    const MAX_GIF_BYTES = 2200 * 1024;
-    const MAX_GALLERY_ITEMS = 8;
-    const MAX_GALLERY_BYTES = 4200 * 1024;
+    const MAX_SOURCE_IMAGE_BYTES = 20 * 1024 * 1024;
+    const MAX_STORED_IMAGE_BYTES = 4 * 1024 * 1024;
+    const MAX_GIF_BYTES = 10 * 1024 * 1024;
+    const MAX_GALLERY_ITEMS = 24;
+    const MAX_GALLERY_BYTES = 64 * 1024 * 1024;
     const STILL_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+    function getBgDiskHelpers() {
+        try {
+            const nodeRequire = typeof root.require === 'function' ? root.require : (typeof require === 'function' ? require : null);
+            if (!nodeRequire) return null;
+            return {
+                fs: nodeRequire('fs'),
+                path: nodeRequire('path'),
+                url: nodeRequire('url')
+            };
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function getBackgroundsDir(node) {
+        if (!node) return '';
+        try {
+            if (root.ArkaGraphStorageHelper && typeof root.ArkaGraphStorageHelper.getFilePath === 'function') {
+                const jsonPath = root.ArkaGraphStorageHelper.getFilePath();
+                if (jsonPath) return node.path.join(node.path.dirname(jsonPath), 'backgrounds');
+            }
+        } catch (e) {}
+        try {
+            if (root.AG && root.AG.csInterface && typeof root.SystemPath !== 'undefined') {
+                const userData = root.AG.csInterface.getSystemPath(root.SystemPath.USER_DATA);
+                if (userData) return node.path.join(userData, 'ArkaGraph', 'backgrounds');
+            }
+        } catch (eCep) {}
+        return '';
+    }
+
+    function extFromMimeOrType(dataUrl, typeHint) {
+        const m = String(dataUrl || '').match(/^data:image\/([a-z0-9+.-]+);/i);
+        const sub = (m && m[1] ? m[1] : '').toLowerCase();
+        if (sub === 'jpeg' || sub === 'jpg') return 'jpg';
+        if (sub === 'png') return 'png';
+        if (sub === 'webp') return 'webp';
+        if (sub === 'gif' || typeHint === 'gif') return 'gif';
+        return 'png';
+    }
+
+    function saveDataUrlToDisk(id, dataUrl, typeHint) {
+        const node = getBgDiskHelpers();
+        if (!node || !dataUrl || String(dataUrl).indexOf('data:image/') !== 0) return null;
+        const dir = getBackgroundsDir(node);
+        if (!dir) return null;
+        try {
+            if (!node.fs.existsSync(dir)) node.fs.mkdirSync(dir, { recursive: true });
+            const commaIdx = dataUrl.indexOf(',');
+            if (commaIdx === -1) return null;
+            const b64 = dataUrl.slice(commaIdx + 1);
+            const buf = Buffer.from(b64, 'base64');
+            if (!buf || buf.length === 0) return null;
+            const ext = extFromMimeOrType(dataUrl, typeHint);
+            const filePath = node.path.join(dir, id + '.' + ext);
+            node.fs.writeFileSync(filePath, buf);
+            const fileHref = (node.url && typeof node.url.pathToFileURL === 'function')
+                ? node.url.pathToFileURL(filePath).href
+                : ('file:///' + filePath.replace(/\\/g, '/'));
+            return { dataUrl: fileHref, filePath: filePath, bytes: buf.length };
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function deleteBackgroundFile(item) {
+        const node = getBgDiskHelpers();
+        if (!node || !item || !item.filePath) return;
+        try {
+            if (node.fs.existsSync(item.filePath)) {
+                node.fs.unlinkSync(item.filePath);
+            }
+        } catch (e) {}
+    }
+
+    function migrateBackgroundToDisk(bg) {
+        if (!bg || typeof bg !== 'object') return { background: bg, changed: false };
+        let changed = false;
+        const migratedGallery = (Array.isArray(bg.gallery) ? bg.gallery : []).map(function (it) {
+            if (!it || it.source === 'default') return it;
+            if (it.dataUrl && it.dataUrl.indexOf('data:image/') === 0) {
+                const disk = saveDataUrlToDisk(it.id || createBackgroundId(), it.dataUrl, it.type);
+                if (disk) {
+                    changed = true;
+                    return Object.assign({}, it, { dataUrl: disk.dataUrl, filePath: disk.filePath, bytes: disk.bytes });
+                }
+            }
+            return it;
+        });
+        let nextDataUrl = bg.dataUrl;
+        let nextFilePath = bg.filePath || '';
+        let nextBytes = bg.bytes || 0;
+        if (bg.source !== 'default' && nextDataUrl && nextDataUrl.indexOf('data:image/') === 0) {
+            const match = migratedGallery.find(function (g) { return g && g.id === bg.activeId; });
+            if (match && match.filePath) {
+                nextDataUrl = match.dataUrl;
+                nextFilePath = match.filePath;
+                nextBytes = match.bytes || nextBytes;
+                changed = true;
+            } else {
+                const diskActive = saveDataUrlToDisk(bg.activeId || createBackgroundId(), nextDataUrl, bg.type);
+                if (diskActive) {
+                    nextDataUrl = diskActive.dataUrl;
+                    nextFilePath = diskActive.filePath;
+                    nextBytes = diskActive.bytes;
+                    changed = true;
+                }
+            }
+        }
+        if (!changed) return { background: bg, changed: false };
+        return {
+            background: Object.assign({}, bg, {
+                dataUrl: nextDataUrl,
+                filePath: nextFilePath,
+                bytes: nextBytes,
+                gallery: migratedGallery
+            }),
+            changed: true
+        };
+    }
 
     function clone(value) {
         return JSON.parse(JSON.stringify(value));
@@ -251,13 +372,14 @@
     }
 
     function compactGallery(gallery, activeId) {
-        let next = gallery.slice(0, MAX_GALLERY_ITEMS);
-        while (galleryBytes(next) > MAX_GALLERY_BYTES && next.length > 1) {
+        const next = gallery.slice();
+        while (next.length > MAX_GALLERY_ITEMS || (galleryBytes(next) > MAX_GALLERY_BYTES && next.length > 1)) {
             let removableIndex = next.length - 1;
             if (next[removableIndex].id === activeId) {
                 removableIndex = Math.max(0, next.length - 2);
             }
-            next.splice(removableIndex, 1);
+            const removed = next.splice(removableIndex, 1)[0];
+            deleteBackgroundFile(removed);
         }
         return next;
     }
@@ -266,6 +388,7 @@
         return {
             enabled: enabled !== false,
             dataUrl: item ? item.dataUrl : '',
+            filePath: item && item.filePath ? item.filePath : '',
             type: item ? item.type : '',
             name: item ? item.name : '',
             bytes: item ? item.bytes : 0,
@@ -282,12 +405,15 @@
     }
 
     function addGalleryItem(background, item) {
+        const newId = createBackgroundId();
+        const diskStored = saveDataUrlToDisk(newId, item.dataUrl, item.type);
         const activeItem = {
-            id: createBackgroundId(),
-            dataUrl: item.dataUrl,
+            id: newId,
+            dataUrl: diskStored ? diskStored.dataUrl : item.dataUrl,
+            filePath: diskStored ? diskStored.filePath : '',
             type: item.type,
             name: item.name,
-            bytes: item.bytes,
+            bytes: diskStored ? diskStored.bytes : item.bytes,
             source: 'user'
         };
         const existing = userGalleryItems(background.gallery);
@@ -398,6 +524,11 @@
 
     root.ArkaGraphSettingsPanel = function createSettingsPanel(options) {
         let settings = storage.merge(storage.defaults, options.initialSettings || {});
+        const migrated = migrateBackgroundToDisk(settings.background);
+        if (migrated.changed) {
+            settings.background = migrated.background;
+            storage.save(settings);
+        }
 
         function persistAndNotify() {
             const saved = storage.save(settings);
@@ -1278,6 +1409,7 @@
             }
             function doRemoveBg() {
                 const activeUserItem = findGalleryItem(gallery, bg.activeId);
+                if (activeUserItem) deleteBackgroundFile(activeUserItem);
                 const nextGallery = gallery.filter(function (item) {
                     return item.id !== bg.activeId;
                 });
