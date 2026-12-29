@@ -639,10 +639,32 @@
                 if (installedPacks.length > 0 && typeof handlers.onLoadInstalledPacks === 'function') {
                     emptyActions.push({ id: 'sfx-empty-load-installed', label: 'Load Installed (' + installedPacks.length + ')', variant: 'primary', onClick: handlers.onLoadInstalledPacks });
                     if (uninstalled.length > 0) {
-                        emptyActions.push({ id: 'sfx-empty-install-pack', label: state.packInstalling ? (state.packProgressText || 'Installing...') : ('Install ' + (primaryPack.shortName || 'Full Pack')), variant: 'secondary', onClick: function () { handlers.onInstallFullPack(primaryPack); } });
+                        emptyActions.push({
+                            id: 'sfx-empty-install-pack',
+                            label: state.packInstalling ? (state.packProgressText || 'Installing...') : (uninstalled.length > 1 ? 'Install Packs (' + uninstalled.length + ')...' : ('Get ' + (primaryPack.shortName || 'Pack'))),
+                            variant: 'secondary',
+                            onClick: function () {
+                                if (uninstalled.length > 1 && typeof handlers.onOpenPackPicker === 'function') {
+                                    handlers.onOpenPackPicker();
+                                } else {
+                                    handlers.onInstallFullPack(primaryPack);
+                                }
+                            }
+                        });
                     }
                 } else {
-                    emptyActions.push({ id: 'sfx-empty-install-pack', label: state.packInstalling ? (state.packProgressText || 'Installing...') : 'Install Full Pack', variant: 'primary', onClick: function () { handlers.onInstallFullPack(primaryPack); } });
+                    emptyActions.push({
+                        id: 'sfx-empty-install-pack',
+                        label: state.packInstalling ? (state.packProgressText || 'Installing...') : 'Install Full Pack',
+                        variant: 'primary',
+                        onClick: function () {
+                            if (typeof handlers.onOpenPackPicker === 'function') {
+                                handlers.onOpenPackPicker();
+                            } else {
+                                handlers.onInstallFullPack(primaryPack);
+                            }
+                        }
+                    });
                 }
                 emptyActions.push({ id: 'sfx-empty-pick-folder', label: 'Choose Folder', variant: 'secondary', onClick: handlers.onPickLocalFolder });
                 emptyActions.push({ id: 'sfx-empty-open-link', label: 'Download Link \u2197', variant: 'secondary', onClick: function () { handlers.onOpenPackLink(primaryPack); } });
@@ -888,12 +910,22 @@
                         actsDiv.appendChild(delHiddenBtn);
                     }
                 }
+                if (uninstalledPacks.length >= 2 && typeof handlers.onOpenPackPicker === 'function') {
+                    const batchBtn = document.createElement('button');
+                    batchBtn.type = 'button';
+                    batchBtn.className = 'btn-primary sfx-pack-mini-btn';
+                    batchBtn.disabled = !!state.packInstalling;
+                    batchBtn.title = 'Choose multiple SFX volumes to download';
+                    batchBtn.textContent = state.packInstalling ? '...' : ('Install All (' + uninstalledPacks.length + ')');
+                    batchBtn.addEventListener('click', handlers.onOpenPackPicker);
+                    actsDiv.appendChild(batchBtn);
+                }
                 const targets = uninstalledPacks.length > 0 ? uninstalledPacks : (hasHiddenInstalled ? [] : [packs[0] || null]);
                 targets.forEach(function (pack) {
                     const isThisBusy = !!(state.packInstalling && (!pack || state.installingPackId === pack.id));
                     const installBtn = document.createElement('button');
                     installBtn.type = 'button';
-                    installBtn.className = 'btn-primary sfx-pack-mini-btn';
+                    installBtn.className = (uninstalledPacks.length >= 2 ? 'btn-secondary' : 'btn-primary') + ' sfx-pack-mini-btn';
                     installBtn.disabled = !!state.packInstalling;
                     installBtn.title = pack ? ((pack.name || pack.shortName || 'Install Pack') + (pack.sizeLabel ? (' (' + pack.sizeLabel + ')') : '')) : 'Install Full Pack';
                     installBtn.textContent = isThisBusy
@@ -1041,8 +1073,137 @@
         listEl.appendChild(frag);
     }
 
+    function openPackPickerModal(packs, onConfirmSelected) {
+        const backdrop = document.getElementById('vault-dialog-backdrop');
+        const dialog = document.getElementById('vault-dialog');
+        const packList = Array.isArray(packs) ? packs : [];
+        if (!backdrop || !dialog || packList.length === 0) {
+            if (typeof onConfirmSelected === 'function') onConfirmSelected(packList);
+            return;
+        }
+
+        const closeIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+        const selectedMap = {};
+        const hasAnyUninstalled = packList.some(function (p) { return !p.installed; });
+        packList.forEach(function (p) {
+            selectedMap[p.id] = hasAnyUninstalled ? !p.installed : true;
+        });
+
+        dialog.innerHTML =
+            '<div class="dialog-header">' +
+                '<div>' +
+                    '<div class="dialog-title">Install ArkaSFX Packs</div>' +
+                    '<div class="dialog-description">Select volumes to download into Documents/ArkaVault/SFX.</div>' +
+                '</div>' +
+                '<button id="sfx-pack-modal-close" class="icon-action-btn dialog-close-btn" type="button" aria-label="Close">' + closeIcon + '</button>' +
+            '</div>' +
+            '<div class="vault-form">' +
+                '<div class="sfx-picker-meta-bar">' +
+                    '<span id="sfx-picker-summary" class="sfx-picker-summary"></span>' +
+                    '<button id="sfx-picker-toggle-all" class="dialog-chip-btn" type="button">Uncheck All</button>' +
+                '</div>' +
+                '<div id="sfx-pack-picker-list" class="ag-cat-picker-list"></div>' +
+            '</div>' +
+            '<div class="dialog-actions">' +
+                '<button id="sfx-pack-modal-cancel" class="dialog-btn ghost" type="button">Cancel</button>' +
+                '<button id="sfx-pack-modal-confirm" class="dialog-btn accent" type="button">Install Selected</button>' +
+            '</div>';
+
+        const listEl = document.getElementById('sfx-pack-picker-list');
+        const summaryEl = document.getElementById('sfx-picker-summary');
+        const toggleAllBtn = document.getElementById('sfx-picker-toggle-all');
+        const confirmBtn = document.getElementById('sfx-pack-modal-confirm');
+
+        function parseMb(sizeLabel) {
+            const m = String(sizeLabel || '').match(/(\d+(\.\d+)?)/);
+            return m ? parseFloat(m[1]) : 0;
+        }
+
+        function updateSummary() {
+            const chosen = packList.filter(function (p) { return !!selectedMap[p.id]; });
+            let totalMb = 0;
+            chosen.forEach(function (p) { totalMb += parseMb(p.sizeLabel); });
+            if (summaryEl) {
+                summaryEl.textContent = chosen.length + ' selected' + (totalMb > 0 ? (' \u00B7 ~' + Math.round(totalMb) + ' MB') : '');
+            }
+            if (confirmBtn) {
+                confirmBtn.disabled = chosen.length === 0;
+                confirmBtn.textContent = chosen.length > 0 ? ('Install Selected (' + chosen.length + ')') : 'Install Selected';
+            }
+            if (toggleAllBtn) {
+                const allChecked = chosen.length === packList.length;
+                toggleAllBtn.textContent = allChecked ? 'Uncheck All' : 'Select All';
+            }
+        }
+
+        function renderChecklist() {
+            if (!listEl) return;
+            listEl.innerHTML = '';
+            packList.forEach(function (p) {
+                const row = document.createElement('label');
+                row.className = 'ag-cat-picker-row';
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = !!selectedMap[p.id];
+                cb.addEventListener('change', function () {
+                    selectedMap[p.id] = cb.checked;
+                    updateSummary();
+                });
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'ag-cat-picker-name';
+                nameSpan.textContent = p.name || p.shortName || p.id;
+                row.appendChild(cb);
+                row.appendChild(nameSpan);
+                if (p.installed) {
+                    const instBadge = document.createElement('span');
+                    instBadge.className = 'sfx-picker-installed-pill';
+                    instBadge.textContent = 'Installed';
+                    row.appendChild(instBadge);
+                }
+                const metaSpan = document.createElement('span');
+                metaSpan.className = 'ag-cat-picker-meta';
+                metaSpan.textContent = p.sizeLabel || '';
+                row.appendChild(metaSpan);
+                listEl.appendChild(row);
+            });
+            updateSummary();
+        }
+
+        function closeModal() {
+            backdrop.classList.add('hidden');
+            dialog.innerHTML = '';
+        }
+
+        if (toggleAllBtn) {
+            toggleAllBtn.addEventListener('click', function () {
+                const chosenCount = packList.filter(function (p) { return !!selectedMap[p.id]; }).length;
+                const nextState = chosenCount !== packList.length;
+                packList.forEach(function (p) { selectedMap[p.id] = nextState; });
+                renderChecklist();
+            });
+        }
+
+        document.getElementById('sfx-pack-modal-close').onclick = closeModal;
+        document.getElementById('sfx-pack-modal-cancel').onclick = closeModal;
+        backdrop.onclick = function (e) {
+            if (e.target === backdrop) closeModal();
+        };
+        confirmBtn.onclick = function () {
+            const chosen = packList.filter(function (p) { return !!selectedMap[p.id]; });
+            closeModal();
+            if (chosen.length > 0 && typeof onConfirmSelected === 'function') {
+                onConfirmSelected(chosen);
+            }
+        };
+
+        renderChecklist();
+        backdrop.classList.remove('hidden');
+        confirmBtn.focus();
+    }
+
     root.ArkaGraphSfxRender = {
         render: render,
-        updatePlaybackProgress: updatePlaybackProgress
+        updatePlaybackProgress: updatePlaybackProgress,
+        openPackPickerModal: openPackPickerModal
     };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -12899,6 +12899,31 @@ body.ag-sidebar-cats #sfx-list-wrap {
     color: var(--accent);
 }
 
+.sfx-picker-meta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sfx-picker-summary {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text2);
+}
+
+.sfx-picker-installed-pill {
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-mid);
+    padding: 1px 5px;
+    border-radius: 999px;
+    flex-shrink: 0;
+}
+
 .sfx-dir-section-head {
     display: flex;
     align-items: center;

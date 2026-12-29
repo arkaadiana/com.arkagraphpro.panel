@@ -104,7 +104,7 @@ module.exports = function runSfxTests() {
         assert.equal(afterAddPacksRoot.localFolders.length, 1, 'packsRoot stays under ArkaSFX, not duplicated in localFolders');
         const afterRemove1 = store.removeLocalFolder(localFolder);
         assert.equal(afterRemove1.localFolders.length, 0);
-        assert.ok(read('src/sfx/render.js').includes('sfx-group-scope') && read('src/sfx/render.js').includes('ArkaSFX'));
+        assert.ok(read('src/sfx/render.js').includes('sfx-group-scope') && read('src/sfx/render.js').includes('ArkaSFX') && read('src/sfx/render.js').includes('openPackPickerModal'));
 
         assert.equal(store.getCacheDir(), cacheDir);
         store.saveCacheMetaEntry(cacheDir, {
