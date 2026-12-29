@@ -889,6 +889,15 @@
                     keywords: 'refresh reload restart extension jsx host muat ulang'
                 },
                 {
+                    tab: 'tools',
+                    tabLabel: lang === 'id' ? 'Alat' : 'Tools',
+                    title: lang === 'id' ? 'Update Ekstensi' : 'Extension Updates',
+                    desc: lang === 'id' ? 'Cek dan unduh versi terbaru ArkaGraph langsung di panel.' : 'Check and download the latest ArkaGraph release in-app.',
+                    targetSel: '#btn-check-updates',
+                    rowClosest: '.settings-row-control',
+                    keywords: 'update upgrade version check download release autoupdate pembaruan versi'
+                },
+                {
                     tab: 'background',
                     tabLabel: lang === 'id' ? 'Latar' : 'Background',
                     title: lang === 'id' ? 'Latar Kustom Grafik' : 'Custom Graph Background',

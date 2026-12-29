@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node tests/regression.cjs",
     "build": "node build.js",
+    "pack:release": "node scripts/build-release.cjs",
     "sync:icons": "node scripts/sync-icons.cjs"
   },
   "keywords": [],

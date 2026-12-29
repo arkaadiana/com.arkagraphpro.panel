@@ -75,6 +75,7 @@
             safeInit(function () { if (AG.inspector && typeof AG.inspector.init === 'function') AG.inspector.init(); });
             safeInit(function () { AG.initSettingsFeatures(); });
             safeInit(function () { if (AG.tutorial && typeof AG.tutorial.init === 'function') AG.tutorial.init(); });
+            safeInit(function () { if (AG.updater && typeof AG.updater.init === 'function') AG.updater.init(); });
             safeInit(function () { AG.bindCanvasEvents(); });
             safeInit(function () { AG.bindSliderEvents(); });
             safeInit(function () { AG.bindUiEvents(); });
