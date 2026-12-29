@@ -252,7 +252,11 @@
         return str.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
     }
 
-    function buildLocalFolderTree(localItems) {
+    function buildLocalFolderTree(localItems, availablePacks) {
+        const packOrder = {};
+        (Array.isArray(availablePacks) ? availablePacks : []).forEach(function (p, idx) {
+            if (p && p.folderName) packOrder[p.folderName] = idx;
+        });
         const topMap = {};
         const items = Array.isArray(localItems) ? localItems : [];
         for (let i = 0; i < items.length; i++) {
@@ -282,6 +286,8 @@
                         key: fullRel,
                         label: formatFolderLabel(parts[parts.length - 1]),
                         rawLabel: parts.slice(1).join(' / '),
+                        subGroupKey: parts.length >= 3 ? (nodeKey + '/' + parts[1]) : '',
+                        subGroupLabel: parts.length >= 3 ? formatFolderLabel(parts[1]) : '',
                         count: 0
                     };
                 }
@@ -294,6 +300,16 @@
             if (na.group !== nb.group) return na.group === 'arkasfx' ? -1 : 1;
             if (na.rawName === 'General') return -1;
             if (nb.rawName === 'General') return 1;
+            if (na.group === 'arkasfx') {
+                const oa = Object.prototype.hasOwnProperty.call(packOrder, na.rawName) ? packOrder[na.rawName] : -1;
+                const ob = Object.prototype.hasOwnProperty.call(packOrder, nb.rawName) ? packOrder[nb.rawName] : -1;
+                if (oa !== -1 && ob !== -1) return oa - ob;
+                if (oa !== -1) return -1;
+                if (ob !== -1) return 1;
+                const la = resolvePackLabel(na.rawName, availablePacks).shortLabel;
+                const lb = resolvePackLabel(nb.rawName, availablePacks).shortLabel;
+                return la.localeCompare(lb, undefined, { numeric: true });
+            }
             return na.rawName.localeCompare(nb.rawName, undefined, { numeric: true });
         }).map(function (k) {
             const entry = topMap[k];
@@ -396,7 +412,7 @@
         if (!chipsEl) return;
         chipsEl.innerHTML = '';
 
-        const tree = state.source === 'local' ? buildLocalFolderTree(state.localItems) : [];
+        const tree = state.source === 'local' ? buildLocalFolderTree(state.localItems, state.availablePacks) : [];
         renderPackScopeBar(state, tree, counts, handlers);
 
         const c = counts || {};
@@ -520,7 +536,35 @@
                         chipsEl.appendChild(secHead);
 
                         if (isExpanded) {
+                            const subTotals = {};
                             node.children.forEach(function (ch) {
+                                if (ch.subGroupKey) {
+                                    subTotals[ch.subGroupKey] = (subTotals[ch.subGroupKey] || 0) + ch.count;
+                                }
+                            });
+                            let lastSubKey = '';
+                            node.children.forEach(function (ch) {
+                                if (ch.subGroupKey && ch.subGroupKey !== lastSubKey) {
+                                    lastSubKey = ch.subGroupKey;
+                                    const subVal = 'dir:' + ch.subGroupKey;
+                                    const isSubActive = state.category === subVal;
+                                    const subHead = document.createElement('button');
+                                    subHead.type = 'button';
+                                    subHead.className = 'sfx-dir-subgroup' + (isSubActive ? ' active' : '');
+                                    subHead.title = packMeta.shortLabel + ' / ' + ch.subGroupLabel + ' (' + subTotals[ch.subGroupKey] + ')';
+                                    const subLbl = document.createElement('span');
+                                    subLbl.className = 'cat-label';
+                                    subLbl.textContent = ch.subGroupLabel;
+                                    const subCnt = document.createElement('span');
+                                    subCnt.className = 'sfx-dir-sec-count';
+                                    subCnt.textContent = String(subTotals[ch.subGroupKey]);
+                                    subHead.appendChild(subLbl);
+                                    subHead.appendChild(subCnt);
+                                    subHead.addEventListener('click', function () {
+                                        handlers.onCategoryChange(isSubActive ? 'all' : subVal);
+                                    });
+                                    chipsEl.appendChild(subHead);
+                                }
                                 const chVal = 'dir:' + ch.key;
                                 chipsEl.appendChild(makeCatButton(
                                     ch.label,
