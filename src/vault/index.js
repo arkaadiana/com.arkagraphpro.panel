@@ -304,27 +304,40 @@
         onDeleteCategory: function (catName) {
             const m = getModules();
             if (!m.cfg || !m.fs || !catName) return;
-            try {
-                const prefs = m.cfg.loadPrefs();
-                const res = typeof m.fs.deleteCategoryFolder === 'function'
-                    ? m.fs.deleteCategoryFolder(vaultState.rootPath, catName, vaultState.assets, 'Motion')
-                    : { movedCount: 0, remappedIds: {} };
-                const nextCustom = (prefs.customCategories || []).filter(function (c) {
-                    return String(c || '').toLowerCase() !== String(catName).toLowerCase();
-                });
-                const remapped = res.remappedIds || {};
-                const nextFavs = (prefs.favorites || []).map(function (id) {
-                    return remapped[id] || id;
-                });
-                m.cfg.savePrefs({ customCategories: nextCustom, favorites: nextFavs });
-                if (remapped[vaultState.selectedId]) vaultState.selectedId = remapped[vaultState.selectedId];
-                if (String(vaultState.category || '').toLowerCase() === String(catName).toLowerCase()) {
-                    vaultState.category = 'all';
+            function executeDelete() {
+                try {
+                    const prefs = m.cfg.loadPrefs();
+                    const res = typeof m.fs.deleteCategoryFolder === 'function'
+                        ? m.fs.deleteCategoryFolder(vaultState.rootPath, catName, vaultState.assets, 'Motion')
+                        : { movedCount: 0, remappedIds: {} };
+                    const nextCustom = (prefs.customCategories || []).filter(function (c) {
+                        return String(c || '').toLowerCase() !== String(catName).toLowerCase();
+                    });
+                    const remapped = res.remappedIds || {};
+                    const nextFavs = (prefs.favorites || []).map(function (id) {
+                        return remapped[id] || id;
+                    });
+                    m.cfg.savePrefs({ customCategories: nextCustom, favorites: nextFavs });
+                    if (remapped[vaultState.selectedId]) vaultState.selectedId = remapped[vaultState.selectedId];
+                    if (String(vaultState.category || '').toLowerCase() === String(catName).toLowerCase()) {
+                        vaultState.category = 'all';
+                    }
+                    refresh();
+                    AG.setStatus('CATEGORY DELETED' + (res.movedCount ? (' (' + res.movedCount + ' MOVED TO MOTION)') : ''), 'ok');
+                } catch (err) {
+                    AG.setStatus(('DELETE CATEGORY ERROR: ' + (err.message || err)).toUpperCase(), 'err');
                 }
-                refresh();
-                AG.setStatus('CATEGORY DELETED' + (res.movedCount ? (' (' + res.movedCount + ' MOVED TO MOTION)') : ''), 'ok');
-            } catch (err) {
-                AG.setStatus(('DELETE CATEGORY ERROR: ' + (err.message || err)).toUpperCase(), 'err');
+            }
+            if (typeof AG.confirmModal === 'function') {
+                AG.confirmModal({
+                    title: 'Delete Category?',
+                    description: 'Delete custom category "' + catName + '"? Any precomps inside it will be moved to Motion.',
+                    confirmLabel: 'Delete',
+                    tone: 'danger',
+                    onConfirm: executeDelete
+                });
+            } else {
+                executeDelete();
             }
         },
         onAddItemsToCategory: function (catName) {

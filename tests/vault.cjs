@@ -539,14 +539,20 @@ module.exports = function runVaultTests() {
         const created = vaultFsCtx.ArkaGraphVaultFS.createCategoryFolder(fsTmpRoot, 'HUD Elements');
         assert.equal(created.category, 'HUD Elements');
         assert.equal(fs.existsSync(path.join(fsTmpRoot, 'HUD Elements')), true);
+        fs.writeFileSync(path.join(fsTmpRoot, 'HUD Elements', '.DS_Store'), '');
         const delCatRes = vaultFsCtx.ArkaGraphVaultFS.deleteCategoryFolder(fsTmpRoot, 'HUD Elements', [], 'Motion');
         assert.equal(delCatRes.movedCount, 0);
         assert.equal(fs.existsSync(path.join(fsTmpRoot, 'HUD Elements')), false);
         const created2 = vaultFsCtx.ArkaGraphVaultFS.createCategoryFolder(fsTmpRoot, 'HUD Elements');
         assert.equal(created2.category, 'HUD Elements');
         fs.mkdirSync(path.join(fsTmpRoot, '_sfx_cache'));
+        fs.mkdirSync(path.join(fsTmpRoot, 'SFX'));
+        fs.writeFileSync(path.join(fsTmpRoot, 'SFX', 'sample.wav'), 'RIFF');
         const diskCats = vaultFsCtx.ArkaGraphVaultFS.scanCategoryFolders(fsTmpRoot);
         assert.deepEqual(Array.from(diskCats), ['HUD Elements']);
+        const delSfxRes = vaultFsCtx.ArkaGraphVaultFS.deleteCategoryFolder(fsTmpRoot, 'SFX', [], 'Motion');
+        assert.equal(delSfxRes.movedCount, 0);
+        assert.equal(fs.existsSync(path.join(fsTmpRoot, 'SFX', 'sample.wav')), true);
     } finally {
         fs.rmSync(fsTmpRoot, { recursive: true, force: true });
     }

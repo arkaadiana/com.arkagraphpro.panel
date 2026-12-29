@@ -145,7 +145,8 @@
                 ? entry.isDirectory()
                 : fs.statSync(path.join(dirPath, entry.name)).isDirectory();
             if (!isDir) continue;
-            if (entry.name === 'footage' || entry.name.charAt(0) === '.') continue;
+            if (entry.name === 'footage' || entry.name.charAt(0) === '.' || entry.name.charAt(0) === '_') continue;
+            if (depth === 0 && entry.name.toLowerCase() === 'sfx') continue;
             const fullDir = path.join(dirPath, entry.name);
             const metaPath = path.join(fullDir, 'meta.json');
             if (fs.existsSync(metaPath)) {
@@ -382,7 +383,7 @@
                     : node.fs.statSync(node.path.join(rootPath, ent.name)).isDirectory();
                 if (!isDir) continue;
                 const first = ent.name.charAt(0);
-                if (first === '.' || first === '_') continue;
+                if (first === '.' || first === '_' || ent.name.toLowerCase() === 'sfx') continue;
                 out.push(sanitizeCategoryName(ent.name));
             }
         } catch (e) {}
@@ -397,6 +398,42 @@
         const catDir = node.path.join(rootPath, safeCategory);
         ensureDirRecursive(node.fs, node.path, catDir);
         return { category: safeCategory, dir: catDir };
+    }
+
+    function removeDirIfEmptyOrJunk(fs, path, dirPath) {
+        if (!dirPath || !fs.existsSync(dirPath)) return false;
+        let entries = [];
+        try {
+            entries = fs.readdirSync(dirPath);
+        } catch (eRead) {
+            return false;
+        }
+        for (let i = 0; i < entries.length; i++) {
+            const name = entries[i];
+            const full = path.join(dirPath, name);
+            let stat = null;
+            try {
+                stat = fs.statSync(full);
+            } catch (eStat) {
+                return false;
+            }
+            if (stat && stat.isDirectory()) {
+                if (!removeDirIfEmptyOrJunk(fs, path, full)) return false;
+            } else {
+                const lower = String(name || '').toLowerCase();
+                if (lower === '.ds_store' || lower === 'thumbs.db' || lower === 'desktop.ini') {
+                    try { fs.unlinkSync(full); } catch (eUnlink) { return false; }
+                } else {
+                    return false;
+                }
+            }
+        }
+        try {
+            fs.rmdirSync(dirPath);
+            return true;
+        } catch (eRm) {
+            return false;
+        }
     }
 
     function deleteCategoryFolder(rootPath, rawName, assets, fallbackCategory) {
@@ -414,16 +451,11 @@
             }
         });
 
-        if (node && rootPath) {
+        if (node && rootPath && safeCategory.toLowerCase() !== 'sfx') {
             const fs = node.fs;
             const path = node.path;
             const targetDir = path.join(rootPath, safeCategory);
-            if (fs.existsSync(targetDir)) {
-                try {
-                    const remaining = fs.readdirSync(targetDir);
-                    if (!remaining.length) fs.rmdirSync(targetDir);
-                } catch (eRm) {}
-            }
+            removeDirIfEmptyOrJunk(fs, path, targetDir);
         }
 
         return { movedCount: movedCount, remappedIds: remappedIds, fallbackCategory: fallback };
