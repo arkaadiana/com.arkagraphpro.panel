@@ -459,7 +459,7 @@
                 } else if (state.localSourceKind === 'starter') {
                     infoSpan.textContent = 'Starter Samples (' + state.localItems.length + ')';
                 } else if (uninstalledPacks.length === 1) {
-                    infoSpan.textContent = 'Available: ' + (uninstalledPacks[0].shortName || uninstalledPacks[0].title || 'SFX Pack');
+                    infoSpan.textContent = 'Available: ' + (uninstalledPacks[0].shortName || uninstalledPacks[0].name || 'SFX Pack');
                 } else {
                     infoSpan.textContent = uninstalledPacks.length + ' Packs Available';
                 }
@@ -472,10 +472,10 @@
                     installBtn.type = 'button';
                     installBtn.className = 'btn-primary sfx-pack-mini-btn';
                     installBtn.disabled = !!state.packInstalling;
-                    installBtn.title = pack ? ((pack.title || pack.shortName || 'Install Pack') + (pack.sizeLabel ? (' (' + pack.sizeLabel + ')') : '')) : 'Install Full Pack';
+                    installBtn.title = pack ? ((pack.name || pack.shortName || 'Install Pack') + (pack.sizeLabel ? (' (' + pack.sizeLabel + ')') : '')) : 'Install Full Pack';
                     installBtn.textContent = isThisBusy
                         ? '...'
-                        : (pack && pack.shortName && (uninstalledPacks.length > 1 || state.localSourceKind === 'pack') ? ('Get ' + pack.shortName) : 'Get Full Pack');
+                        : (pack && (pack.shortName || pack.name) && (uninstalledPacks.length > 1 || state.localSourceKind === 'pack') ? ('Get ' + (pack.shortName || pack.name)) : 'Get Full Pack');
                     installBtn.addEventListener('click', function () {
                         handlers.onInstallFullPack(pack);
                     });
