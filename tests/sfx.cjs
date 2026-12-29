@@ -33,7 +33,9 @@ module.exports = function runSfxTests() {
             },
             ArkaGraphStorageHelper: {
                 load: function () { return storeMem; },
-                save: function (obj) { Object.assign(storeMem, obj); }
+                save: function (obj) { Object.assign(storeMem, obj); },
+                read: function (keys, def) { return storeMem.sfx || def; },
+                write: function (keys, val) { storeMem.sfx = val; }
             }
         });
         storeCtx.window = storeCtx;
@@ -93,6 +95,16 @@ module.exports = function runSfxTests() {
 
         const prefsReset = store.savePrefs({ localFolder: '', directoryCleared: true });
         assert.equal(prefsReset.directoryCleared, true);
+
+        const afterAdd1 = store.addLocalFolder(localFolder);
+        assert.equal(afterAdd1.localFolders.length, 1);
+        const afterAddDup = store.addLocalFolder(localFolder);
+        assert.equal(afterAddDup.localFolders.length, 1);
+        const afterAddPacksRoot = store.addLocalFolder(packsRoot);
+        assert.equal(afterAddPacksRoot.localFolders.length, 1, 'packsRoot stays under ArkaSFX, not duplicated in localFolders');
+        const afterRemove1 = store.removeLocalFolder(localFolder);
+        assert.equal(afterRemove1.localFolders.length, 0);
+        assert.ok(read('src/sfx/render.js').includes('sfx-group-scope') && read('src/sfx/render.js').includes('ArkaSFX'));
 
         assert.equal(store.getCacheDir(), cacheDir);
         store.saveCacheMetaEntry(cacheDir, {

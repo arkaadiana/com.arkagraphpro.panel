@@ -18,6 +18,7 @@
         localCategories: [],
         localSourceKind: 'none',
         activeLocalRoot: '',
+        groupScope: 'all',
         packScope: 'all',
         expandedDirs: {},
         confirmRemove: null,
@@ -123,11 +124,15 @@
 
     function getLocalScopedItems() {
         const list = sfxState.localItems || [];
-        const scope = sfxState.packScope || 'all';
-        if (scope === 'all') return list;
+        const gScope = sfxState.groupScope || 'all';
+        const pScope = sfxState.packScope || 'all';
         return list.filter(function (it) {
-            const p0 = (it.folderParts && it.folderParts[0]) || (it.folderPath ? it.folderPath.split('/')[0] : '');
-            return p0 === scope;
+            if (gScope !== 'all' && it.sfxGroup !== gScope) return false;
+            if (pScope !== 'all') {
+                const topKey = (it.sfxGroup || 'arkasfx') + ':' + ((it.folderParts && it.folderParts[0]) || 'General');
+                if (topKey !== pScope) return false;
+            }
+            return true;
         });
     }
 
@@ -136,9 +141,19 @@
         const cached = m.store ? m.store.scanCachedSfx() : [];
         sfxState.cachedItems = cached;
         const scopedLocal = sfxState.source === 'local' ? getLocalScopedItems() : [];
+        let arkasfxCount = 0;
+        let customLocalCount = 0;
+        if (sfxState.source === 'local') {
+            for (let j = 0; j < sfxState.localItems.length; j++) {
+                if (sfxState.localItems[j].sfxGroup === 'local') customLocalCount++;
+                else arkasfxCount++;
+            }
+        }
 
         const out = {
             all: sfxState.source === 'local' ? scopedLocal.length : sfxState.onlinePool.length,
+            arkasfxCount: arkasfxCount,
+            customLocalCount: customLocalCount,
             fav: (prefs.favorites || []).length,
             recent: (prefs.recent || []).length,
             cached: cached.length,
@@ -214,34 +229,75 @@
             ? m.store.getPacksRootDir()
             : (typeof m.store.getDefaultPackInstallDir === 'function' ? m.store.getDefaultPackInstallDir() : '');
         const normFolder = function (p) { return String(p || '').replace(/[\\/]+$/, '').replace(/\\/g, '/').toLowerCase(); };
-        if (active.localFolder && (!packsRoot || normFolder(active.localFolder) !== normFolder(packsRoot))) {
-            const customItems = m.store.scanLocalSfx(active.localFolder);
-            if (customItems.length > 0) {
-                sfxState.localItems = customItems;
-                sfxState.localSourceKind = 'custom';
-                sfxState.activeLocalRoot = active.localFolder;
-                sfxState.localCategories = collectLocalCategories(customItems);
-                sfxState.loadedOnce = true;
-                return;
-            }
-        }
+
+        const arkasfxItems = [];
         if (packsRoot) {
-            if (active.localFolder && normFolder(active.localFolder) === normFolder(packsRoot)) {
-                m.store.savePrefs({ localFolder: '' });
-            }
-            const packItems = m.store.scanLocalSfx(packsRoot);
-            if (packItems.length > 0) {
-                sfxState.localItems = packItems;
-                sfxState.localSourceKind = 'pack';
-                sfxState.activeLocalRoot = packsRoot;
-                sfxState.localCategories = collectLocalCategories(packItems);
-                sfxState.loadedOnce = true;
-                return;
+            const packScanned = m.store.scanLocalSfx(packsRoot);
+            for (let i = 0; i < packScanned.length; i++) {
+                const it = packScanned[i];
+                const fp = it.folderPath || 'General';
+                arkasfxItems.push(Object.assign({}, it, {
+                    sfxGroup: 'arkasfx',
+                    sfxGroupLabel: 'ArkaSFX',
+                    folderKey: 'arkasfx:' + fp
+                }));
             }
         }
+
+        const customItems = [];
+        const folderList = Array.isArray(active.localFolders) && active.localFolders.length > 0
+            ? active.localFolders
+            : (active.localFolder ? [active.localFolder] : []);
+        for (let f = 0; f < folderList.length; f++) {
+            const dirPath = folderList[f];
+            if (!dirPath) continue;
+            if (packsRoot && normFolder(dirPath) === normFolder(packsRoot)) {
+                if (typeof m.store.removeLocalFolder === 'function') m.store.removeLocalFolder(dirPath);
+                continue;
+            }
+            const baseName = dirPath.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || dirPath;
+            const scanned = m.store.scanLocalSfx(dirPath);
+            for (let k = 0; k < scanned.length; k++) {
+                const cit = scanned[k];
+                const rawParts = Array.isArray(cit.folderParts) ? cit.folderParts.slice() : [];
+                const mergedParts = rawParts.length === 0
+                    ? [baseName]
+                    : (rawParts[0] === baseName ? rawParts : [baseName].concat(rawParts));
+                const relPath = mergedParts.join('/');
+                customItems.push(Object.assign({}, cit, {
+                    sfxGroup: 'local',
+                    sfxGroupLabel: 'Local',
+                    customRootPath: dirPath,
+                    customRootName: baseName,
+                    folderParts: mergedParts,
+                    folderPath: relPath,
+                    folderKey: 'local:' + relPath
+                }));
+            }
+        }
+
+        const combined = arkasfxItems.concat(customItems);
+        if (combined.length > 0) {
+            sfxState.localItems = combined;
+            sfxState.localSourceKind = (arkasfxItems.length > 0 && customItems.length > 0)
+                ? 'mixed'
+                : (arkasfxItems.length > 0 ? 'pack' : 'custom');
+            sfxState.activeLocalRoot = packsRoot || '';
+            sfxState.localCategories = collectLocalCategories(combined);
+            sfxState.loadedOnce = true;
+            return;
+        }
+
         const starterDir = typeof m.store.getStarterPackDir === 'function' ? m.store.getStarterPackDir() : '';
         if (starterDir) {
-            const starterItems = m.store.scanLocalSfx(starterDir);
+            const starterItems = m.store.scanLocalSfx(starterDir).map(function (it) {
+                const fp = it.folderPath || 'General';
+                return Object.assign({}, it, {
+                    sfxGroup: 'arkasfx',
+                    sfxGroupLabel: 'ArkaSFX',
+                    folderKey: 'arkasfx:' + fp
+                });
+            });
             if (starterItems.length > 0) {
                 sfxState.localItems = starterItems;
                 sfxState.localSourceKind = 'starter';
@@ -302,8 +358,8 @@
             if (sfxState.category.indexOf('dir:') === 0) {
                 const dirTarget = sfxState.category.slice(4);
                 base = base.filter(function (it) {
-                    const fp = it.folderPath || it.category || 'General';
-                    return fp === dirTarget || fp.indexOf(dirTarget + '/') === 0;
+                    const fk = it.folderKey || ((it.sfxGroup || 'arkasfx') + ':' + (it.folderPath || it.category || 'General'));
+                    return fk === dirTarget || fk.indexOf(dirTarget + '/') === 0;
                 });
             } else if (sfxState.category !== 'all') {
                 const target = sfxState.category;
@@ -497,8 +553,21 @@
             sfxState.forceOnlineQuery = false;
             computeItems();
         },
+        onGroupScopeChange: function (groupKey) {
+            sfxState.groupScope = groupKey || 'all';
+            sfxState.packScope = 'all';
+            if (sfxState.category && sfxState.category.indexOf('dir:') === 0) {
+                sfxState.category = 'all';
+            }
+            computeItems();
+        },
         onPackScopeChange: function (scopeKey) {
             sfxState.packScope = scopeKey || 'all';
+            if (scopeKey && scopeKey.indexOf('arkasfx:') === 0) {
+                sfxState.groupScope = 'arkasfx';
+            } else if (scopeKey && scopeKey.indexOf('local:') === 0) {
+                sfxState.groupScope = 'local';
+            }
             if (sfxState.category && sfxState.category.indexOf('dir:') === 0) {
                 sfxState.category = 'all';
             }
@@ -539,13 +608,16 @@
             const prefs = m.store.loadPrefs();
             const picked = await m.store.pickSfxFolder(prefs.localFolder, AG.host && AG.host.selectVaultFolder);
             if (picked) {
-                const updated = m.store.savePrefs({ localFolder: picked, directoryCleared: false });
+                const updated = typeof m.store.addLocalFolder === 'function'
+                    ? m.store.addLocalFolder(picked)
+                    : m.store.savePrefs({ localFolder: picked, localFolders: [picked], directoryCleared: false });
                 sfxState.category = 'all';
+                sfxState.groupScope = 'local';
                 sfxState.packScope = 'all';
                 sfxState.confirmRemove = null;
                 scanLocal(updated);
                 await computeItems();
-                if (typeof AG.setStatus === 'function') AG.setStatus('SFX FOLDER UPDATED \u2713', 'ok');
+                if (typeof AG.setStatus === 'function') AG.setStatus('LOCAL SFX FOLDER ADDED \u2713', 'ok');
             }
         },
         onToggleDirExpand: function (dirKey, forceState) {
@@ -559,8 +631,10 @@
             if (!m.store) return;
             async function doReset() {
                 stopPlayback();
-                m.store.savePrefs({ localFolder: '', directoryCleared: true });
+                m.store.savePrefs({ localFolder: '', localFolders: [], directoryCleared: true });
                 sfxState.category = 'all';
+                sfxState.groupScope = 'all';
+                sfxState.packScope = 'all';
                 sfxState.search = '';
                 sfxState.confirmRemove = null;
                 sfxState.localItems = [];
@@ -576,7 +650,7 @@
             if (typeof AG.confirmModal === 'function') {
                 AG.confirmModal({
                     title: 'Reset SFX Directory?',
-                    description: 'Clear the active local SFX directory view? Your files on disk will not be deleted.',
+                    description: 'Clear active local SFX view & unlink added folders? Downloaded files in ArkaVault/SFX stay on disk unless deleted.',
                     confirmLabel: 'Reset Dir',
                     tone: 'danger',
                     onConfirm: doReset
@@ -595,7 +669,9 @@
                 const count = typeof m.store.removeAllPacksFromRoot === 'function'
                     ? m.store.removeAllPacksFromRoot()
                     : 0;
-                const updated = m.store.savePrefs({ localFolder: '', directoryCleared: false });
+                const updated = m.store.savePrefs({ directoryCleared: false });
+                sfxState.groupScope = 'arkasfx';
+                sfxState.packScope = 'all';
                 sfxState.category = 'all';
                 sfxState.packScope = 'all';
                 sfxState.confirmRemove = null;
@@ -625,30 +701,39 @@
                 req = {
                     label: optTarget.label,
                     targetPath: optTarget.fullPath || '',
-                    isManagedPack: !!(optTarget.fullPath && m.store.isInsidePacksRoot && m.store.isInsidePacksRoot(optTarget.fullPath)),
+                    isManagedPack: !!(optTarget.kind === 'pack' && optTarget.fullPath && m.store.isInsidePacksRoot && m.store.isInsidePacksRoot(optTarget.fullPath)),
                     kind: optTarget.kind || 'pack'
                 };
             } else {
                 const prefs = m.store.loadPrefs();
-                const packsRoot = m.store.getPacksRootDir();
-                const normFolder = function (p) { return String(p || '').replace(/[\\/]+$/, '').replace(/\\/g, '/').toLowerCase(); };
-                const isCustomExternal = !!(sfxState.localSourceKind === 'custom' && prefs.localFolder && (!packsRoot || normFolder(prefs.localFolder) !== normFolder(packsRoot)));
-                if (isCustomExternal) {
-                    const folderBase = prefs.localFolder.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || prefs.localFolder;
-                    req = {
-                        label: folderBase,
-                        targetPath: prefs.localFolder,
-                        isManagedPack: !!(m.store.isInsidePacksRoot && m.store.isInsidePacksRoot(prefs.localFolder)),
-                        kind: 'custom'
-                    };
+                const customFolders = Array.isArray(prefs.localFolders) ? prefs.localFolders : [];
+                if (sfxState.groupScope === 'local' && customFolders.length > 0) {
+                    const targetCustom = (sfxState.packScope && sfxState.packScope.indexOf('local:') === 0)
+                        ? customFolders.find(function (f) { return f.replace(/[\\/]+$/, '').split(/[\\/]/).pop() === sfxState.packScope.slice(6); })
+                        : customFolders[0];
+                    if (targetCustom) {
+                        const base = targetCustom.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || targetCustom;
+                        req = {
+                            label: base,
+                            targetPath: targetCustom,
+                            isManagedPack: false,
+                            kind: 'custom'
+                        };
+                    }
                 } else {
                     let selectedTop = '';
-                    if (sfxState.category.indexOf('dir:') === 0) {
-                        selectedTop = sfxState.category.slice(4).split('/')[0];
-                    } else if (sfxState.packScope && sfxState.packScope !== 'all') {
-                        selectedTop = sfxState.packScope;
+                    if (sfxState.category.indexOf('dir:arkasfx:') === 0) {
+                        selectedTop = sfxState.category.slice(12).split('/')[0];
+                    } else if (sfxState.category.indexOf('dir:local:') === 0) {
+                        const baseSel = sfxState.category.slice(10).split('/')[0];
+                        const matchDir = customFolders.find(function (f) { return f.replace(/[\\/]+$/, '').split(/[\\/]/).pop() === baseSel; });
+                        if (matchDir) {
+                            req = { label: baseSel, targetPath: matchDir, isManagedPack: false, kind: 'custom' };
+                        }
+                    } else if (sfxState.packScope && sfxState.packScope.indexOf('arkasfx:') === 0) {
+                        selectedTop = sfxState.packScope.slice(8);
                     }
-                    if (selectedTop) {
+                    if (!req && selectedTop) {
                         const targetPath = m.store.getDefaultPackInstallDir(selectedTop);
                         if (targetPath && m.store.isInsidePacksRoot && m.store.isInsidePacksRoot(targetPath)) {
                             req = {
@@ -658,16 +743,17 @@
                                 kind: 'pack'
                             };
                         }
-                    } else if (typeof m.store.listInstalledPackDirs === 'function' && m.store.listInstalledPackDirs().length > 0) {
+                    }
+                    if (!req && typeof m.store.listInstalledPackDirs === 'function' && m.store.listInstalledPackDirs().length > 0) {
                         handlers.onDeleteAllDownloadedPacks();
                         return;
-                    } else if (sfxState.localItems.length > 0) {
-                        req = {
-                            label: 'Starter Samples',
-                            targetPath: '',
-                            isManagedPack: false,
-                            kind: 'starter'
-                        };
+                    }
+                    if (!req && customFolders.length > 0) {
+                        const base = customFolders[0].replace(/[\\/]+$/, '').split(/[\\/]/).pop() || customFolders[0];
+                        req = { label: base, targetPath: customFolders[0], isManagedPack: false, kind: 'custom' };
+                    }
+                    if (!req && sfxState.localItems.length > 0) {
+                        req = { label: 'Starter Samples', targetPath: '', isManagedPack: false, kind: 'starter' };
                     }
                 }
             }
@@ -678,20 +764,16 @@
                 if (req.isManagedPack && req.targetPath && typeof m.store.removeSfxFolder === 'function') {
                     removedDisk = m.store.removeSfxFolder(req.targetPath);
                 }
-                const prefsNow = m.store.loadPrefs();
-                if (req.kind === 'custom' || req.kind === 'starter') {
+                if (req.kind === 'custom' && req.targetPath && typeof m.store.removeLocalFolder === 'function') {
+                    m.store.removeLocalFolder(req.targetPath);
+                } else if (req.kind === 'starter') {
                     m.store.savePrefs({ localFolder: '', directoryCleared: true });
-                } else {
-                    const packsRoot = m.store.getPacksRootDir();
-                    const remaining = packsRoot ? m.store.scanLocalSfx(packsRoot) : [];
-                    if (remaining.length === 0) {
-                        m.store.savePrefs({ localFolder: '', directoryCleared: false });
-                    } else if (prefsNow.localFolder && req.targetPath && prefsNow.localFolder.toLowerCase() === req.targetPath.toLowerCase()) {
-                        m.store.savePrefs({ localFolder: '' });
-                    }
                 }
                 sfxState.category = 'all';
                 sfxState.packScope = 'all';
+                if (req.kind === 'custom' && sfxState.groupScope === 'local') {
+                    sfxState.groupScope = 'all';
+                }
                 sfxState.confirmRemove = null;
                 scanLocal(m.store.loadPrefs());
                 await computeItems();
@@ -803,7 +885,9 @@
                     const progLabel = document.getElementById('sfx-pack-status-text');
                     if (progLabel) progLabel.textContent = sfxState.packProgressText;
                 });
-                const updated = m.store.savePrefs({ localFolder: '', directoryCleared: false });
+                const updated = m.store.savePrefs({ directoryCleared: false });
+                sfxState.groupScope = 'arkasfx';
+                sfxState.packScope = 'all';
                 sfxState.confirmRemove = null;
                 sfxState.packInstalling = false;
                 sfxState.installingPackId = '';

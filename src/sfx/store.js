@@ -15,6 +15,7 @@
     const DEFAULT_PREFS = {
         source: 'local',
         localFolder: '',
+        localFolders: [],
         directoryCleared: false,
         packUrl: '',
         dropMode: 'cti',
@@ -105,11 +106,33 @@
         };
     }
 
+    function normalizePathKey(p) {
+        return String(p || '').trim().replace(/[\\/]+$/, '').replace(/\\/g, '/').toLowerCase();
+    }
+
     function mergePrefs(raw) {
         const merged = clone(DEFAULT_PREFS);
         if (!raw || typeof raw !== 'object') return merged;
         if (raw.source === 'local' || raw.source === 'online') merged.source = raw.source;
         if (typeof raw.localFolder === 'string') merged.localFolder = raw.localFolder.trim();
+        const folderList = [];
+        const seenFolders = {};
+        const addCleanFolder = function (f) {
+            const s = typeof f === 'string' ? f.trim() : '';
+            if (!s) return;
+            const k = normalizePathKey(s);
+            if (!k || seenFolders[k]) return;
+            seenFolders[k] = true;
+            folderList.push(s);
+        };
+        if (Array.isArray(raw.localFolders)) {
+            raw.localFolders.forEach(addCleanFolder);
+        }
+        if (folderList.length === 0 && merged.localFolder) {
+            addCleanFolder(merged.localFolder);
+        }
+        merged.localFolders = folderList;
+        merged.localFolder = folderList[0] || '';
         if (typeof raw.directoryCleared === 'boolean') merged.directoryCleared = raw.directoryCleared;
         if (typeof raw.packUrl === 'string') merged.packUrl = raw.packUrl.trim();
         if (raw.dropMode === 'cti' || raw.dropMode === 'markers' || raw.dropMode === 'project') {
@@ -475,6 +498,39 @@
         }
     }
 
+    function addLocalFolder(folderPath) {
+        const clean = String(folderPath || '').trim();
+        if (!clean) return loadPrefs();
+        const packsRoot = getPacksRootDir();
+        if (packsRoot && normalizePathKey(clean) === normalizePathKey(packsRoot)) {
+            return savePrefs({ directoryCleared: false });
+        }
+        const prefs = loadPrefs();
+        const list = (prefs.localFolders || []).slice();
+        const targetKey = normalizePathKey(clean);
+        const exists = list.some(function (f) { return normalizePathKey(f) === targetKey; });
+        if (!exists) {
+            list.push(clean);
+        }
+        return savePrefs({
+            localFolder: list[0] || '',
+            localFolders: list,
+            directoryCleared: false
+        });
+    }
+
+    function removeLocalFolder(folderPath) {
+        const prefs = loadPrefs();
+        const targetKey = normalizePathKey(folderPath);
+        const nextList = (prefs.localFolders || []).filter(function (f) {
+            return normalizePathKey(f) !== targetKey;
+        });
+        return savePrefs({
+            localFolder: nextList[0] || '',
+            localFolders: nextList
+        });
+    }
+
     function listInstalledPackDirs() {
         const node = getNodeModules();
         const packsRoot = getPacksRootDir();
@@ -540,6 +596,8 @@
         DEFAULT_PREFS: clone(DEFAULT_PREFS),
         loadPrefs: loadPrefs,
         savePrefs: savePrefs,
+        addLocalFolder: addLocalFolder,
+        removeLocalFolder: removeLocalFolder,
         getCacheDir: getCacheDir,
         getStarterPackDir: getStarterPackDir,
         getPacksRootDir: getPacksRootDir,

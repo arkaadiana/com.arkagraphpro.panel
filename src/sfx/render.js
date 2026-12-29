@@ -79,6 +79,7 @@
                             '</button>' +
                         '</div>' +
                     '</div>' +
+                    '<div id="sfx-group-scope" class="seg-ctrl sfx-pack-scope hidden" role="group" aria-label="SFX Category Group"></div>' +
                     '<div id="sfx-pack-scope" class="seg-ctrl sfx-pack-scope hidden" role="group" aria-label="SFX Pack Volume"></div>' +
                     '<div id="sfx-options-tray" class="sfx-controls-row sfx-controls-subrow hidden">' +
                         '<label class="vault-toggle-pill" title="Run Consolidate Footage after import">' +
@@ -256,37 +257,44 @@
         const items = Array.isArray(localItems) ? localItems : [];
         for (let i = 0; i < items.length; i++) {
             const it = items[i];
+            const group = it.sfxGroup === 'local' ? 'local' : 'arkasfx';
             const parts = Array.isArray(it.folderParts) && it.folderParts.length > 0
                 ? it.folderParts
                 : (it.folderPath && it.folderPath !== 'General' ? it.folderPath.split('/').filter(Boolean) : []);
             const topName = parts.length > 0 ? parts[0] : 'General';
-            if (!topMap[topName]) {
-                topMap[topName] = {
-                    key: topName,
-                    label: topName,
+            const nodeKey = group + ':' + topName;
+            if (!topMap[nodeKey]) {
+                topMap[nodeKey] = {
+                    key: nodeKey,
+                    rawName: topName,
+                    group: group,
+                    customRootPath: it.customRootPath || '',
                     count: 0,
                     children: {}
                 };
             }
-            topMap[topName].count++;
+            topMap[nodeKey].count++;
             if (parts.length >= 2) {
                 const subRel = parts.slice(1).join('/');
-                const fullRel = topName + '/' + subRel;
-                if (!topMap[topName].children[fullRel]) {
-                    topMap[topName].children[fullRel] = {
+                const fullRel = nodeKey + '/' + subRel;
+                if (!topMap[nodeKey].children[fullRel]) {
+                    topMap[nodeKey].children[fullRel] = {
                         key: fullRel,
                         label: formatFolderLabel(parts[parts.length - 1]),
                         rawLabel: parts.slice(1).join(' / '),
                         count: 0
                     };
                 }
-                topMap[topName].children[fullRel].count++;
+                topMap[nodeKey].children[fullRel].count++;
             }
         }
         const nodes = Object.keys(topMap).sort(function (a, b) {
-            if (a === 'General') return -1;
-            if (b === 'General') return 1;
-            return a.localeCompare(b, undefined, { numeric: true });
+            const na = topMap[a];
+            const nb = topMap[b];
+            if (na.group !== nb.group) return na.group === 'arkasfx' ? -1 : 1;
+            if (na.rawName === 'General') return -1;
+            if (nb.rawName === 'General') return 1;
+            return na.rawName.localeCompare(nb.rawName, undefined, { numeric: true });
         }).map(function (k) {
             const entry = topMap[k];
             const childList = Object.keys(entry.children).sort(function (a, b) {
@@ -296,7 +304,9 @@
             });
             return {
                 key: entry.key,
-                label: entry.label,
+                rawName: entry.rawName,
+                group: entry.group,
+                customRootPath: entry.customRootPath,
                 count: entry.count,
                 children: childList
             };
@@ -304,33 +314,71 @@
         return nodes;
     }
 
-    function renderPackScopeBar(state, tree, handlers) {
+    function renderPackScopeBar(state, tree, counts, handlers) {
+        const groupEl = document.getElementById('sfx-group-scope');
         const scopeEl = document.getElementById('sfx-pack-scope');
-        if (!scopeEl) return;
-        const packNodes = (state.source === 'local' && Array.isArray(tree))
-            ? tree.filter(function (n) { return n.key !== 'General' && n.children.length > 0; })
-            : [];
-        if (packNodes.length < 2) {
+        if (!groupEl || !scopeEl) return;
+
+        if (state.source !== 'local' || !state.localItems || state.localItems.length === 0) {
+            groupEl.innerHTML = '';
+            groupEl.classList.add('hidden');
             scopeEl.innerHTML = '';
             scopeEl.classList.add('hidden');
             return;
         }
+
+        const c = counts || {};
+        const arkaCount = typeof c.arkasfxCount === 'number' ? c.arkasfxCount : 0;
+        const customCount = typeof c.customLocalCount === 'number' ? c.customLocalCount : 0;
+        const activeGroup = state.groupScope || 'all';
+
+        groupEl.classList.remove('hidden');
+        groupEl.innerHTML = '';
+        [
+            { id: 'all', label: 'All (' + state.localItems.length + ')', title: 'Show ArkaSFX & Local folders' },
+            { id: 'arkasfx', label: 'ArkaSFX (' + arkaCount + ')', title: 'Downloaded ArkaSFX Volumes' },
+            { id: 'local', label: 'Local (' + customCount + ')', title: 'Your custom local SFX folders' }
+        ].forEach(function (g) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'seg-btn' + (activeGroup === g.id ? ' active' : '');
+            btn.textContent = g.label;
+            btn.title = g.title;
+            btn.addEventListener('click', function () {
+                if (typeof handlers.onGroupScopeChange === 'function') handlers.onGroupScopeChange(g.id);
+            });
+            groupEl.appendChild(btn);
+        });
+
+        let subNodes = [];
+        if (activeGroup === 'local') {
+            subNodes = tree.filter(function (n) { return n.group === 'local'; });
+        } else {
+            subNodes = tree.filter(function (n) { return n.group === 'arkasfx' && n.rawName !== 'General' && n.children.length > 0; });
+        }
+        if (subNodes.length < 2) {
+            scopeEl.innerHTML = '';
+            scopeEl.classList.add('hidden');
+            return;
+        }
+
         scopeEl.classList.remove('hidden');
         scopeEl.innerHTML = '';
         const activeScope = state.packScope || 'all';
 
-        const allBtn = document.createElement('button');
-        allBtn.type = 'button';
-        allBtn.className = 'seg-btn' + (activeScope === 'all' ? ' active' : '');
-        allBtn.textContent = 'All (' + state.localItems.length + ')';
-        allBtn.title = 'Show all installed packs';
-        allBtn.addEventListener('click', function () {
+        const allSubBtn = document.createElement('button');
+        allSubBtn.type = 'button';
+        allSubBtn.className = 'seg-btn' + (activeScope === 'all' ? ' active' : '');
+        allSubBtn.textContent = activeGroup === 'local' ? 'All Folders' : 'All Vol';
+        allSubBtn.addEventListener('click', function () {
             if (typeof handlers.onPackScopeChange === 'function') handlers.onPackScopeChange('all');
         });
-        scopeEl.appendChild(allBtn);
+        scopeEl.appendChild(allSubBtn);
 
-        packNodes.forEach(function (node) {
-            const meta = resolvePackLabel(node.key, state.availablePacks);
+        subNodes.forEach(function (node) {
+            const meta = node.group === 'arkasfx'
+                ? resolvePackLabel(node.rawName, state.availablePacks)
+                : { shortLabel: node.rawName, fullLabel: node.customRootPath || node.rawName };
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'seg-btn' + (activeScope === node.key ? ' active' : '');
@@ -349,7 +397,7 @@
         chipsEl.innerHTML = '';
 
         const tree = state.source === 'local' ? buildLocalFolderTree(state.localItems) : [];
-        renderPackScopeBar(state, tree, handlers);
+        renderPackScopeBar(state, tree, counts, handlers);
 
         const c = counts || {};
         const isAllActive = state.category === 'all';
@@ -369,89 +417,154 @@
         if (state.source === 'local') {
             const store = root.ArkaGraphSfxStore;
             const sep = (state.activeLocalRoot && state.activeLocalRoot.indexOf('\\') !== -1) ? '\\' : '/';
+            const activeGroup = state.groupScope || 'all';
             const activeScope = state.packScope || 'all';
-            const visibleNodes = activeScope === 'all'
-                ? tree
-                : tree.filter(function (n) { return n.key === activeScope; });
 
-            visibleNodes.forEach(function (node) {
-                const dirVal = 'dir:' + node.key;
-                const isNodeActive = state.category === dirVal;
-                const packMeta = resolvePackLabel(node.key, state.availablePacks);
+            function renderNodeList(nodes, groupLabel, showAddFolder) {
+                const grpHead = document.createElement('div');
+                grpHead.className = 'sfx-cat-group-label';
+                const grpText = document.createElement('span');
+                grpText.textContent = groupLabel;
+                grpHead.appendChild(grpText);
+                if (showAddFolder && typeof handlers.onPickLocalFolder === 'function') {
+                    const addF = document.createElement('button');
+                    addF.type = 'button';
+                    addF.className = 'sfx-group-add-btn';
+                    addF.textContent = '+';
+                    addF.title = 'Add Local SFX Folder';
+                    addF.addEventListener('click', handlers.onPickLocalFolder);
+                    grpHead.appendChild(addF);
+                }
+                chipsEl.appendChild(grpHead);
 
-                if (node.children.length > 0) {
-                    const isExpanded = (state.expandedDirs && typeof state.expandedDirs[node.key] === 'boolean')
-                        ? state.expandedDirs[node.key]
-                        : true;
+                const filteredNodes = activeScope === 'all'
+                    ? nodes
+                    : nodes.filter(function (n) { return n.key === activeScope || activeScope.indexOf(n.group + ':') !== 0; });
 
-                    const secHead = document.createElement('div');
-                    secHead.className = 'sfx-dir-section-head' + (isNodeActive ? ' active' : '');
-                    secHead.title = packMeta.fullLabel + ' (' + node.count + ')';
+                filteredNodes.forEach(function (node) {
+                    const dirVal = 'dir:' + node.key;
+                    const isNodeActive = state.category === dirVal;
+                    const packMeta = node.group === 'arkasfx'
+                        ? resolvePackLabel(node.rawName, state.availablePacks)
+                        : { shortLabel: node.rawName, fullLabel: node.customRootPath || node.rawName };
 
-                    const toggleBtn = document.createElement('button');
-                    toggleBtn.type = 'button';
-                    toggleBtn.className = 'sfx-dir-sec-btn';
-                    toggleBtn.innerHTML =
-                        '<span class="sfx-dir-chevron">' + (isExpanded ? '\u25BE' : '\u25B8') + '</span>' +
-                        '<span class="sfx-dir-sec-title">' + escapeHtml(packMeta.shortLabel) + '</span>' +
-                        '<span class="sfx-dir-sec-count">' + node.count + '</span>';
-                    toggleBtn.addEventListener('click', function () {
-                        if (typeof handlers.onToggleDirExpand === 'function') {
-                            handlers.onToggleDirExpand(node.key, !isExpanded);
+                    if (node.children.length > 0) {
+                        const isExpanded = (state.expandedDirs && typeof state.expandedDirs[node.key] === 'boolean')
+                            ? state.expandedDirs[node.key]
+                            : true;
+
+                        const secHead = document.createElement('div');
+                        secHead.className = 'sfx-dir-section-head' + (isNodeActive ? ' active' : '');
+                        secHead.title = packMeta.fullLabel + ' (' + node.count + ')';
+
+                        const toggleBtn = document.createElement('button');
+                        toggleBtn.type = 'button';
+                        toggleBtn.className = 'sfx-dir-sec-btn';
+                        toggleBtn.innerHTML =
+                            '<span class="sfx-dir-chevron">' + (isExpanded ? '\u25BE' : '\u25B8') + '</span>' +
+                            '<span class="sfx-dir-sec-title">' + escapeHtml(packMeta.shortLabel) + '</span>' +
+                            '<span class="sfx-dir-sec-count">' + node.count + '</span>';
+                        toggleBtn.addEventListener('click', function () {
+                            if (typeof handlers.onToggleDirExpand === 'function') {
+                                handlers.onToggleDirExpand(node.key, !isExpanded);
+                            }
+                        });
+                        secHead.appendChild(toggleBtn);
+
+                        if (typeof handlers.onRequestRemoveFolder === 'function') {
+                            if (node.group === 'local' && node.customRootPath) {
+                                const rmCustom = document.createElement('button');
+                                rmCustom.type = 'button';
+                                rmCustom.className = 'sfx-dir-remove';
+                                rmCustom.textContent = '\u00D7';
+                                rmCustom.title = 'Remove ' + node.rawName + ' from extension';
+                                rmCustom.addEventListener('click', function (ev) {
+                                    ev.stopPropagation();
+                                    handlers.onRequestRemoveFolder({
+                                        label: node.rawName,
+                                        fullPath: node.customRootPath,
+                                        kind: 'custom'
+                                    });
+                                });
+                                secHead.appendChild(rmCustom);
+                            } else if (node.group === 'arkasfx' && state.localSourceKind !== 'starter' && state.activeLocalRoot && store) {
+                                const fullNodePath = state.activeLocalRoot + sep + node.rawName;
+                                if (store.isInsidePacksRoot && store.isInsidePacksRoot(fullNodePath)) {
+                                    const rmBtn = document.createElement('button');
+                                    rmBtn.type = 'button';
+                                    rmBtn.className = 'sfx-dir-remove';
+                                    rmBtn.textContent = '\u00D7';
+                                    rmBtn.title = 'Delete ' + packMeta.fullLabel + ' from disk';
+                                    rmBtn.addEventListener('click', function (ev) {
+                                        ev.stopPropagation();
+                                        handlers.onRequestRemoveFolder({
+                                            label: packMeta.shortLabel + ' (' + node.rawName + ')',
+                                            fullPath: fullNodePath,
+                                            kind: 'pack'
+                                        });
+                                    });
+                                    secHead.appendChild(rmBtn);
+                                }
+                            }
                         }
-                    });
-                    secHead.appendChild(toggleBtn);
 
-                    if (state.localSourceKind === 'pack' && state.activeLocalRoot && store && typeof handlers.onRequestRemoveFolder === 'function') {
-                        const fullNodePath = state.activeLocalRoot + sep + node.key;
-                        if (store.isInsidePacksRoot && store.isInsidePacksRoot(fullNodePath)) {
-                            const rmBtn = document.createElement('button');
-                            rmBtn.type = 'button';
-                            rmBtn.className = 'sfx-dir-remove';
-                            rmBtn.textContent = '\u00D7';
-                            rmBtn.title = 'Delete ' + packMeta.fullLabel + ' from extension';
-                            rmBtn.addEventListener('click', function (ev) {
+                        chipsEl.appendChild(secHead);
+
+                        if (isExpanded) {
+                            node.children.forEach(function (ch) {
+                                const chVal = 'dir:' + ch.key;
+                                chipsEl.appendChild(makeCatButton(
+                                    ch.label,
+                                    ch.count,
+                                    state.category === chVal,
+                                    false,
+                                    function () {
+                                        handlers.onCategoryChange(state.category === chVal ? 'all' : chVal);
+                                    },
+                                    packMeta.shortLabel + ' / ' + ch.rawLabel
+                                ));
+                            });
+                        }
+                    } else {
+                        const rowBtn = makeCatButton(
+                            packMeta.shortLabel,
+                            node.count,
+                            isNodeActive,
+                            false,
+                            function () {
+                                handlers.onCategoryChange(isNodeActive ? 'all' : dirVal);
+                            },
+                            packMeta.fullLabel
+                        );
+                        if (node.group === 'local' && node.customRootPath && typeof handlers.onRequestRemoveFolder === 'function') {
+                            const rmFlat = document.createElement('span');
+                            rmFlat.className = 'sfx-dir-remove';
+                            rmFlat.textContent = '\u00D7';
+                            rmFlat.title = 'Remove ' + node.rawName + ' from extension';
+                            rmFlat.addEventListener('click', function (ev) {
                                 ev.stopPropagation();
                                 handlers.onRequestRemoveFolder({
-                                    label: packMeta.shortLabel + ' (' + node.key + ')',
-                                    fullPath: fullNodePath,
-                                    kind: 'pack'
+                                    label: node.rawName,
+                                    fullPath: node.customRootPath,
+                                    kind: 'custom'
                                 });
                             });
-                            secHead.appendChild(rmBtn);
+                            rowBtn.appendChild(rmFlat);
                         }
+                        chipsEl.appendChild(rowBtn);
                     }
+                });
+            }
 
-                    chipsEl.appendChild(secHead);
+            const arkasfxNodes = tree.filter(function (n) { return n.group === 'arkasfx'; });
+            const localNodes = tree.filter(function (n) { return n.group === 'local'; });
 
-                    if (isExpanded) {
-                        node.children.forEach(function (ch) {
-                            const chVal = 'dir:' + ch.key;
-                            chipsEl.appendChild(makeCatButton(
-                                ch.label,
-                                ch.count,
-                                state.category === chVal,
-                                false,
-                                function () {
-                                    handlers.onCategoryChange(state.category === chVal ? 'all' : chVal);
-                                },
-                                packMeta.shortLabel + ' / ' + ch.rawLabel
-                            ));
-                        });
-                    }
-                } else {
-                    chipsEl.appendChild(makeCatButton(
-                        formatFolderLabel(node.label),
-                        node.count,
-                        isNodeActive,
-                        false,
-                        function () {
-                            handlers.onCategoryChange(isNodeActive ? 'all' : dirVal);
-                        },
-                        node.label
-                    ));
-                }
-            });
+            if (activeGroup !== 'local' && arkasfxNodes.length > 0) {
+                renderNodeList(arkasfxNodes, 'ArkaSFX', false);
+            }
+            if (activeGroup !== 'arkasfx' && (localNodes.length > 0 || arkasfxNodes.length > 0)) {
+                renderNodeList(localNodes, 'Local', true);
+            }
         } else if (state.source === 'online') {
             ONLINE_QUICK_CATS.forEach(function (tag) {
                 const count = c.byOnlineTag && typeof c.byOnlineTag[tag] === 'number' ? c.byOnlineTag[tag] : undefined;
@@ -491,6 +604,22 @@
                 }));
             }
             return;
+        }
+
+        if (state.source === 'local' && state.category === 'all' && state.groupScope === 'local' && !String(state.search || '').trim()) {
+            const hasAnyLocalCustom = (state.localItems || []).some(function (it) { return it.sfxGroup === 'local'; });
+            if (!hasAnyLocalCustom && createEmpty) {
+                listEl.appendChild(createEmpty({
+                    className: 'sfx-empty-state',
+                    icon: 'folder',
+                    title: 'No Custom Local Folders',
+                    description: 'Add your own SFX folder to browse alongside your downloaded ArkaSFX volumes.',
+                    actions: [
+                        { id: 'sfx-empty-add-local', label: '+ Add Local Folder', variant: 'primary', onClick: handlers.onPickLocalFolder }
+                    ]
+                }));
+                return;
+            }
         }
 
         if (state.source === 'local' && state.category === 'all' && state.localItems.length === 0) {
@@ -662,10 +791,11 @@
         const trayRemoveBtn = document.getElementById('sfx-tray-remove-folder');
         const packsList = Array.isArray(state.availablePacks) ? state.availablePacks : [];
         const installedPackCount = packsList.filter(function (p) { return !!p.installed; }).length;
-        const hasLocalDir = !!(state.source === 'local' && ((state.localItems && state.localItems.length > 0) || prefs.localFolder));
+        const customFoldersList = Array.isArray(prefs.localFolders) ? prefs.localFolders : (prefs.localFolder ? [prefs.localFolder] : []);
+        const hasLocalDir = !!(state.source === 'local' && ((state.localItems && state.localItems.length > 0) || customFoldersList.length > 0));
         const hasRemovable = !!(state.source === 'local' && (hasLocalDir || installedPackCount > 0));
         if (folderBtn) {
-            folderBtn.title = state.source === 'online' ? 'Open Cached SFX Folder' : ('Choose SFX Folder' + (prefs.localFolder ? ': ' + prefs.localFolder : ''));
+            folderBtn.title = state.source === 'online' ? 'Open Cached SFX Folder' : 'Add Local SFX Folder (kept alongside ArkaSFX)';
         }
         if (refreshBtn) {
             refreshBtn.classList.toggle('hidden', state.source === 'online');
