@@ -881,24 +881,25 @@
             renderView();
 
             let installedCount = 0;
-            try {
-                for (let idx = 0; idx < queue.length; idx++) {
-                    const pack = queue[idx];
-                    const shortLabel = pack.shortName || pack.name || ('Vol ' + (idx + 1));
-                    const prefix = queue.length > 1 ? ('(' + (idx + 1) + '/' + queue.length + ') ' + shortLabel + ': ') : '';
-                    const destDir = typeof m.store.getDefaultPackInstallDir === 'function'
-                        ? m.store.getDefaultPackInstallDir(pack.folderName)
-                        : '';
-                    if (!destDir) continue;
+            const failedPacks = [];
+            for (let idx = 0; idx < queue.length; idx++) {
+                const pack = queue[idx];
+                const shortLabel = pack.shortName || pack.name || ('Vol ' + (idx + 1));
+                const prefix = queue.length > 1 ? ('(' + (idx + 1) + '/' + queue.length + ') ' + shortLabel + ': ') : '';
+                const destDir = typeof m.store.getDefaultPackInstallDir === 'function'
+                    ? m.store.getDefaultPackInstallDir(pack.folderName)
+                    : '';
+                if (!destDir) continue;
 
-                    sfxState.installingPackId = pack.id || shortLabel;
-                    sfxState.packProgressText = prefix + 'Starting...';
-                    const progStart = document.getElementById('sfx-pack-status-text');
-                    if (progStart) progStart.textContent = sfxState.packProgressText;
-                    if (typeof AG.setStatus === 'function') {
-                        AG.setStatus(('DOWNLOADING ' + shortLabel + '...').toUpperCase(), '');
-                    }
+                sfxState.installingPackId = pack.id || shortLabel;
+                sfxState.packProgressText = prefix + 'Starting...';
+                const progStart = document.getElementById('sfx-pack-status-text');
+                if (progStart) progStart.textContent = sfxState.packProgressText;
+                if (typeof AG.setStatus === 'function') {
+                    AG.setStatus(('DOWNLOADING ' + shortLabel + '...').toUpperCase(), '');
+                }
 
+                try {
                     await m.api.downloadAndExtractPack(pack.downloadUrl, destDir, function (prog) {
                         if (!prog) return;
                         if (prog.extracting) {
@@ -915,27 +916,30 @@
                     installedCount++;
                     const updatedEach = m.store.savePrefs({ directoryCleared: false });
                     scanLocal(updatedEach);
+                } catch (errPack) {
+                    const msg = errPack && errPack.message ? errPack.message : 'Download failed';
+                    failedPacks.push(shortLabel + ': ' + msg);
                 }
+            }
 
+            sfxState.packInstalling = false;
+            sfxState.installingPackId = '';
+            sfxState.packProgressText = '';
+            sfxState.confirmRemove = null;
+            if (installedCount > 0) {
                 sfxState.groupScope = 'arkasfx';
                 sfxState.packScope = 'all';
-                sfxState.confirmRemove = null;
-                sfxState.packInstalling = false;
-                sfxState.installingPackId = '';
-                sfxState.packProgressText = '';
-                sfxState.packError = '';
-                await computeItems();
-                if (typeof AG.setStatus === 'function') {
+            }
+            sfxState.packError = failedPacks.length > 0 ? failedPacks.join(' | ') : '';
+            scanLocal(m.store.loadPrefs());
+            await computeItems();
+
+            if (typeof AG.setStatus === 'function') {
+                if (failedPacks.length === 0) {
                     AG.setStatus('INSTALLED ' + installedCount + ' PACK(S) (' + sfxState.localItems.length + ') \u2713', 'ok');
-                }
-            } catch (errPack) {
-                sfxState.packInstalling = false;
-                sfxState.installingPackId = '';
-                sfxState.packProgressText = '';
-                sfxState.packError = errPack && errPack.message ? errPack.message : 'Download failed';
-                scanLocal(m.store.loadPrefs());
-                await computeItems();
-                if (typeof AG.setStatus === 'function') {
+                } else if (installedCount > 0) {
+                    AG.setStatus(('INSTALLED ' + installedCount + ', FAILED: ' + failedPacks.join(', ')).toUpperCase(), 'warn');
+                } else {
                     AG.setStatus(('PACK ERROR: ' + sfxState.packError).toUpperCase(), 'err');
                 }
             }
