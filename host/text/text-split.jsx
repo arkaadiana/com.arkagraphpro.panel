@@ -379,14 +379,39 @@ function arkaGraphSplitText(bundleJSONString) {
             };
         }
 
-        // Clean up temporary measurement layer
         if (measLayer) {
             try { measLayer.remove(); } catch(me2) {}
             measLayer = null;
         }
 
-        // 6. Master Null Controller (optional group controller)
+        var nullCenterPos = null;
         if (parentToNull) {
+            var origPosAtTime = origPosProp.valueAtTime ? origPosProp.valueAtTime(comp.time, false) : origPos;
+            var tGroup = origLayer.property("ADBE Transform Group");
+            var origScaleProp = origLayer.property("Scale") || (tGroup && tGroup.property("ADBE Scale"));
+            var origScaleVal = origScaleProp ? (origScaleProp.valueAtTime ? origScaleProp.valueAtTime(comp.time, false) : origScaleProp.value) : [100, 100];
+            var sxOrig = (origScaleVal && origScaleVal.length > 0 ? Number(origScaleVal[0]) : 100) / 100;
+            var syOrig = (origScaleVal && origScaleVal.length > 1 ? Number(origScaleVal[1]) : 100) / 100;
+            var rotProp = origLayer.property("Rotation") || (tGroup && (tGroup.property("ADBE Rotate Z") || tGroup.property("ADBE Rotation")));
+            var rotDeg = rotProp ? Number(rotProp.valueAtTime ? rotProp.valueAtTime(comp.time, false) : rotProp.value) : 0;
+            if (!isFinite(rotDeg)) rotDeg = 0;
+            var radOrig = rotDeg * Math.PI / 180;
+            var cosOrig = Math.cos(radOrig);
+            var sinOrig = Math.sin(radOrig);
+
+            var rectOrig = null;
+            try { rectOrig = origLayer.sourceRectAtTime(comp.time, false); } catch (eRO) { rectOrig = null; }
+            var cxLocal = (rectOrig && isFinite(rectOrig.width) && rectOrig.width > 0) ? (rectOrig.left + rectOrig.width * 0.5) : origAnc[0];
+            var cyLocal = (rectOrig && isFinite(rectOrig.height) && rectOrig.height > 0) ? (rectOrig.top + rectOrig.height * 0.5) : origAnc[1];
+            var dxScaled = (cxLocal - origAnc[0]) * sxOrig;
+            var dyScaled = (cyLocal - origAnc[1]) * syOrig;
+
+            nullCenterPos = [
+                origPosAtTime[0] + (dxScaled * cosOrig - dyScaled * sinOrig),
+                origPosAtTime[1] + (dxScaled * sinOrig + dyScaled * cosOrig),
+                origPosAtTime.length > 2 ? origPosAtTime[2] : 0
+            ];
+
             masterNull = comp.layers.addNull();
             masterNull.name = "[CTRL] AG_" + origLayer.name;
             masterNull.label = 13;
@@ -395,9 +420,8 @@ function arkaGraphSplitText(bundleJSONString) {
                 masterNull.setParentWithJump(origLayer.parent);
             }
 
-            // Set masterNull at [0, 0] with anchor [0, 0] so child layers keep true composition coordinates!
-            masterNull.property("Anchor Point").setValue(toPropVal([0, 0, 0], masterNull.threeDLayer));
-            masterNull.property("Position").setValue(toPropVal([0, 0, 0], masterNull.threeDLayer));
+            masterNull.property("Anchor Point").setValue(toPropVal(nullCenterPos, masterNull.threeDLayer));
+            masterNull.property("Position").setValue(toPropVal(nullCenterPos, masterNull.threeDLayer));
             masterNull.moveBefore(origLayer);
         }
 

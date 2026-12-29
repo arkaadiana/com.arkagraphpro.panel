@@ -127,50 +127,90 @@
 
         function getPreviewSamples(preset) {
             if (preset.engine === 'bezier' && preset.params.mode === 'speed') {
-                return engine.get('bezier').speedSample(30, preset.params);
+                return engine.get('bezier').speedSample(60, preset.params);
             }
-            return engine.sample(preset.engine, preset.params, 30);
+            return engine.sample(preset.engine, preset.params, 60);
         }
 
-        function renderMiniPreview(context, preset) {
+        function computeCurveSvgData(preset) {
             const samples = getPreviewSamples(preset);
-            const rootStyle = getComputedStyle(document.documentElement);
-            const previewBg = rootStyle.getPropertyValue('--preset-preview-bg').trim() || '#1a1a1a';
-            const graphLine = rootStyle.getPropertyValue('--graph-line').trim() || '#00c4a7';
-            const ghostLine = rootStyle.getPropertyValue('--ghost-line').trim() || 'rgba(255,255,255,0.22)';
-
-            context.fillStyle = previewBg;
-            context.fillRect(0, 0, 72, 44);
-
-            if (preset.engine === 'bezier' && preset.params.mode === 'speed') {
-                context.strokeStyle = ghostLine;
-                context.lineWidth = 1;
-                context.beginPath();
-                context.moveTo(4, 22);
-                context.lineTo(68, 22);
-                context.stroke();
-            }
-
+            const isSpeed = preset.engine === 'bezier' && preset.params.mode === 'speed';
+            const stepped = !isSpeed && preset.engine === 'steps';
             if (!samples.length) {
-                return;
+                return { strokePath: '', areaPath: '', yZero: 61.5, yOne: 6, hasOvershoot: false, isSpeed: isSpeed, minY: 0, maxY: 1, lo: -0.12, hi: 1.12 };
+            }
+            const ys = samples.map(function (s) { return s.v; });
+            const rawMin = Math.min.apply(null, ys);
+            const rawMax = Math.max.apply(null, ys);
+            const minY = Math.min(0, rawMin);
+            const maxY = isSpeed ? Math.max(0.01, rawMax) : Math.max(1, rawMax);
+            const span = Math.max(0.001, maxY - minY);
+            const pad = span * 0.12;
+            const lo = minY - pad;
+            const hi = maxY + pad;
+            const viewW = 120;
+            const viewH = 67.5;
+            const padX = 6;
+            const padY = 6;
+            const plotW = viewW - padX * 2;
+            const plotH = viewH - padY * 2;
+            const mapX = function (t) { return padX + t * plotW; };
+            const mapY = function (v) { return padY + (1 - (v - lo) / (hi - lo)) * plotH; };
+
+            const pts = samples.map(function (s) {
+                return { x: mapX(s.t), y: mapY(s.v) };
+            });
+
+            const strokeParts = ['M' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1)];
+            for (let i = 1; i < pts.length; i++) {
+                if (stepped) {
+                    strokeParts.push('L' + pts[i].x.toFixed(1) + ' ' + pts[i - 1].y.toFixed(1));
+                }
+                strokeParts.push('L' + pts[i].x.toFixed(1) + ' ' + pts[i].y.toFixed(1));
+            }
+            const strokePath = strokeParts.join(' ');
+            const zeroY = mapY(0).toFixed(1);
+            const firstX = pts[0].x.toFixed(1);
+            const lastX = pts[pts.length - 1].x.toFixed(1);
+            const areaPath = strokePath + ' L' + lastX + ' ' + zeroY + ' L' + firstX + ' ' + zeroY + ' Z';
+
+            return {
+                strokePath: strokePath,
+                areaPath: areaPath,
+                yZero: Number(zeroY),
+                yOne: Number(mapY(1).toFixed(1)),
+                hasOvershoot: !isSpeed && (rawMax > 1.001 || rawMin < -0.001),
+                isSpeed: isSpeed,
+                minY: minY,
+                maxY: maxY,
+                lo: lo,
+                hi: hi
+            };
+        }
+
+        function createCurvePreviewSvg(preset) {
+            const data = computeCurveSvgData(preset);
+            let guides = '';
+            if (data.isSpeed) {
+                guides = '<line x1="6" y1="' + data.yZero + '" x2="114" y2="' + data.yZero + '" stroke="var(--grid-line)" stroke-width="1" stroke-dasharray="2 2"/>';
+            } else if (data.hasOvershoot) {
+                guides =
+                    '<line x1="6" y1="' + data.yOne + '" x2="114" y2="' + data.yOne + '" stroke="var(--border2)" stroke-width="1" stroke-dasharray="2 2"/>' +
+                    '<line x1="6" y1="' + data.yZero + '" x2="114" y2="' + data.yZero + '" stroke="var(--grid-line)" stroke-width="1" stroke-dasharray="2 2"/>';
+            } else {
+                guides = '<line x1="6" y1="' + data.yZero + '" x2="114" y2="' + data.yZero + '" stroke="var(--grid-line)" stroke-width="1"/>';
             }
 
-            context.beginPath();
-            samples.forEach(function (sample, index) {
-                const x = 4 + sample.t * 64;
-                const y = preset.engine === 'bezier' && preset.params.mode === 'speed'
-                    ? 22 - Math.max(-1.2, Math.min(1.2, sample.v)) * 12
-                    : 40 - Math.max(-0.2, Math.min(1.2, sample.v)) * 36;
-
-                if (index === 0) {
-                    context.moveTo(x, y);
-                } else {
-                    context.lineTo(x, y);
-                }
-            });
-            context.strokeStyle = graphLine;
-            context.lineWidth = 1.5;
-            context.stroke();
+            const wrap = document.createElement('div');
+            wrap.className = 'preset-curve-wrap';
+            wrap.innerHTML =
+                '<svg class="preset-curve-svg" viewBox="0 0 120 67.5" fill="none" preserveAspectRatio="none" aria-hidden="true">' +
+                    '<rect x="0" y="0" width="120" height="67.5" fill="var(--preset-preview-bg)"/>' +
+                    guides +
+                    (data.areaPath ? '<path d="' + data.areaPath + '" fill="var(--graph-fill)" stroke="none"/>' : '') +
+                    (data.strokePath ? '<path d="' + data.strokePath + '" fill="none" stroke="var(--graph-line)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>' : '') +
+                '</svg>';
+            return wrap;
         }
 
         function createIcon(type) {
@@ -178,13 +218,13 @@
             span.className = 'preset-icon-svg';
 
             if (type === 'save') {
-                span.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h8V4"/><path d="M9 18h6"/></svg>';
+                span.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h8V4"/><path d="M9 18h6"/></svg>';
             } else if (type === 'star') {
-                span.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.7 5.46 6.03.88-4.36 4.25 1.03 6.01L12 17.27 6.6 20.1l1.03-6.01-4.36-4.25 6.03-.88z"/></svg>';
+                span.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.7 5.46 6.03.88-4.36 4.25 1.03 6.01L12 17.27 6.6 20.1l1.03-6.01-4.36-4.25 6.03-.88z"/></svg>';
             } else if (type === 'trash') {
-                span.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M7 7l1 13h8l1-13"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>';
+                span.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M7 7l1 13h8l1-13"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>';
             } else if (type === 'close') {
-                span.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>';
+                span.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>';
             }
 
             return span;
@@ -355,10 +395,10 @@
 
         function createPresetCard(preset) {
             const card = document.createElement('button');
-            const preview = document.createElement('canvas');
-            const previewContext = preview.getContext('2d');
+            const previewWrap = createCurvePreviewSvg(preset);
+            const meta = document.createElement('div');
+            const info = document.createElement('div');
             const title = document.createElement('span');
-            const badge = document.createElement('span');
             const actions = document.createElement('div');
             const favoriteButton = document.createElement('button');
 
@@ -376,16 +416,19 @@
                 card.classList.add('favorite');
             }
 
-            preview.className = 'preset-mini-canvas';
-            preview.width = 72;
-            preview.height = 44;
-            renderMiniPreview(previewContext, preset);
+            meta.className = 'preset-card-meta';
+            info.className = 'preset-card-info';
 
             title.className = 'preset-card-label';
             title.textContent = preset.label;
+            info.appendChild(title);
 
-            badge.className = 'preset-card-badge';
-            badge.textContent = preset.builtIn ? 'SYS' : 'USR';
+            if (!preset.builtIn) {
+                const badge = document.createElement('span');
+                badge.className = 'preset-card-badge';
+                badge.textContent = 'Custom';
+                info.appendChild(badge);
+            }
 
             actions.className = 'preset-card-actions';
 
@@ -415,11 +458,27 @@
                 actions.appendChild(deleteButton);
             }
 
-            card.appendChild(actions);
-            card.appendChild(preview);
-            card.appendChild(title);
-            card.appendChild(badge);
+            meta.appendChild(info);
+            meta.appendChild(actions);
+
+            card.appendChild(previewWrap);
+            card.appendChild(meta);
+            card.addEventListener('mouseenter', function () {
+                if (root.AG && root.AG.state) {
+                    root.AG.state.hoverPreviewPreset = preset;
+                    if (typeof root.AG.draw === 'function') root.AG.draw();
+                }
+            });
+            card.addEventListener('mouseleave', function () {
+                if (root.AG && root.AG.state && root.AG.state.hoverPreviewPreset === preset) {
+                    root.AG.state.hoverPreviewPreset = null;
+                    if (typeof root.AG.draw === 'function') root.AG.draw();
+                }
+            });
             card.addEventListener('click', function () {
+                if (root.AG && root.AG.state) {
+                    root.AG.state.hoverPreviewPreset = null;
+                }
                 applyPreset(preset);
             });
 
@@ -428,13 +487,30 @@
 
         function render() {
             options.grid.innerHTML = '';
-            getVisiblePresets().forEach(function (preset) {
+            const visible = getVisiblePresets();
+            const countEl = document.getElementById('preset-count-badge');
+            if (countEl) countEl.textContent = String(visible.length);
+            if (!visible.length && root.AG && typeof root.AG.createEmptyState === 'function') {
+                options.grid.appendChild(root.AG.createEmptyState({
+                    icon: 'sparkles',
+                    title: 'No curve presets yet',
+                    description: 'Save your current curve using + Save above to add it here.'
+                }));
+                return;
+            }
+            visible.forEach(function (preset) {
                 options.grid.appendChild(createPresetCard(preset));
             });
         }
 
         options.saveButton.innerHTML = '';
         options.saveButton.appendChild(createIcon('save'));
+        const saveLabel = document.createElement('span');
+        saveLabel.className = 'preset-save-label';
+        saveLabel.textContent = (root.AG && root.AG.i18n && typeof root.AG.i18n.t === 'function')
+            ? root.AG.i18n.t('graph.save')
+            : 'Save';
+        options.saveButton.appendChild(saveLabel);
         options.closeDialogButton.innerHTML = '';
         options.closeDialogButton.appendChild(createIcon('close'));
         options.saveButton.addEventListener('click', promptSave);
@@ -450,6 +526,7 @@
                 }
                 render();
             },
+            computeCurveSvgData: computeCurveSvgData,
             clearActivePreset: clearActivePreset,
             markActive: markActive,
             refresh: render

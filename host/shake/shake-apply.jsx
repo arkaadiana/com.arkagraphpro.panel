@@ -16,6 +16,213 @@ function arkaGraphEnsureMasterSlider(layer, defaultVal) {
     }
 }
 
+function arkaGraphEnsureNamedEffect(layer, matchName, effectName) {
+    var fx = layer.property("ADBE Effect Parade");
+    if (!fx) return null;
+    for (var k = 1; k <= fx.numProperties; k++) {
+        if (fx.property(k).name === effectName) {
+            return fx.property(k);
+        }
+    }
+    var eff = fx.addProperty(matchName);
+    if (eff) eff.name = effectName;
+    return eff;
+}
+
+function arkaGraphApplyShakeMarker(layer, comp, bundle) {
+    var triggerType = bundle.state ? bundle.state.trigger : "layer";
+    var envMode = bundle.state ? bundle.state.envelopeMode : "constant";
+    if (envMode === "constant" || (triggerType !== "markers" && envMode !== "hybridMarker")) return;
+    try {
+        var markerProp = layer.property("Marker");
+        if (markerProp && markerProp.numKeys === 0) {
+            var hitTime = comp.time;
+            if (hitTime < layer.inPoint || hitTime > layer.outPoint) {
+                hitTime = layer.inPoint;
+            }
+            var mVal = new MarkerValue("SHAKE");
+            var mDur = 0.5;
+            if (envMode === "fadeIn") {
+                mDur = (bundle.state && parseFloat(bundle.state.attack)) || 0.8;
+            } else if (envMode === "impact" || envMode === "hybridMarker" || envMode === "fadeOut") {
+                mDur = (bundle.state && parseFloat(bundle.state.decay)) || 0.5;
+            } else if (envMode === "fadeInOut") {
+                var att = (bundle.state && parseFloat(bundle.state.attack)) || 0.2;
+                var hld = (bundle.state && parseFloat(bundle.state.hold)) || 0.4;
+                var dec = (bundle.state && parseFloat(bundle.state.decay)) || 0.6;
+                mDur = att + hld + dec;
+            }
+            mVal.duration = mDur;
+            markerProp.setValueAtTime(hitTime, mVal);
+        }
+    } catch (eMarker) {}
+}
+
+function arkaGraphClearNativeTransformShake(layer) {
+    try {
+        var xform = layer.transform;
+        if (!xform) return;
+        function wipe(p) {
+            if (p && p.expression && p.expression.indexOf("ARKAGRAPH_SHAKE") !== -1) {
+                p.expression = "";
+            }
+        }
+        if (xform.position) {
+            if (xform.position.dimensionsSeparated) {
+                wipe(xform.xPosition);
+                wipe(xform.yPosition);
+                wipe(xform.zPosition);
+            } else {
+                wipe(xform.position);
+            }
+        }
+        wipe(xform.rotation);
+        wipe(xform.zRotation);
+        wipe(xform.xRotation);
+        wipe(xform.yRotation);
+        wipe(xform.scale);
+        wipe(xform.opacity);
+    } catch (eClear) {}
+}
+
+function arkaGraphApplyScribbleBoil(layer, bundle) {
+    try {
+        var fxParadeBoil = layer.property("ADBE Effect Parade");
+        var foundBoil = null;
+        if (fxParadeBoil) {
+            for (var b = 1; b <= fxParadeBoil.numProperties; b++) {
+                var bEff = fxParadeBoil.property(b);
+                if (bEff && bEff.name === "ArkaGraph Scribble Boil") {
+                    foundBoil = bEff;
+                    break;
+                }
+            }
+        }
+        if (bundle.turbulentBoil || (bundle.state && bundle.state.turbulentBoil)) {
+            if (fxParadeBoil) {
+                if (!foundBoil) {
+                    foundBoil = fxParadeBoil.addProperty("ADBE Turbulent Displace");
+                    if (foundBoil) foundBoil.name = "ArkaGraph Scribble Boil";
+                }
+                if (foundBoil) {
+                    var boilAmt = parseFloat(bundle.boilAmount !== undefined ? bundle.boilAmount : 15);
+                    var boilSz = parseFloat(bundle.boilSize || (bundle.state && bundle.state.boilSize) || 20);
+                    var boilFps = parseInt(bundle.holdFps || (bundle.state && bundle.state.holdFps) || 10, 10);
+                    if (boilFps <= 0) boilFps = 10;
+                    var boilSeed = parseInt((bundle.state && bundle.state.seed) || 12345, 10);
+
+                    var amtProp = foundBoil.property("ADBE Turbulent Displace-0002") || foundBoil.property(2);
+                    if (amtProp) {
+                        amtProp.setValue(boilAmt);
+                        amtProp.expression = 'var __m = 1.0; try { __m = effect("ArkaGraph Shake Master")(1).value / 100.0; } catch(e) {}\n' + boilAmt.toFixed(2) + ' * __m;';
+                    }
+                    var szProp = foundBoil.property("ADBE Turbulent Displace-0003") || foundBoil.property(3);
+                    if (szProp) szProp.setValue(boilSz);
+
+                    var evoProp = foundBoil.property("ADBE Turbulent Displace-0006") || foundBoil.property(6);
+                    if (evoProp) {
+                        evoProp.expression =
+                            '// ARKAGRAPH_SHAKE_BOIL\n' +
+                            'var fps = ' + boilFps + ';\n' +
+                            'var f = Math.floor(time * fps);\n' +
+                            '((f * 137.5 + index * 73 + ' + (boilSeed % 360) + ') % 3600);';
+                    }
+
+                    try {
+                        var cycleProp = foundBoil.property("ADBE Turbulent Displace-0008");
+                        if (cycleProp) cycleProp.setValue(1);
+                    } catch (eCyc) {}
+                    try {
+                        var seedProp = foundBoil.property("ADBE Turbulent Displace-0010");
+                        if (seedProp && seedProp.canSetExpression) {
+                            seedProp.expression =
+                                'var f = Math.floor(time * ' + boilFps + ');\n' +
+                                '((f * 17 + index * 31 + ' + (boilSeed % 1000) + ') % 10000);';
+                        }
+                    } catch (eSd) {}
+                }
+            }
+        } else if (foundBoil) {
+            try {
+                foundBoil.remove();
+            } catch (eRemBoil) {}
+        }
+    } catch (eBoil) {}
+}
+
+function arkaGraphApplyShakeToAdjustment(adjLayer, comp, bundle, masterVal) {
+    adjLayer.adjustmentLayer = true;
+    try { adjLayer.enabled = true; } catch (eEn) {}
+    try {
+        if (adjLayer.threeDLayer) adjLayer.threeDLayer = false;
+    } catch (e2D) {}
+
+    arkaGraphClearNativeTransformShake(adjLayer);
+    arkaGraphEnsureMasterSlider(adjLayer, masterVal);
+    arkaGraphApplyShakeMarker(adjLayer, comp, bundle);
+
+    if (bundle.hideEdges) {
+        var tileEff = arkaGraphEnsureNamedEffect(adjLayer, "ADBE Tile", "ArkaGraph Hide Edges");
+        if (tileEff) {
+            var tileScale = 100 + Math.max(10, Math.round((bundle.overscalePct || 10) * 4));
+            try { tileEff.property("ADBE Tile-0004").setValue(tileScale); } catch (eTW) {}
+            try { tileEff.property("ADBE Tile-0005").setValue(tileScale); } catch (eTH) {}
+            try { tileEff.property("ADBE Tile-0006").setValue(1); } catch (eTM) {}
+        }
+    } else {
+        try {
+            var fxParade = adjLayer.property("ADBE Effect Parade");
+            if (fxParade) {
+                for (var tIdx = fxParade.numProperties; tIdx >= 1; tIdx--) {
+                    if (fxParade.property(tIdx).name === "ArkaGraph Hide Edges") {
+                        fxParade.property(tIdx).remove();
+                    }
+                }
+            }
+        } catch (eRemTile) {}
+    }
+
+    var xform = arkaGraphEnsureNamedEffect(adjLayer, "ADBE Geometry2", "ArkaGraph Shake Transform");
+    if (!xform) {
+        throw new Error("Could not add Transform effect to adjustment layer.");
+    }
+
+    try { xform.property("ADBE Geometry2-0001").setValue([comp.width * 0.5, comp.height * 0.5]); } catch (eAnchor) {}
+    try { xform.property("ADBE Geometry2-0002").expression = bundle.position2D; } catch (ePos2) {}
+    try {
+        var uniProp = xform.property("ADBE Geometry2-0011");
+        if (uniProp) uniProp.setValue(0);
+    } catch (eUni) {}
+    try { xform.property("ADBE Geometry2-0003").expression = bundle.scaleEffectY; } catch (eScY) {}
+    try { xform.property("ADBE Geometry2-0004").expression = bundle.scaleEffectX; } catch (eScX) {}
+    try { xform.property("ADBE Geometry2-0005").expression = bundle.skew; } catch (eSk) {}
+    try { xform.property("ADBE Geometry2-0006").setValue(parseFloat(bundle.skewAxis) || 0); } catch (eSkA) {}
+    try { xform.property("ADBE Geometry2-0007").expression = bundle.rotationZ; } catch (eRz) {}
+
+    var adjOpProp = xform.property("ADBE Geometry2-0008");
+    if (adjOpProp) {
+        if (bundle.state && parseFloat(bundle.state.opacityFlicker) > 0) {
+            adjOpProp.expression = bundle.opacity;
+        } else {
+            try { adjOpProp.expression = ""; } catch (eAdjOp) {}
+            try { adjOpProp.setValue(100); } catch (eAdjOpVal) {}
+        }
+    }
+
+    arkaGraphApplyScribbleBoil(adjLayer, bundle);
+
+    if (bundle.motionBlur) {
+        try {
+            var useCompShutter = xform.property("ADBE Geometry2-0009");
+            if (useCompShutter) useCompShutter.setValue(1);
+        } catch (eShutter) {}
+        try {
+            adjLayer.motionBlur = true;
+            comp.motionBlur = true;
+        } catch (eAdjMB) {}
+    }
+}
+
 function arkaGraphApplyShake(bundleJSON) {
     var undoStarted = false;
 
@@ -23,18 +230,18 @@ function arkaGraphApplyShake(bundleJSON) {
         var comp = arkaGraphGetActiveComposition();
         if (!comp) return "ERROR: No active composition found. Please open a composition in After Effects.";
 
-        var selectedLayers = comp.selectedLayers;
-        if (!selectedLayers || selectedLayers.length === 0) {
-            return "ERROR: No layer selected. Please select at least one layer to apply shake.";
-        }
-
         var bundle = JSON.parse(bundleJSON);
         if (!bundle) return "ERROR: Invalid shake configuration data.";
+
+        var targetMode = bundle.target || "layer";
+        var selectedLayers = comp.selectedLayers;
+        if (targetMode !== "adjustment" && (!selectedLayers || selectedLayers.length === 0)) {
+            return "ERROR: No layer selected. Please select at least one layer to apply shake.";
+        }
 
         app.beginUndoGroup("ArkaGraph Apply Shake");
         undoStarted = true;
 
-        var targetMode = bundle.target || "layer";
         var masterVal = (bundle.state && bundle.state.masterIntensity !== undefined) ? bundle.state.masterIntensity : 100;
         var appliedCount = 0;
         var i;
@@ -94,66 +301,55 @@ function arkaGraphApplyShake(bundleJSON) {
                 }
             }
         } else if (targetMode === "adjustment") {
-            // Adjustment Layer mode
-            var adjLayer = comp.layers.addSolid([1, 1, 1], "Shake Adjustment", comp.width, comp.height, comp.pixelAspect, comp.duration);
-            adjLayer.adjustmentLayer = true;
-            adjLayer.inPoint = comp.workAreaStart;
-            adjLayer.outPoint = comp.workAreaStart + comp.workAreaDuration;
+            var adjLayer = null;
+            if (selectedLayers && selectedLayers.length === 1 && selectedLayers[0].adjustmentLayer && !selectedLayers[0].locked) {
+                adjLayer = selectedLayers[0];
+            } else {
+                var spanStart = comp.workAreaStart;
+                var spanEnd = comp.workAreaStart + comp.workAreaDuration;
+                var topLayer = null;
+                if (selectedLayers && selectedLayers.length > 0) {
+                    spanStart = selectedLayers[0].inPoint;
+                    spanEnd = selectedLayers[0].outPoint;
+                    topLayer = selectedLayers[0];
+                    for (var sIdx = 1; sIdx < selectedLayers.length; sIdx++) {
+                        if (selectedLayers[sIdx].inPoint < spanStart) spanStart = selectedLayers[sIdx].inPoint;
+                        if (selectedLayers[sIdx].outPoint > spanEnd) spanEnd = selectedLayers[sIdx].outPoint;
+                        if (selectedLayers[sIdx].index < topLayer.index) topLayer = selectedLayers[sIdx];
+                    }
+                }
+                adjLayer = comp.layers.addSolid([1, 1, 1], "Shake Adjustment", comp.width, comp.height, comp.pixelAspect, comp.duration);
+                adjLayer.adjustmentLayer = true;
+                adjLayer.inPoint = spanStart;
+                adjLayer.outPoint = Math.max(spanStart + comp.frameDuration, spanEnd);
+                if (topLayer && topLayer !== adjLayer) {
+                    try { adjLayer.moveBefore(topLayer); } catch (eMove) {}
+                }
+            }
 
-            var effects = adjLayer.property("ADBE Effect Parade");
-            arkaGraphEnsureMasterSlider(adjLayer, masterVal);
-            var xform = effects.addProperty("ADBE Geometry2");
-            xform.name = "ArkaGraph Shake Transform";
-
-            try {
-                // Correct the existing assignments using stable match names.
-                // Transform Effect has two scalar scale channels, unlike layer Scale.
-                xform.property("ADBE Geometry2-0002").expression = bundle.position2D;
-                xform.property("ADBE Geometry2-0011").setValue(0);
-                xform.property("ADBE Geometry2-0003").expression = bundle.scaleEffectY;
-                xform.property("ADBE Geometry2-0004").expression = bundle.scaleEffectX;
-                xform.property("ADBE Geometry2-0005").expression = bundle.skew;
-                xform.property("ADBE Geometry2-0006").setValue(parseFloat(bundle.skewAxis) || 0);
-                xform.property("ADBE Geometry2-0007").expression = bundle.rotationZ;
-                appliedCount = 1;
-            } catch (eAdj) { throw eAdj; }
+            arkaGraphApplyShakeToAdjustment(adjLayer, comp, bundle, masterVal);
+            for (var selIdx = 0; selectedLayers && selIdx < selectedLayers.length; selIdx++) {
+                if (selectedLayers[selIdx] !== adjLayer) {
+                    try { selectedLayers[selIdx].selected = false; } catch (eDesel) {}
+                }
+            }
+            adjLayer.selected = true;
+            appliedCount = 1;
         } else {
             // Direct Layer Transform mode (Default)
             for (i = 0; i < selectedLayers.length; i++) {
                 var layer = selectedLayers[i];
                 if (layer.locked) continue;
 
+                if (layer.adjustmentLayer) {
+                    arkaGraphApplyShakeToAdjustment(layer, comp, bundle, masterVal);
+                    appliedCount++;
+                    continue;
+                }
+
                 // Ensure Master intensity slider control for keyframing
                 arkaGraphEnsureMasterSlider(layer, masterVal);
-
-                // Auto-create a marker if trigger is markers or impact/fade mode (and NOT constant) and layer has no markers
-                var triggerType = bundle.state ? bundle.state.trigger : "layer";
-                var envMode = bundle.state ? bundle.state.envelopeMode : "constant";
-                if (envMode !== "constant" && (triggerType === "markers" || envMode === "hybridMarker")) {
-                    try {
-                        var markerProp = layer.property("Marker");
-                        if (markerProp && markerProp.numKeys === 0) {
-                            var hitTime = comp.time;
-                            if (hitTime < layer.inPoint || hitTime > layer.outPoint) {
-                                hitTime = layer.inPoint;
-                            }
-                            var mVal = new MarkerValue("SHAKE");
-                            var mDur = 0.5;
-                            if (envMode === "fadeIn") {
-                                mDur = (bundle.state && parseFloat(bundle.state.attack)) || 0.8;
-                            } else if (envMode === "impact" || envMode === "hybridMarker" || envMode === "fadeOut") {
-                                mDur = (bundle.state && parseFloat(bundle.state.decay)) || 0.5;
-                            } else if (envMode === "fadeInOut") {
-                                var att = (bundle.state && parseFloat(bundle.state.attack)) || 0.2;
-                                var hld = (bundle.state && parseFloat(bundle.state.hold)) || 0.4;
-                                var dec = (bundle.state && parseFloat(bundle.state.decay)) || 0.6;
-                                mDur = att + hld + dec;
-                            }
-                            mVal.duration = mDur;
-                            markerProp.setValueAtTime(hitTime, mVal);
-                        }
-                    } catch (eMarker) {}
-                }
+                arkaGraphApplyShakeMarker(layer, comp, bundle);
 
                 // If 3D rotation or 3D position is used, ensure layer is a 3D layer
                 if (wants3D && !layer.threeDLayer) {
@@ -288,72 +484,7 @@ function arkaGraphApplyShake(bundleJSON) {
                 } catch (eOp) {}
 
                 // 6. Scribble Boil (Turbulent Displace Line Boiling Effect)
-                try {
-                    var fxParadeBoil = layer.property("ADBE Effect Parade");
-                    var foundBoil = null;
-                    if (fxParadeBoil) {
-                        for (var b = 1; b <= fxParadeBoil.numProperties; b++) {
-                            var bEff = fxParadeBoil.property(b);
-                            if (bEff && bEff.name === "ArkaGraph Scribble Boil") {
-                                foundBoil = bEff;
-                                break;
-                            }
-                        }
-                    }
-                    if (bundle.turbulentBoil || (bundle.state && bundle.state.turbulentBoil)) {
-                        if (fxParadeBoil) {
-                            if (!foundBoil) {
-                                foundBoil = fxParadeBoil.addProperty("ADBE Turbulent Displace");
-                                if (foundBoil) foundBoil.name = "ArkaGraph Scribble Boil";
-                            }
-                            if (foundBoil) {
-                                var boilAmt = parseFloat(bundle.boilAmount !== undefined ? bundle.boilAmount : 15);
-                                var boilSz = parseFloat(bundle.boilSize || (bundle.state && bundle.state.boilSize) || 20);
-                                var boilFps = parseInt(bundle.holdFps || (bundle.state && bundle.state.holdFps) || 10, 10);
-                                if (boilFps <= 0) boilFps = 10;
-                                var boilSeed = parseInt((bundle.state && bundle.state.seed) || 12345, 10);
-
-                                // Amount (ADBE Turbulent Displace-0002)
-                                var amtProp = foundBoil.property("ADBE Turbulent Displace-0002") || foundBoil.property(2);
-                                if (amtProp) {
-                                    amtProp.setValue(boilAmt);
-                                    amtProp.expression = 'var __m = 1.0; try { __m = effect("ArkaGraph Shake Master")(1).value / 100.0; } catch(e) {}\n' + boilAmt.toFixed(2) + ' * __m;';
-                                }
-                                // Size (ADBE Turbulent Displace-0003)
-                                var szProp = foundBoil.property("ADBE Turbulent Displace-0003") || foundBoil.property(3);
-                                if (szProp) szProp.setValue(boilSz);
-
-                                // Evolution (ADBE Turbulent Displace-0006) - Overflow-safe quantized frame modulo
-                                var evoProp = foundBoil.property("ADBE Turbulent Displace-0006") || foundBoil.property(6);
-                                if (evoProp) {
-                                    evoProp.expression =
-                                        '// ARKAGRAPH_SHAKE_BOIL\n' +
-                                        'var fps = ' + boilFps + ';\n' +
-                                        'var f = Math.floor(time * fps);\n' +
-                                        '((f * 137.5 + index * 73 + ' + (boilSeed % 360) + ') % 3600);';
-                                }
-
-                                // Evolution Options -> Cycle Evolution & Random Seed
-                                try {
-                                    var cycleProp = foundBoil.property("ADBE Turbulent Displace-0008");
-                                    if (cycleProp) cycleProp.setValue(1);
-                                } catch (eCyc) {}
-                                try {
-                                    var seedProp = foundBoil.property("ADBE Turbulent Displace-0010");
-                                    if (seedProp && seedProp.canSetExpression) {
-                                        seedProp.expression =
-                                            'var f = Math.floor(time * ' + boilFps + ');\n' +
-                                            '((f * 17 + index * 31 + ' + (boilSeed % 1000) + ') % 10000);';
-                                    }
-                                } catch (eSd) {}
-                            }
-                        }
-                    } else if (foundBoil) {
-                        try {
-                            foundBoil.remove();
-                        } catch (eRemBoil) {}
-                    }
-                } catch (eBoil) {}
+                arkaGraphApplyScribbleBoil(layer, bundle);
 
                 // 7. Motion Blur
                 if (bundle.motionBlur) {

@@ -7,22 +7,22 @@
         {
             id: 'carbon',
             label: 'Carbon',
-            note: 'Original graphite panel.',
+            note: 'Graphite studio surface.',
             colors: {
-                bg0: '#090909',
-                bg1: '#111111',
-                bg2: '#181818',
-                bg3: '#222222',
-                border: '#2a2a2a',
-                border2: '#333333',
-                text0: '#f0f0f0',
-                text1: '#a0a0a0',
-                text2: '#555555',
-                canvasBg: '#111111',
-                gridLine: '#1e1e1e',
-                gridDiagonal: '#222222',
-                gridBorder: '#252525',
-                presetPreviewBg: '#1a1a1a'
+                bg0: '#0f1215',
+                bg1: '#15191d',
+                bg2: '#1c2127',
+                bg3: '#232931',
+                border: 'rgba(255, 255, 255, 0.08)',
+                border2: 'rgba(255, 255, 255, 0.16)',
+                text0: '#f2f4f7',
+                text1: '#a4abb5',
+                text2: '#68717e',
+                canvasBg: '#090b0c',
+                gridLine: '#1a1e23',
+                gridDiagonal: '#20252c',
+                gridBorder: 'rgba(255, 255, 255, 0.09)',
+                presetPreviewBg: '#090b0c'
             }
         },
         {
@@ -30,20 +30,20 @@
             label: 'Steel',
             note: 'Cool studio slate.',
             colors: {
-                bg0: '#0b1116',
-                bg1: '#101820',
-                bg2: '#17212a',
-                bg3: '#1d2a35',
-                border: '#283643',
-                border2: '#314150',
-                text0: '#edf4f8',
-                text1: '#9ab0bf',
-                text2: '#5f7482',
-                canvasBg: '#101820',
-                gridLine: '#1b2831',
-                gridDiagonal: '#243540',
-                gridBorder: '#2a3b47',
-                presetPreviewBg: '#16232c'
+                bg0: '#0c1218',
+                bg1: '#121a22',
+                bg2: '#18222d',
+                bg3: '#1f2c3a',
+                border: 'rgba(210, 230, 250, 0.09)',
+                border2: 'rgba(210, 230, 250, 0.17)',
+                text0: '#eef4f9',
+                text1: '#9bb0c1',
+                text2: '#64798a',
+                canvasBg: '#090f14',
+                gridLine: '#17222d',
+                gridDiagonal: '#1e2c3a',
+                gridBorder: 'rgba(210, 230, 250, 0.1)',
+                presetPreviewBg: '#090f14'
             }
         },
         {
@@ -51,20 +51,20 @@
             label: 'Olive',
             note: 'Muted tactical dark.',
             colors: {
-                bg0: '#0d100d',
-                bg1: '#131813',
-                bg2: '#1a2018',
-                bg3: '#232a21',
-                border: '#30392d',
-                border2: '#3b4637',
-                text0: '#f1f4eb',
+                bg0: '#0d110d',
+                bg1: '#141914',
+                bg2: '#1b221a',
+                bg3: '#222b21',
+                border: 'rgba(225, 235, 215, 0.09)',
+                border2: 'rgba(225, 235, 215, 0.17)',
+                text0: '#f1f4ec',
                 text1: '#a5b09c',
-                text2: '#677061',
-                canvasBg: '#131813',
-                gridLine: '#202720',
-                gridDiagonal: '#293129',
-                gridBorder: '#313931',
-                presetPreviewBg: '#1b221a'
+                text2: '#6a7464',
+                canvasBg: '#090c09',
+                gridLine: '#1a211a',
+                gridDiagonal: '#222b22',
+                gridBorder: 'rgba(225, 235, 215, 0.1)',
+                presetPreviewBg: '#090c09'
             }
         }
     ];
@@ -77,6 +77,7 @@
                 accent: '#00c4a7',
                 accent2: '#00e5c2',
                 accentd: '#007a68',
+                accentSoft: 'rgba(0, 196, 167, 0.16)',
                 graphLine: '#00c4a7',
                 graphFill: 'rgba(0, 196, 167, 0.07)',
                 ghostLine: 'rgba(193, 255, 246, 0.24)',
@@ -91,6 +92,7 @@
                 accent: '#f5c842',
                 accent2: '#ffd96f',
                 accentd: '#9f7f1e',
+                accentSoft: 'rgba(245, 200, 66, 0.16)',
                 graphLine: '#f5c842',
                 graphFill: 'rgba(245, 200, 66, 0.08)',
                 ghostLine: 'rgba(255, 227, 155, 0.24)',
@@ -105,6 +107,7 @@
                 accent: '#ff6b6b',
                 accent2: '#ff8c8c',
                 accentd: '#b94747',
+                accentSoft: 'rgba(255, 107, 107, 0.16)',
                 graphLine: '#ff6b6b',
                 graphFill: 'rgba(255, 107, 107, 0.08)',
                 ghostLine: 'rgba(255, 187, 187, 0.24)',
@@ -119,6 +122,7 @@
                 accent: '#34c8ff',
                 accent2: '#7cdeff',
                 accentd: '#187da0',
+                accentSoft: 'rgba(52, 200, 255, 0.16)',
                 graphLine: '#34c8ff',
                 graphFill: 'rgba(52, 200, 255, 0.08)',
                 ghostLine: 'rgba(175, 233, 255, 0.24)',
@@ -386,6 +390,10 @@
         rootStyle.setProperty('--node-primary', '#f5c842');
         rootStyle.setProperty('--node-muted', '#555555');
         rootStyle.setProperty('--guide-line', 'rgba(245, 200, 66, 0.4)');
+        if (document.body) {
+            document.body.classList.toggle('ag-reduced-motion', !!(settings && settings.features && settings.features.reducedMotion));
+            document.body.classList.toggle('ag-sidebar-cats', !!(settings && settings.features && settings.features.categoryLayout === 'sidebar'));
+        }
     }
 
     root.ArkaGraphSettingsPanel = function createSettingsPanel(options) {
@@ -468,11 +476,29 @@
         function renderToggles() {
             options.enableMirror.checked = settings.features.mirrorEnabled;
             options.enableGhost.checked = settings.features.ghostEnabled;
+            if (options.reducedMotion) {
+                options.reducedMotion.checked = settings.features.reducedMotion === true;
+            }
             if (options.undoModeButtons) {
                 const currentUndoMode = settings.features.undoMode || 'step';
                 options.undoModeButtons.forEach(function (btn) {
                     btn.classList.toggle('active', btn.dataset.undoMode === currentUndoMode);
                 });
+            }
+            if (options.categoryLayoutButtons) {
+                const currentCatLayout = settings.features.categoryLayout === 'sidebar' ? 'sidebar' : 'chips';
+                options.categoryLayoutButtons.forEach(function (btn) {
+                    btn.classList.toggle('active', btn.dataset.catLayout === currentCatLayout);
+                });
+            }
+            if (options.languageButtons) {
+                const currentLang = settings.features.language === 'id' ? 'id' : 'en';
+                options.languageButtons.forEach(function (btn) {
+                    btn.classList.toggle('active', btn.dataset.langMode === currentLang);
+                });
+            }
+            if (options.tutorialModeToggle) {
+                options.tutorialModeToggle.checked = settings.features.tutorialSeen !== true;
             }
         }
 
@@ -570,6 +596,7 @@
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'shortcut-key-btn';
+                btn.dataset.shortcutId = def.id;
                 btn.textContent = currentMap[def.id] || def.defaultKey;
                 btn.title = 'Click to customize shortcut';
 
@@ -623,6 +650,11 @@
                 options.shortcutsList.appendChild(row);
             });
 
+            const globalHint = document.createElement('div');
+            globalHint.className = 'shortcut-global-hint';
+            globalHint.textContent = 'Tip: Bind scripts/ArkaGraph_QuickSavePrecomp.jsx in AE Edit \u2192 Keyboard Shortcuts to trigger Vault Save even when this panel is unfocused.';
+            options.shortcutsList.appendChild(globalHint);
+
             if (options.gesturesList && root.ArkaGraphShortcuts.GESTURES) {
                 options.gesturesList.innerHTML = '';
                 root.ArkaGraphShortcuts.GESTURES.forEach(function (item) {
@@ -644,12 +676,127 @@
             }
         }
 
+        function renderGuideList() {
+            const listEl = document.getElementById('settings-guide-list');
+            if (!listEl) return;
+            listEl.innerHTML = '';
+            const tut = root.ArkaGraphTutorial || (root.AG && root.AG.tutorial);
+            if (!tut || !tut.I18N) return;
+            const lang = (settings.features && settings.features.language === 'id') ? 'id' : 'en';
+            const otherLang = lang === 'id' ? 'en' : 'id';
+            const dict = tut.I18N[lang] || tut.I18N.en;
+            const otherDict = tut.I18N[otherLang] || dict;
+            const steps = (dict && dict.steps) || [];
+            const otherSteps = (otherDict && otherDict.steps) || [];
+            const showLabel = (root.AG && root.AG.i18n && typeof root.AG.i18n.t === 'function')
+                ? root.AG.i18n.t('settings.guideShowBtn')
+                : (lang === 'id' ? 'Lihat' : 'Show');
+
+            const searchEl = document.getElementById('settings-guide-search');
+            const countEl = document.getElementById('settings-guide-count');
+            const clearBtn = document.getElementById('settings-guide-clear');
+            const rawQuery = searchEl ? String(searchEl.value || '').trim().toLowerCase() : '';
+            const tokens = rawQuery ? rawQuery.split(/\s+/).filter(Boolean) : [];
+            if (clearBtn) {
+                clearBtn.classList.toggle('hidden', rawQuery.length === 0);
+            }
+
+            const matched = [];
+            steps.forEach(function (step, idx) {
+                if (tokens.length > 0) {
+                    const sibling = otherSteps[idx] || {};
+                    const haystack = [
+                        step.id || '',
+                        step.title || '',
+                        step.desc || '',
+                        (step.tags || []).join(' '),
+                        (step.keywords || []).join(' '),
+                        sibling.title || '',
+                        sibling.desc || '',
+                        (sibling.tags || []).join(' '),
+                        (sibling.keywords || []).join(' ')
+                    ].join(' ').toLowerCase();
+                    const isMatch = tokens.every(function (tk) { return haystack.indexOf(tk) !== -1; });
+                    if (!isMatch) return;
+                }
+                matched.push({ step: step, origIdx: idx });
+            });
+
+            if (countEl) {
+                countEl.textContent = String(matched.length);
+            }
+
+            if (matched.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'settings-guide-empty';
+                const emptyText = (root.AG && root.AG.i18n && typeof root.AG.i18n.t === 'function')
+                    ? root.AG.i18n.t('settings.guideEmpty')
+                    : (lang === 'id' ? 'Panduan tidak ditemukan. Coba kata kunci lain.' : 'No matching guide found. Try another keyword.');
+                empty.textContent = (emptyText && emptyText !== 'settings.guideEmpty') ? emptyText : 'No matching guide found.';
+                listEl.appendChild(empty);
+                return;
+            }
+
+            matched.forEach(function (entry) {
+                const step = entry.step;
+                const origIdx = entry.origIdx;
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.className = 'settings-guide-item';
+
+                const num = document.createElement('span');
+                num.className = 'settings-guide-num';
+                num.textContent = (origIdx + 1 < 10 ? '0' : '') + (origIdx + 1);
+
+                const copy = document.createElement('div');
+                copy.className = 'settings-guide-copy';
+                const title = document.createElement('div');
+                title.className = 'settings-guide-name';
+                title.textContent = step.title;
+                const desc = document.createElement('div');
+                desc.className = 'settings-guide-desc';
+                desc.textContent = step.desc;
+                copy.appendChild(title);
+                copy.appendChild(desc);
+
+                if (Array.isArray(step.tags) && step.tags.length) {
+                    const tags = document.createElement('div');
+                    tags.className = 'settings-guide-tags';
+                    step.tags.slice(0, 3).forEach(function (tg) {
+                        const chip = document.createElement('span');
+                        chip.className = 'settings-guide-tag';
+                        chip.textContent = tg;
+                        tags.appendChild(chip);
+                    });
+                    copy.appendChild(tags);
+                }
+
+                const goBtn = document.createElement('span');
+                goBtn.className = 'settings-guide-go';
+                goBtn.textContent = (showLabel && showLabel !== 'settings.guideShowBtn') ? showLabel : 'Show';
+
+                row.appendChild(num);
+                row.appendChild(copy);
+                row.appendChild(goBtn);
+
+                row.addEventListener('click', function () {
+                    close();
+                    if (typeof tut.open === 'function') {
+                        tut.open(origIdx);
+                    }
+                });
+
+                listEl.appendChild(row);
+            });
+        }
+
         function render() {
             renderToggles();
             renderThemes();
             renderAccents();
             renderBackground();
             renderShortcuts();
+            renderGuideList();
         }
 
         const settingsTabButtons = document.querySelectorAll('#settings-tab-bar .seg-btn');
@@ -657,36 +804,387 @@
             tools: document.getElementById('settings-pane-tools'),
             theme: document.getElementById('settings-pane-theme'),
             background: document.getElementById('settings-pane-background'),
-            shortcuts: document.getElementById('settings-pane-shortcuts')
+            shortcuts: document.getElementById('settings-pane-shortcuts'),
+            guide: document.getElementById('settings-pane-guide')
         };
+        const globalSearchInput = document.getElementById('settings-global-search');
+        const globalSearchCount = document.getElementById('settings-global-search-count');
+        const globalSearchClear = document.getElementById('settings-global-search-clear');
+        const globalResultsEl = document.getElementById('settings-search-results');
+        let activeSettingsTab = 'tools';
+
+        function buildSettingsSearchIndex() {
+            const lang = (settings.features && settings.features.language === 'id') ? 'id' : 'en';
+            const entries = [
+                {
+                    tab: 'tools',
+                    tabLabel: lang === 'id' ? 'Alat' : 'Tools',
+                    title: lang === 'id' ? 'Tombol Flip Kurva' : 'Mirror Action',
+                    desc: lang === 'id' ? 'Tampilkan ikon mirror/flip kurva di toolbar grafik.' : 'Show the mirror/flip graph tool in the main panel.',
+                    targetSel: '#setting-enable-mirror',
+                    rowClosest: '.settings-toggle',
+                    keywords: 'mirror flip reverse curve kurva balik toolbar enable-mirror'
+                },
+                {
+                    tab: 'tools',
+                    tabLabel: lang === 'id' ? 'Alat' : 'Tools',
+                    title: lang === 'id' ? 'Bayangan Kurva (Ghost)' : 'Reference Ghost',
+                    desc: lang === 'id' ? 'Tampilkan kurva sebelumnya sebagai pembanding.' : 'Display previous curve as a ghost overlay while editing.',
+                    targetSel: '#setting-enable-ghost',
+                    rowClosest: '.settings-toggle',
+                    keywords: 'ghost reference overlay bayangan kurva pembanding'
+                },
+                {
+                    tab: 'tools',
+                    tabLabel: lang === 'id' ? 'Alat' : 'Tools',
+                    title: lang === 'id' ? 'Kurangi Animasi (Ringan)' : 'Reduced Motion',
+                    desc: lang === 'id' ? 'Matikan transisi & animasi preview untuk PC low-spec.' : 'Disable UI transitions and preview animations for responsiveness.',
+                    targetSel: '#setting-reduced-motion',
+                    rowClosest: '.settings-toggle',
+                    keywords: 'reduced motion performance low spec animation lag ringan transisi'
+                },
+                {
+                    tab: 'tools',
+                    tabLabel: lang === 'id' ? 'Alat' : 'Tools',
+                    title: lang === 'id' ? 'Cakupan Undo' : 'Undo Scope',
+                    desc: lang === 'id' ? 'Kembalikan per titik atau penuh sekaligus.' : 'Restore edits point-by-point or reset full curve at once.',
+                    targetSel: '#settings-undo-mode',
+                    rowClosest: '.settings-row-control',
+                    keywords: 'undo scope per point full curve riwayat ctrl+z'
+                },
+                {
+                    tab: 'tools',
+                    tabLabel: lang === 'id' ? 'Alat' : 'Tools',
+                    title: lang === 'id' ? 'Tampilan Kategori' : 'Category View',
+                    desc: lang === 'id' ? 'Pilih tampilan chip atas atau sidebar folder ala AtomX.' : 'Show preset categories as Top Chips or AtomX Sidebar.',
+                    targetSel: '#settings-category-layout',
+                    rowClosest: '.settings-row-control',
+                    keywords: 'category layout view sidebar top chips atomx tampilan kategori'
+                },
+                {
+                    tab: 'tools',
+                    tabLabel: lang === 'id' ? 'Alat' : 'Tools',
+                    title: lang === 'id' ? 'Bahasa' : 'Language',
+                    desc: lang === 'id' ? 'Ubah bahasa seluruh isi panel & panduan.' : 'Switch UI language between English & Indonesia.',
+                    targetSel: '#settings-lang-mode',
+                    rowClosest: '.settings-row-control',
+                    keywords: 'language english indonesia bahasa i18n translate terjemahan'
+                },
+                {
+                    tab: 'tools',
+                    tabLabel: lang === 'id' ? 'Alat' : 'Tools',
+                    title: lang === 'id' ? 'Tutorial Awal' : 'Startup Tutorial',
+                    desc: lang === 'id' ? 'Tampilkan tur panah interaktif atau buka ulang panduan.' : 'Show interactive pointer tour on launch or reopen guide.',
+                    targetSel: '#setting-tutorial-mode',
+                    rowClosest: '.settings-row-control',
+                    keywords: 'tutorial startup onboarding guide open guide tur awal bantuan'
+                },
+                {
+                    tab: 'tools',
+                    tabLabel: lang === 'id' ? 'Alat' : 'Tools',
+                    title: lang === 'id' ? 'Refresh Ekstensi' : 'Refresh Extension',
+                    desc: lang === 'id' ? 'Muat ulang panel dan skrip host After Effects.' : 'Reload panel UI and After Effects host scripts.',
+                    targetSel: '#btn-reload-extension',
+                    rowClosest: '.settings-row-control',
+                    keywords: 'refresh reload restart extension jsx host muat ulang'
+                },
+                {
+                    tab: 'background',
+                    tabLabel: lang === 'id' ? 'Latar' : 'Background',
+                    title: lang === 'id' ? 'Latar Kustom Grafik' : 'Custom Graph Background',
+                    desc: lang === 'id' ? 'Aktifkan, tambah gambar/GIF, atau pilih galeri latar.' : 'Enable, upload image/GIF, or pick gallery backdrop.',
+                    targetSel: '#setting-bg-enabled',
+                    rowClosest: '.settings-toggle',
+                    keywords: 'background custom image gif wallpaper gambar latar galeri canvas'
+                }
+            ];
+
+            THEMES.forEach(function (th) {
+                entries.push({
+                    tab: 'theme',
+                    tabLabel: lang === 'id' ? 'Tema' : 'Theme',
+                    title: (lang === 'id' ? 'Tema: ' : 'Theme: ') + th.label,
+                    desc: th.note,
+                    targetSel: '#settings-theme-grid',
+                    keywords: 'theme dark palette surface preset tema warna ' + th.label + ' ' + th.note
+                });
+            });
+
+            ACCENTS.forEach(function (ac) {
+                entries.push({
+                    tab: 'theme',
+                    tabLabel: lang === 'id' ? 'Tema' : 'Theme',
+                    title: (lang === 'id' ? 'Aksen: ' : 'Accent: ') + ac.label,
+                    desc: lang === 'id' ? 'Warna sorotan & tombol utama panel.' : 'Primary highlight & button accent color.',
+                    targetSel: '#settings-accent-grid',
+                    keywords: 'accent color highlight swatch tema warna aksen ' + ac.label
+                });
+            });
+
+            if (root.ArkaGraphShortcuts && Array.isArray(root.ArkaGraphShortcuts.DEFINITIONS)) {
+                const currentMap = Object.assign({}, root.ArkaGraphShortcuts.getDefaultMap(), settings.shortcuts || {});
+                root.ArkaGraphShortcuts.DEFINITIONS.forEach(function (def) {
+                    const keyStr = currentMap[def.id] || def.defaultKey;
+                    entries.push({
+                        tab: 'shortcuts',
+                        tabLabel: lang === 'id' ? 'Pintasan' : 'Shortcuts',
+                        title: def.label,
+                        desc: def.category,
+                        badge: keyStr,
+                        targetSel: '.shortcut-key-btn[data-shortcut-id="' + def.id + '"]',
+                        rowClosest: '.shortcut-row',
+                        keywords: 'shortcut keybind hotkey keyboard rebind pintasan ' + def.id + ' ' + def.category + ' ' + keyStr
+                    });
+                });
+            }
+
+            const tut = root.ArkaGraphTutorial || (root.AG && root.AG.tutorial);
+            if (tut && tut.I18N) {
+                const dict = tut.I18N[lang] || tut.I18N.en;
+                const otherDict = tut.I18N[lang === 'id' ? 'en' : 'id'] || dict;
+                const steps = (dict && dict.steps) || [];
+                const otherSteps = (otherDict && otherDict.steps) || [];
+                steps.forEach(function (step, idx) {
+                    const sib = otherSteps[idx] || {};
+                    entries.push({
+                        tab: 'guide',
+                        tabLabel: lang === 'id' ? 'Panduan' : 'Guide',
+                        title: step.title,
+                        desc: step.desc,
+                        guideIndex: idx,
+                        badge: lang === 'id' ? 'Tur' : 'Tour',
+                        keywords: [
+                            'guide tutorial panduan tur',
+                            step.id || '',
+                            (step.tags || []).join(' '),
+                            (step.keywords || []).join(' '),
+                            sib.title || '',
+                            sib.desc || '',
+                            (sib.keywords || []).join(' ')
+                        ].join(' ')
+                    });
+                });
+            }
+
+            return entries;
+        }
+
+        function pulseHighlightElement(el) {
+            if (!el) return;
+            el.classList.remove('settings-search-highlight');
+            void el.offsetWidth;
+            el.classList.add('settings-search-highlight');
+            window.setTimeout(function () {
+                el.classList.remove('settings-search-highlight');
+            }, 950);
+        }
+
+        function clearGlobalSearch() {
+            if (globalSearchInput) globalSearchInput.value = '';
+            renderGlobalSearch();
+        }
+
+        function renderGlobalSearch() {
+            if (!globalSearchInput || !globalResultsEl) return;
+            const raw = String(globalSearchInput.value || '').trim().toLowerCase();
+            const isActive = raw.length > 0;
+
+            if (globalSearchClear) globalSearchClear.classList.toggle('hidden', !isActive);
+
+            if (!isActive) {
+                globalResultsEl.classList.add('hidden');
+                globalResultsEl.innerHTML = '';
+                if (globalSearchCount) globalSearchCount.classList.add('hidden');
+                switchSettingsTab(activeSettingsTab);
+                return;
+            }
+
+            Object.keys(settingsTabPanes).forEach(function (key) {
+                const pane = settingsTabPanes[key];
+                if (pane) pane.classList.remove('active');
+            });
+            globalResultsEl.classList.remove('hidden');
+            globalResultsEl.innerHTML = '';
+
+            const tokens = raw.split(/\s+/).filter(Boolean);
+            const allEntries = buildSettingsSearchIndex();
+            const matched = allEntries.filter(function (item) {
+                const hay = (item.title + ' ' + item.desc + ' ' + item.tabLabel + ' ' + (item.badge || '') + ' ' + (item.keywords || '')).toLowerCase();
+                return tokens.every(function (tk) { return hay.indexOf(tk) !== -1; });
+            });
+
+            if (globalSearchCount) {
+                globalSearchCount.textContent = String(matched.length);
+                globalSearchCount.classList.remove('hidden');
+            }
+
+            if (matched.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'settings-guide-empty';
+                const emptyMsg = (root.AG && root.AG.i18n && typeof root.AG.i18n.t === 'function')
+                    ? root.AG.i18n.t('settings.globalSearchEmpty')
+                    : 'No matching settings found.';
+                empty.textContent = (emptyMsg && emptyMsg !== 'settings.globalSearchEmpty') ? emptyMsg : 'No matching settings found.';
+                globalResultsEl.appendChild(empty);
+                return;
+            }
+
+            let lastGroup = '';
+            matched.forEach(function (item) {
+                if (item.tabLabel !== lastGroup) {
+                    lastGroup = item.tabLabel;
+                    const groupHd = document.createElement('div');
+                    groupHd.className = 'settings-search-group-label';
+                    groupHd.textContent = lastGroup;
+                    globalResultsEl.appendChild(groupHd);
+                }
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'settings-search-item';
+
+                const copy = document.createElement('div');
+                copy.className = 'settings-search-copy';
+                const tEl = document.createElement('div');
+                tEl.className = 'settings-search-title';
+                tEl.textContent = item.title;
+                const dEl = document.createElement('div');
+                dEl.className = 'settings-search-desc';
+                dEl.textContent = item.desc;
+                copy.appendChild(tEl);
+                copy.appendChild(dEl);
+                btn.appendChild(copy);
+
+                const badge = document.createElement('span');
+                badge.className = item.badge && item.tab === 'shortcuts' ? 'shortcut-kbd-mini' : 'settings-search-tab-pill';
+                badge.textContent = item.badge || item.tabLabel;
+                btn.appendChild(badge);
+
+                btn.addEventListener('click', function () {
+                    if (typeof item.guideIndex === 'number') {
+                        clearGlobalSearch();
+                        close();
+                        const tut = root.ArkaGraphTutorial || (root.AG && root.AG.tutorial);
+                        if (tut && typeof tut.open === 'function') tut.open(item.guideIndex);
+                        return;
+                    }
+                    clearGlobalSearch();
+                    if (item.tab === 'guide') renderGuideList();
+                    switchSettingsTab(item.tab);
+                    if (item.targetSel) {
+                        const targetEl = document.querySelector(item.targetSel);
+                        const highlightTarget = (targetEl && item.rowClosest)
+                            ? (targetEl.closest(item.rowClosest) || targetEl)
+                            : targetEl;
+                        if (highlightTarget) {
+                            if (typeof highlightTarget.scrollIntoView === 'function') {
+                                highlightTarget.scrollIntoView({ block: 'center', inline: 'nearest' });
+                            }
+                            pulseHighlightElement(highlightTarget);
+                        }
+                    }
+                });
+
+                globalResultsEl.appendChild(btn);
+            });
+        }
 
         function switchSettingsTab(tabKey) {
+            activeSettingsTab = tabKey || 'tools';
+            if (globalSearchInput && globalSearchInput.value.trim()) {
+                globalSearchInput.value = '';
+                if (globalSearchClear) globalSearchClear.classList.add('hidden');
+                if (globalSearchCount) globalSearchCount.classList.add('hidden');
+                if (globalResultsEl) {
+                    globalResultsEl.classList.add('hidden');
+                    globalResultsEl.innerHTML = '';
+                }
+            }
             settingsTabButtons.forEach(function (btn) {
-                btn.classList.toggle('active', btn.dataset.settingsTab === tabKey);
+                btn.classList.toggle('active', btn.dataset.settingsTab === activeSettingsTab);
             });
             Object.keys(settingsTabPanes).forEach(function (key) {
                 const pane = settingsTabPanes[key];
                 if (pane) {
-                    pane.classList.toggle('active', key === tabKey);
+                    pane.classList.toggle('active', key === activeSettingsTab);
                 }
             });
         }
 
+        if (globalSearchInput) {
+            globalSearchInput.addEventListener('input', function () {
+                renderGlobalSearch();
+            });
+            globalSearchInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && globalSearchInput.value.trim()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    clearGlobalSearch();
+                }
+            });
+        }
+        if (globalSearchClear) {
+            globalSearchClear.addEventListener('click', function () {
+                clearGlobalSearch();
+                if (globalSearchInput) globalSearchInput.focus();
+            });
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (!options.backdrop || options.backdrop.classList.contains('hidden')) return;
+            if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'f') {
+                if (globalSearchInput) {
+                    e.preventDefault();
+                    globalSearchInput.focus();
+                    globalSearchInput.select();
+                }
+            }
+        });
+
         settingsTabButtons.forEach(function (btn) {
             btn.addEventListener('click', function () {
                 const tabKey = btn.dataset.settingsTab;
+                if (tabKey === 'guide') renderGuideList();
                 if (tabKey) switchSettingsTab(tabKey);
             });
         });
 
+        const btnGuideFullTour = document.getElementById('btn-guide-full-tour');
+        if (btnGuideFullTour) {
+            btnGuideFullTour.addEventListener('click', function () {
+                close();
+                const tut = root.ArkaGraphTutorial || (root.AG && root.AG.tutorial);
+                if (tut && typeof tut.open === 'function') tut.open(0);
+            });
+        }
+
+        const guideSearchInput = document.getElementById('settings-guide-search');
+        const guideSearchClear = document.getElementById('settings-guide-clear');
+        if (guideSearchInput) {
+            guideSearchInput.addEventListener('input', function () {
+                renderGuideList();
+            });
+        }
+        if (guideSearchClear) {
+            guideSearchClear.addEventListener('click', function () {
+                if (guideSearchInput) {
+                    guideSearchInput.value = '';
+                    guideSearchInput.focus();
+                }
+                renderGuideList();
+            });
+        }
+
         function open() {
             options.backdrop.classList.remove('hidden');
+            clearGlobalSearch();
         }
 
         function close() {
             if (root.ArkaGraphShortcuts) {
                 root.ArkaGraphShortcuts.cancelRecording();
             }
+            clearGlobalSearch();
             options.backdrop.classList.add('hidden');
         }
 
@@ -700,6 +1198,13 @@
             persistAndNotify();
         });
 
+        if (options.reducedMotion) {
+            options.reducedMotion.addEventListener('change', function () {
+                settings.features.reducedMotion = options.reducedMotion.checked;
+                persistAndNotify();
+            });
+        }
+
         if (options.undoModeButtons) {
             options.undoModeButtons.forEach(function (btn) {
                 btn.addEventListener('click', function () {
@@ -707,6 +1212,34 @@
                     renderToggles();
                     persistAndNotify();
                 });
+            });
+        }
+
+        if (options.categoryLayoutButtons) {
+            options.categoryLayoutButtons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    settings.features.categoryLayout = btn.dataset.catLayout === 'sidebar' ? 'sidebar' : 'chips';
+                    renderToggles();
+                    persistAndNotify();
+                });
+            });
+        }
+
+        if (options.languageButtons) {
+            options.languageButtons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    settings.features.language = btn.dataset.langMode === 'id' ? 'id' : 'en';
+                    renderToggles();
+                    persistAndNotify();
+                });
+            });
+        }
+
+        if (options.tutorialModeToggle) {
+            options.tutorialModeToggle.addEventListener('change', function () {
+                settings.features.tutorialSeen = !options.tutorialModeToggle.checked;
+                renderToggles();
+                persistAndNotify();
             });
         }
 
@@ -788,6 +1321,24 @@
             }
         });
 
+        const btnReloadExt = document.getElementById('btn-reload-extension');
+        if (btnReloadExt) {
+            btnReloadExt.addEventListener('click', function () {
+                close();
+                const reloadBackdrop = document.getElementById('reload-dialog-backdrop');
+                if (reloadBackdrop) {
+                    reloadBackdrop.classList.remove('closing');
+                    reloadBackdrop.classList.remove('hidden');
+                }
+                try {
+                    sessionStorage.setItem('ag_reloaded', '1');
+                } catch (eSession) {}
+                window.setTimeout(function () {
+                    window.location.reload();
+                }, 40);
+            });
+        }
+
         const btnSupport = document.getElementById('btn-support-sociabuzz');
         if (btnSupport) {
             btnSupport.addEventListener('click', function () {
@@ -847,6 +1398,13 @@
         return {
             getSettings: function () {
                 return clone(settings);
+            },
+            updateFeatures: function (patch) {
+                if (patch && typeof patch === 'object') {
+                    Object.assign(settings.features, patch);
+                    renderToggles();
+                    persistAndNotify();
+                }
             },
             open: open,
             close: close,

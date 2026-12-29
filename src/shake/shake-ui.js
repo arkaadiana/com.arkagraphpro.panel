@@ -57,6 +57,11 @@
             btn.classList.toggle('active', btn.dataset.envMode === envMode);
         });
 
+        const targetMode = state.target || 'layer';
+        document.querySelectorAll('#shake-target-ctrl .seg-btn').forEach(function (btn) {
+            btn.classList.toggle('active', btn.dataset.shakeTarget === targetMode);
+        });
+
         // Dynamic dimming for Timing parameters based on envelope mode
         const attackEl = document.getElementById('shake-param-attack');
         const holdEl = document.getElementById('shake-param-hold');
@@ -130,11 +135,15 @@
             { id: 'shake-param-overscale',      key: 'overscalePct' }
         ];
 
+        const agRef = getAG();
         sliderMap.forEach(function (item) {
             const input = document.getElementById(item.id);
             const valSpan = document.getElementById(item.id + '-val');
             if (input && state[item.key] !== undefined) {
                 input.value = state[item.key];
+                if (agRef && typeof agRef.syncSliderFill === 'function') {
+                    agRef.syncSliderFill(input);
+                }
                 if (valSpan) {
                     valSpan.textContent = (typeof state[item.key] === 'number' && !Number.isInteger(state[item.key]))
                         ? state[item.key].toFixed(1)
@@ -172,6 +181,7 @@
         if (tweakPower) {
             const pVal = state.masterIntensity !== undefined ? state.masterIntensity : 100;
             tweakPower.value = pVal;
+            if (agRef && typeof agRef.syncSliderFill === 'function') agRef.syncSliderFill(tweakPower);
             if (tweakPowerVal) tweakPowerVal.textContent = pVal + '%';
         }
 
@@ -180,6 +190,7 @@
         if (tweakSpeed) {
             const spd = state.speed !== undefined ? state.speed : 1.0;
             tweakSpeed.value = spd;
+            if (agRef && typeof agRef.syncSliderFill === 'function') agRef.syncSliderFill(tweakSpeed);
             if (tweakSpeedVal) tweakSpeedVal.textContent = spd.toFixed(1) + 'x';
         }
 
@@ -188,6 +199,7 @@
         if (tweakFreq) {
             const fVal = state.frequency !== undefined ? state.frequency : 16.0;
             tweakFreq.value = fVal;
+            if (agRef && typeof agRef.syncSliderFill === 'function') agRef.syncSliderFill(tweakFreq);
             if (tweakFreqVal) tweakFreqVal.textContent = fVal.toFixed(1);
         }
 
@@ -197,6 +209,7 @@
         if (tweakDecay) {
             const dVal = state.decay !== undefined ? state.decay : 0.38;
             tweakDecay.value = dVal;
+            if (agRef && typeof agRef.syncSliderFill === 'function') agRef.syncSliderFill(tweakDecay);
             if (tweakDecayVal) tweakDecayVal.textContent = dVal.toFixed(2) + 's';
             if (tweakDecayWrap) {
                 tweakDecayWrap.classList.toggle('dimmed', state.envelopeMode === 'constant');
@@ -281,10 +294,13 @@
         const presetsApi = root.ArkaGraphShakePresets;
         const presets = presetsApi ? presetsApi.getAll() : [];
         const state = getShakeState();
-        const cat = (filterCategory || 'ALL').toUpperCase();
+        const rawFilter = String(filterCategory || 'ALL');
+        const isCustomShakeCat = rawFilter.indexOf('custom:') === 0;
+        const customShakeCatName = isCustomShakeCat ? rawFilter.slice(7) : '';
+        const cat = isCustomShakeCat ? rawFilter : rawFilter.toUpperCase();
         const query = (filterQuery || '').toLowerCase().trim();
+        const customCatsApi = root.AG && root.AG.customCats ? root.AG.customCats : null;
 
-        // Preserve tweakCard before clearing grid so it never gets destroyed
         const tweakCard = document.getElementById('shake-preset-tweak-card');
         const shakePane = document.getElementById('shake-pane-presets');
         if (tweakCard && grid && tweakCard.parentElement === grid) {
@@ -297,7 +313,9 @@
         }
 
         const filtered = presets.filter(function (p) {
-            if (cat === 'FAV') {
+            if (isCustomShakeCat) {
+                if (!customCatsApi || !customCatsApi.hasItem('shake', customShakeCatName, p.id)) return false;
+            } else if (cat === 'FAV') {
                 if (!presetsApi || !presetsApi.isFavorite(p.id)) return false;
             } else if (cat !== 'ALL' && p.category.toUpperCase() !== cat) {
                 return false;
@@ -311,12 +329,48 @@
             return true;
         });
 
+        const agSync = getAG();
         if (filtered.length === 0) {
-            if (cat === 'FAV') {
-                grid.innerHTML = '<div class="shake-presets-empty">No favorite presets yet. Click ★ on any preset to save it here.</div>';
-            } else {
-                grid.innerHTML = '<div class="shake-presets-empty">No presets found.</div>';
+            if (tweakCard) tweakCard.classList.add('hidden');
+            grid.innerHTML = '';
+            if (isCustomShakeCat && customCatsApi) {
+                grid.appendChild(customCatsApi.buildCustomFilterBanner(
+                    'shake',
+                    customShakeCatName,
+                    function () {
+                        return presets.map(function (p) { return { id: p.id, name: p.name, meta: p.category }; });
+                    },
+                    function () { renderPresetCards(rawFilter, filterQuery); },
+                    function () {
+                        document.querySelectorAll('.shake-cat-btn').forEach(function (b) {
+                            b.classList.toggle('active', b.dataset.shakeCat === 'ALL');
+                        });
+                        renderPresetCards('ALL', filterQuery);
+                    }
+                ));
             }
+            const emptyTitle = cat === 'FAV'
+                ? 'No favorites yet'
+                : (isCustomShakeCat ? 'Empty category' : (cat === 'CUSTOM' ? 'No custom presets yet' : 'No matching presets'));
+            const emptyDesc = cat === 'FAV'
+                ? 'Click \u2605 on any preset to save it here.'
+                : (isCustomShakeCat
+                    ? 'Click + Add Items above or right-click any item to add it here.'
+                    : (cat === 'CUSTOM' ? 'Adjust parameters and click + Save to store a custom preset.' : 'Try another keyword or clear active filters.'));
+            const emptyIcon = cat === 'FAV' ? 'star' : ((isCustomShakeCat || cat === 'CUSTOM') ? 'folder' : 'search');
+            if (agSync && typeof agSync.createEmptyState === 'function') {
+                grid.appendChild(agSync.createEmptyState({
+                    icon: emptyIcon,
+                    title: emptyTitle,
+                    description: emptyDesc
+                }));
+            } else {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'ag-empty-state shake-presets-empty';
+                emptyDiv.innerHTML = '<div class="ag-empty-title">' + emptyTitle + '</div><div class="ag-empty-desc">' + emptyDesc + '</div>';
+                grid.appendChild(emptyDiv);
+            }
+            if (agSync && typeof agSync.syncCategoryLayoutCounts === 'function') agSync.syncCategoryLayoutCounts();
             return;
         }
 
@@ -367,6 +421,27 @@
                 '</div>'
             ].join('');
         }).join('');
+
+        if (isCustomShakeCat && customCatsApi) {
+            grid.insertBefore(customCatsApi.buildCustomFilterBanner(
+                'shake',
+                customShakeCatName,
+                function () {
+                    return presets.map(function (p) { return { id: p.id, name: p.name, meta: p.category }; });
+                },
+                function () { renderPresetCards(rawFilter, filterQuery); },
+                function () {
+                    document.querySelectorAll('.shake-cat-btn').forEach(function (b) {
+                        b.classList.toggle('active', b.dataset.shakeCat === 'ALL');
+                    });
+                    renderPresetCards('ALL', filterQuery);
+                }
+            ), grid.firstChild);
+        }
+
+        if (agSync && typeof agSync.syncCategoryLayoutCounts === 'function') {
+            agSync.syncCategoryLayoutCounts();
+        }
 
         // Wire Favorite Buttons
         grid.querySelectorAll('.shake-card-fav').forEach(function (favBtn) {
@@ -449,6 +524,7 @@
                     state.turbulentBoil = false;
                     state.boilAmount = 15;
                     state.boilSize = 20;
+                    state.boilSeed = 1;
                     state.holdFps = 0;
                     Object.assign(state, JSON.parse(JSON.stringify(found.params)));
                     grid.querySelectorAll('.shake-preset-card').forEach(function (c) {
@@ -462,12 +538,20 @@
                         }
                         tweakCard.classList.remove('hidden');
                         try {
-                            tweakCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                            tweakCard.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
                         } catch (scrollErr) {}
                     }
                     if (root.ArkaGraphShakePreview) root.ArkaGraphShakePreview.triggerHit();
                     const ag = getAG();
                     if (ag && ag.setStatus) ag.setStatus('LOADED: ' + found.name + ' ✓', 'ok');
+                }
+            });
+
+            card.addEventListener('contextmenu', function (e) {
+                if (customCatsApi) {
+                    customCatsApi.openCardContextMenu(e, 'shake', card.dataset.presetId, null, ['IMPACT', 'CAMERA', 'GLITCH', 'AMV', 'CUSTOM'], function () {
+                        renderPresetCards(rawFilter, filterQuery);
+                    });
                 }
             });
         });
@@ -485,6 +569,14 @@
                 tweakCard.classList.add('hidden');
                 state.selectedPresetId = null;
             }
+        }
+
+        const shakeCountEl = document.getElementById('shake-count-badge');
+        if (shakeCountEl) shakeCountEl.textContent = String(filtered.length);
+
+        const ag = getAG();
+        if (ag && typeof ag.observeGridCards === 'function') {
+            ag.observeGridCards(grid, '.shake-preset-card');
         }
     }
 
@@ -542,6 +634,13 @@
         document.querySelectorAll('#shake-type-ctrl .seg-btn').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 state.type = btn.dataset.shakeType;
+                syncInputsFromState();
+            });
+        });
+
+        document.querySelectorAll('#shake-target-ctrl .seg-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                state.target = btn.dataset.shakeTarget || 'layer';
                 syncInputsFromState();
             });
         });
@@ -618,7 +717,6 @@
 
                 syncInputsFromState();
 
-                // If in impact mode, reset preview time so user immediately sees peak response as they adjust
                 if (state.envelopeMode === 'impact' && root.ArkaGraphShakePreview) {
                     root.ArkaGraphShakePreview.resetTime();
                 }
@@ -648,7 +746,12 @@
             playBtn.addEventListener('click', function () {
                 if (root.ArkaGraphShakePreview) {
                     const isPlay = root.ArkaGraphShakePreview.togglePlay();
-                    playBtn.textContent = isPlay ? 'PAUSE' : 'PLAY';
+                    playBtn.title = isPlay ? 'Pause preview' : 'Play preview';
+                    playBtn.setAttribute('aria-label', playBtn.title);
+                    playBtn.classList.toggle('is-paused', !isPlay);
+                    playBtn.innerHTML = isPlay
+                        ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
+                        : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
                 }
             });
         }
@@ -759,14 +862,22 @@
             });
         });
 
-        // Preset Search
         const searchInput = document.getElementById('shake-preset-search');
+        const searchClear = document.getElementById('shake-search-clear');
         if (searchInput) {
-            searchInput.addEventListener('input', function () {
+            const ag = getAG();
+            const runShakeSearch = function (val) {
                 const activeCatBtn = document.querySelector('.shake-cat-btn.active');
                 const cat = activeCatBtn ? activeCatBtn.dataset.shakeCat : 'ALL';
-                renderPresetCards(cat, searchInput.value);
-            });
+                renderPresetCards(cat, val);
+            };
+            if (ag && typeof ag.bindFilterSearch === 'function') {
+                ag.bindFilterSearch(searchInput, searchClear, runShakeSearch);
+            } else {
+                searchInput.addEventListener('input', function () {
+                    runShakeSearch(searchInput.value);
+                });
+            }
         }
 
         // Save Current Parameters as Custom Preset (Consistent with Graph Preset modal)

@@ -22,7 +22,8 @@ function arkaGraphApplyFxCut(payloadJSON) {
             maskingTape: true,
             ransomWordHighlight: true,
             cloneEchoRepeat: true,
-            tornPhotoCollage: true
+            tornPhotoCollage: true,
+            stampFrameCutout: true
         };
         var transitionIds = {
             flashScalePunch: true,
@@ -34,6 +35,7 @@ function arkaGraphApplyFxCut(payloadJSON) {
             lightFlareSweep: true,
             spinSlashCut: true,
             shutterStrobeCut: true,
+            chromaticRgbCut: true,
             zineMasterLook: true
         };
         var category = payload.category || (cutoutIds[itemId] ? "cutout" : (transitionIds[itemId] ? "transition" : "doodle"));
@@ -775,7 +777,54 @@ function arkaGraphApplyFxCut(payloadJSON) {
                     addTrimPathsDrawOn(dContents, dLayer.inPoint, drawDurSec, 2);
                 }
 
-                // 6. SCRIBBLE UNDERLINE DRAW (Exact 1:1 Match with Preview: Upper Pass [Upper Stroke] + Lower Pass [Lower Stroke])
+                else if (itemId === "haloCircle") {
+                    var hCx = rl + rw * 0.5;
+                    var hCy = rt + rh * 0.5;
+                    var rx = Math.max(48, rw * 0.62) * userScaleMult;
+                    var ry = Math.max(26, rh * 0.68) * userScaleMult;
+                    var kx = rx * 0.552;
+                    var ky = ry * 0.552;
+                    var hVerts = [
+                        [hCx, hCy - ry],
+                        [hCx + rx, hCy],
+                        [hCx, hCy + ry],
+                        [hCx - rx, hCy]
+                    ];
+                    var hIn = [
+                        [-kx, 0],
+                        [0, -ky],
+                        [kx, 0],
+                        [0, ky]
+                    ];
+                    var hOut = [
+                        [kx, 0],
+                        [0, ky],
+                        [-kx, 0],
+                        [0, -ky]
+                    ];
+                    addSubPath(dVecs, "Halo Outer Loop", hVerts, hIn, hOut, true);
+                    addCleanBrushStroke(dLayer, dVecs, accentRgba, strokeW, { startLen: 18, endLen: 35, startWid: 45, endWid: 25 }, null, "Primary Color", 1.0);
+                    addTrimPathsDrawOn(dVecs, dLayer.inPoint, drawDurSec, 1);
+
+                    var h2Grp = dContents.addProperty("ADBE Vector Group");
+                    h2Grp.name = "Halo Accent Arc";
+                    var h2Vecs = h2Grp.property("ADBE Vectors Group");
+                    var rx2 = rx * 0.92;
+                    var ry2 = ry * 0.88;
+                    var kx2 = rx2 * 0.552;
+                    var ky2 = ry2 * 0.552;
+                    var h2Verts = [
+                        [hCx - rx2 * 0.15, hCy - ry2],
+                        [hCx + rx2, hCy + ry2 * 0.12],
+                        [hCx + rx2 * 0.1, hCy + ry2]
+                    ];
+                    var h2In = [[0, 0], [0, -ky2], [kx2, 0]];
+                    var h2Out = [[kx2, 0], [0, ky2], [0, 0]];
+                    addSubPath(h2Vecs, "Halo Inner Arc", h2Verts, h2In, h2Out, false);
+                    addCleanBrushStroke(dLayer, h2Vecs, accent2Rgba, strokeW * 0.8, { startLen: 15, endLen: 40, startWid: 35, endWid: 20 }, null, "Accent Color", 0.85);
+                    addTrimPathsDrawOn(h2Vecs, dLayer.inPoint + drawDurSec * 0.25, drawDurSec * 0.75, 1);
+                }
+
                 else {
                     var midX = rl + rw * 0.5;
                     var spanW = Math.max(60, (rw + 12) * userScaleMult);
@@ -1055,14 +1104,15 @@ function arkaGraphApplyFxCut(payloadJSON) {
                     var cr = getSettledRect(cLayer);
 
                     // 1 & 4: TORN PAPER BACKPLATE & RANSOM STRIP HIGHLIGHT
-                    if (itemId === "autoPaperBackplate" || itemId === "ransomWordHighlight") {
+                    if (itemId === "autoPaperBackplate" || itemId === "ransomWordHighlight" || itemId === "stampFrameCutout") {
                     var isRansom = (itemId === "ransomWordHighlight");
-                    var pLayer = createParentedShapeLayer(cLayer, isRansom ? "Ransom Strip" : "Paper Backplate", true);
+                    var isStamp = (itemId === "stampFrameCutout");
+                    var pLayer = createParentedShapeLayer(cLayer, isStamp ? "Postage Stamp Cutout" : (isRansom ? "Ransom Strip" : "Paper Backplate"), true);
                     var pFx = pLayer.property("ADBE Effect Parade");
-                    var defPadX = (userPadPx !== null) ? Math.round(userPadPx * 1.4) : (isRansom ? 24 : 34);
-                    var defPadY = (userPadPx !== null) ? Math.round(userPadPx * 0.75) : (isRansom ? 12 : 18);
+                    var defPadX = (userPadPx !== null) ? Math.round(userPadPx * 1.4) : (isStamp ? 30 : (isRansom ? 24 : 34));
+                    var defPadY = (userPadPx !== null) ? Math.round(userPadPx * 0.75) : (isStamp ? 24 : (isRansom ? 12 : 18));
                     var col1Name = isRansom ? "Strip Color" : "Paper Color";
-                    var col2Name = isRansom ? "Border Color" : "Stitch Color";
+                    var col2Name = isStamp ? "Ink Color" : (isRansom ? "Border Color" : "Stitch Color");
 
                     if (pFx) {
                         var pxCtrl = pFx.addProperty("ADBE Slider Control");
@@ -2251,7 +2301,65 @@ function arkaGraphApplyFxCut(payloadJSON) {
                     } catch (eSt2) {}
                 }
 
-                // 10. 12 FPS ZINE MASTER LOOK
+                else if (itemId === "chromaticRgbCut") {
+                    try {
+                        var prXform = adjFx.addProperty("ADBE Geometry2");
+                        if (prXform) {
+                            prXform.name = "Prism Scale Kick";
+                            var prSc = prXform.property("ADBE Geometry2-0003") || prXform.property(3);
+                            var prRot = prXform.property("ADBE Geometry2-0007") || prXform.property(8);
+                            if (prSc) {
+                                prSc.setValueAtTime(tStart, 100);
+                                prSc.setValueAtTime(tCenter, 100 + Math.round(20 * userPowerMult));
+                                prSc.setValueAtTime(tEnd, 100);
+                                try { prSc.setTemporalEaseAtKey(2, [easeIn], [easeOut]); } catch (ePrS) {}
+                            }
+                            if (prRot) {
+                                prRot.setValueAtTime(tStart, 0);
+                                prRot.setValueAtTime(tCenter, Number((3.5 * userPowerMult).toFixed(1)));
+                                prRot.setValueAtTime(tEnd, 0);
+                                try { prRot.setTemporalEaseAtKey(2, [easeIn], [easeOut]); } catch (ePrR) {}
+                            }
+                        }
+                    } catch (ePrX) {}
+
+                    addMirrorTileGuard(adjFx, 88, 155);
+
+                    try {
+                        var prBlur = adjFx.addProperty("ADBE Channel Blur");
+                        if (prBlur) {
+                            prBlur.name = "RGB Prism Split";
+                            var prR = prBlur.property(1);
+                            var prB = prBlur.property(3);
+                            var prEdge = prBlur.property(5);
+                            if (prEdge) { try { prEdge.setValue(1); } catch (ePrE) {} }
+                            if (prR) {
+                                prR.setValueAtTime(tStart, 0);
+                                prR.setValueAtTime(tCenter, Math.round(62 * userBlurMult));
+                                prR.setValueAtTime(tEnd, 0);
+                            }
+                            if (prB) {
+                                prB.setValueAtTime(tStart, 0);
+                                prB.setValueAtTime(tCenter, Math.round(48 * userBlurMult));
+                                prB.setValueAtTime(tEnd, 0);
+                            }
+                        }
+                    } catch (ePrB) {}
+
+                    try {
+                        var prExp = adjFx.addProperty("ADBE Exposure2");
+                        if (prExp) {
+                            prExp.name = "Prism Flash Lift";
+                            var prExpP = prExp.property("ADBE Exposure2-0003") || prExp.property(3);
+                            if (prExpP) {
+                                prExpP.setValueAtTime(tStart, 0);
+                                prExpP.setValueAtTime(tCenter, Number((0.85 * userBlurMult).toFixed(2)));
+                                prExpP.setValueAtTime(tEnd, 0);
+                            }
+                        }
+                    } catch (ePrEx) {}
+                }
+
                 else if (itemId === "zineMasterLook") {
                     var targetFps = (boilFps > 0) ? boilFps : 12;
                     try {

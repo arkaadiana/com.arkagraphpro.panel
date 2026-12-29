@@ -6,125 +6,134 @@
     <title>ArkaGraph 3.0</title>
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
     <link rel="stylesheet" href="styles.css"/>
 </head>
 <body>
 
 <div id="header">
     <div id="header-secure-wrap" style="flex: 1; min-width: 0;"></div>
-    <button id="btn-open-settings" class="icon-action-btn header-settings-btn" type="button" title="Settings" aria-label="Settings"></button>
+    <div class="header-actions">
+        <button id="btn-open-inspector" class="icon-action-btn btn-icon" type="button" title="Layer Inspector (Check Applied ArkaGraph Presets)" aria-label="Layer Inspector"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 9h8"/><path d="M8 13h5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg></button>
+        <button id="btn-open-palette" class="icon-action-btn btn-icon" type="button" title="Command Palette (Ctrl+K)" aria-label="Command Palette"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+        <button id="btn-open-tutorial" class="icon-action-btn btn-icon" type="button" title="Interactive Tutorial &amp; Guide" aria-label="Tutorial Guide"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></button>
+        <button id="btn-open-settings" class="icon-action-btn header-settings-btn btn-icon" type="button" title="Settings" aria-label="Settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><polygon points="10 2.6 14 2.6 14.4 5.7 16.2 6.8 19.1 5.6 21.1 9 18.6 11 18.6 13 21.1 15 19.1 18.4 16.2 17.2 14.4 18.3 14 21.4 10 21.4 9.6 18.3 7.8 17.2 4.9 18.4 2.9 15 5.4 13 5.4 11 2.9 9 4.9 5.6 7.8 6.8 9.6 5.7"/></svg></button>
+    </div>
 </div>
 
 <div id="main-view-tabs">
-    <button class="main-view-tab active" type="button" data-view="graph">GRAPH</button>
-    <button class="main-view-tab" type="button" data-view="text">TEXT</button>
-    <button class="main-view-tab" type="button" data-view="shake">SHAKE</button>
-    <button class="main-view-tab" type="button" data-view="fxcut" title="Brush, Cutout & Transition Studio">STUDIO</button>
+    <button class="main-view-tab active" type="button" data-view="graph" data-nav-tip="Graph" title="Graph — Curve &amp; Anchor Editor" aria-label="Graph">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18C10 18 10 6 20 6"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="6" r="2"/></svg>
+        <span class="nav-label">Graph</span>
+    </button>
+    <button class="main-view-tab" type="button" data-view="text" data-nav-tip="Text" title="Text — Animation, Effects, Layout &amp; Split" aria-label="Text">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+        <span class="nav-label">Text</span>
+    </button>
+    <button class="main-view-tab" type="button" data-view="shake" data-nav-tip="Shake" title="Shake — Procedural Camera &amp; Layer Shake" aria-label="Shake">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="2 12 6 12 9 5 13 19 16 9 18 12 22 12"/></svg>
+        <span class="nav-label">Shake</span>
+    </button>
+    <button class="main-view-tab" type="button" data-view="fxcut" data-nav-tip="Studio" title="Studio — Brush, Cutout &amp; Transitions" aria-label="Studio">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+        <span class="nav-label">Studio</span>
+    </button>
+    <button class="main-view-tab" type="button" data-view="vault" data-nav-tip="Vault" title="Vault — Precomps, Vector Icons &amp; SFX" aria-label="Vault">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+        <span class="nav-label">Vault</span>
+    </button>
 </div>
 
 <div id="view-graph-container">
 <div id="engine-tabs">
-    <div class="eng-tab active" data-engine="bezier">BÉZIER</div>
-    <div class="eng-tab" data-engine="elastic">ELASTIC</div>
-    <div class="eng-tab" data-engine="bounce">BOUNCE</div>
-    <div class="eng-tab" data-engine="steps">STEPS</div>
-    <div class="eng-tab" data-engine="wave">WAVE</div>
-    <div class="eng-tab" data-engine="custom">CUSTOM</div>
+    <div class="eng-tab active" data-engine="bezier">Bézier</div>
+    <div class="eng-tab" data-engine="elastic">Elastic</div>
+    <div class="eng-tab" data-engine="bounce">Bounce</div>
+    <div class="eng-tab" data-engine="steps">Steps</div>
+    <div class="eng-tab" data-engine="wave">Wave</div>
+    <div class="eng-tab" data-engine="custom">Custom</div>
 </div>
 
-<button id="anchor-tool-toggle" class="anchor-tool-toggle" type="button" aria-expanded="false" aria-controls="anchor-panel">
-    <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="M10 1v5m0 8v5M1 10h5m8 0h5"/></svg>
-    <span>ANCHOR POINT</span><span id="anchor-toggle-label">SHOW ▾</span>
-</button>
 <div id="graph-scroll-content">
-<div id="anchor-panel" class="anchor-panel hidden">
-    <div class="anchor-layout">
-        <div id="anchor-grid" class="anchor-grid" role="group" aria-label="Apply anchor preset">
-            <button type="button" data-anchor-x="0" data-anchor-y="0" aria-label="Apply top left anchor" title="Top left"></button>
-            <button type="button" data-anchor-x="50" data-anchor-y="0" aria-label="Apply top center anchor" title="Top center"></button>
-            <button type="button" data-anchor-x="100" data-anchor-y="0" aria-label="Apply top right anchor" title="Top right"></button>
-            <button type="button" data-anchor-x="0" data-anchor-y="50" aria-label="Apply middle left anchor" title="Middle left"></button>
-            <button type="button" data-anchor-x="50" data-anchor-y="50" aria-label="Apply center anchor" title="Center"></button>
-            <button type="button" data-anchor-x="100" data-anchor-y="50" aria-label="Apply middle right anchor" title="Middle right"></button>
-            <button type="button" data-anchor-x="0" data-anchor-y="100" aria-label="Apply bottom left anchor" title="Bottom left"></button>
-            <button type="button" data-anchor-x="50" data-anchor-y="100" aria-label="Apply bottom center anchor" title="Bottom center"></button>
-            <button type="button" data-anchor-x="100" data-anchor-y="100" aria-label="Apply bottom right anchor" title="Bottom right"></button>
-        </div>
-        <div class="anchor-axes">
-            <label class="anchor-axis"><span>X</span><input id="anchor-x" class="param-slider" type="range" min="0" max="100" step="0.1" value="50" aria-label="Anchor X slider"/><input id="anchor-x-number" class="anchor-number" type="text" inputmode="decimal" value="50" aria-label="Anchor X"/><span class="anchor-unit">%</span></label>
-            <label class="anchor-axis"><span>Y</span><input id="anchor-y" class="param-slider" type="range" min="0" max="100" step="0.1" value="50" aria-label="Anchor Y slider"/><input id="anchor-y-number" class="anchor-number" type="text" inputmode="decimal" value="50" aria-label="Anchor Y"/><span class="anchor-unit">%</span></label>
-        </div>
-    </div>
-    <div class="anchor-options">
-        <label>COORDINATES<select id="anchor-units"><option value="percent">Bounds %</option><option value="px">Layer px</option></select></label>
-        <label title="Auto: switches automatically (Content for Text/Shape, Layer for Null/Solid/Footage/Precomp). Content: visible ink/text/shape bounds. Layer: raw layer source frame.">BOUNDS<select id="anchor-bounds" title="Auto: switches automatically (Content for Text/Shape, Layer for Null/Solid/Footage/Precomp). Content: visible ink/text/shape bounds. Layer: raw layer source frame."><option value="auto" selected>Auto</option><option value="content">Content</option><option value="layer">Layer</option></select></label>
-    </div>
-    <div class="anchor-depth"><label for="anchor-z-number">Z</label><input id="anchor-z-number" class="anchor-number" type="text" inputmode="decimal" value="0" disabled aria-label="Anchor Z in pixels"/><span>px</span><label><input id="anchor-keep-z" type="checkbox" checked/> Keep Z</label></div>
-    <div class="anchor-checks">
-        <label title="Compensate Position at the active frame. Scale and Rotation then use the new pivot."><input id="anchor-preserve" type="checkbox" checked/> Keep visual position</label>
-        <label title="Include supported shape extents or paragraph text box bounds"><input id="anchor-extents" type="checkbox"/> Include extents</label>
-    </div>
-    <div class="anchor-actions"><button id="anchor-sync" type="button" title="Read the selected layer. Coordinates also sync automatically while this panel is open.">SYNC AE</button><button id="anchor-reset" type="button" title="Move the anchor to center">RESET</button><button id="anchor-apply" type="button" title="Apply now. Sliders and numeric inputs also apply live.">APPLY ANCHOR</button></div>
-</div>
 <div id="canvas-wrap">
     <div id="canvas-header">
-        <span class="section-label">VALUE_GRAPH</span>
+        <div class="seg-ctrl graph-view-switch" id="header-bezier-mode" role="group" aria-label="Graph view mode">
+            <button type="button" class="seg-btn active" data-bmode="value" title="Switch to Value Graph (G)">Value</button>
+            <button type="button" class="seg-btn" data-bmode="speed" title="Switch to Speed Graph (G)">Speed</button>
+        </div>
+        <span id="canvas-coords" class="coords-readout" aria-label="Time and Value readout">0.00 · 0.00</span>
         <div class="canvas-tools">
-            <button id="btn-sync">SYNC AE</button>
+            <button id="btn-sync" class="icon-action-btn" type="button" title="Sync curve from selected AE keyframes" aria-label="Sync AE"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></button>
             <button id="btn-undo" class="icon-action-btn" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
             <button id="btn-redo" class="icon-action-btn" type="button" title="Redo (Ctrl+Y)" aria-label="Redo"></button>
-            <button id="btn-mirror-graph" class="icon-action-btn" type="button" title="Mirror graph" aria-label="Mirror graph"></button>
-            <span id="canvas-coords" class="coords-readout">T:0.000 V:0.000</span>
+            <button id="btn-mirror-graph" class="icon-action-btn" type="button" title="Flip curve (Ctrl+M)" aria-label="Flip curve"></button>
         </div>
     </div>
-    <div id="canvas-container">
+    <div id="canvas-container" title="Ctrl + Scroll to zoom · Double-click to reset view">
         <div id="graph-bg-layer" aria-hidden="true"></div>
         <div id="graph-bg-gradient" aria-hidden="true"></div>
         <canvas id="graph-canvas"></canvas>
         <div id="canvas-speed-tools" class="canvas-speed-tools hidden" aria-label="Speed Graph display zoom">
             <button id="btn-speed-zoom-out" type="button" title="Zoom out active Speed Graph" aria-label="Zoom out Speed Graph">−</button>
             <button id="btn-speed-zoom-in" type="button" title="Zoom in active Speed Graph" aria-label="Zoom in Speed Graph">+</button>
-            <button id="btn-speed-fit" type="button" title="Fit active Speed Graph; keep reference view locked">FIT</button>
+            <button id="btn-speed-fit" type="button" title="Fit active Speed Graph; keep reference view locked">Fit</button>
         </div>
-        <div id="canvas-zoom-hint" class="canvas-zoom-hint">Ctrl + Scroll to Zoom</div>
     </div>
 </div>
 
-<div id="params-section">
-    <button id="graph-controls-toggle" class="param-toggle graph-controls-toggle" type="button" aria-expanded="true" aria-controls="graph-engine-params">
-        <span class="toggle-text">HIDE CONTROL</span>
-        <svg class="toggle-icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="transform: rotate(90deg);"><path d="M8 5v14l11-7z"/></svg>
+<div id="graph-drawer-strip" role="tablist" aria-label="Curve tools">
+    <button id="drawer-btn-tune" class="drawer-pill" type="button" data-drawer="tune" aria-expanded="false" aria-controls="graph-drawer-tray">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        <span>Tune</span>
     </button>
+    <button id="drawer-btn-modifiers" class="drawer-pill" type="button" data-drawer="modifiers" aria-expanded="false" aria-controls="graph-drawer-tray">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+        <span>Modifiers</span>
+        <span id="modifiers-active-dot" class="drawer-dot hidden" aria-hidden="true"></span>
+    </button>
+    <button id="drawer-btn-anchor" class="drawer-pill" type="button" data-drawer="anchor" aria-expanded="false" aria-controls="graph-drawer-tray">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg>
+        <span>Anchor</span>
+    </button>
+</div>
+
+<div id="graph-drawer-tray" class="graph-drawer-tray hidden">
+<div id="drawer-pane-tune" class="drawer-pane hidden">
+<div id="params-section">
     <div id="graph-engine-params">
     <div class="engine-params active" id="params-bezier">
-        <div class="param-row" style="margin-bottom: 10px;">
-            <span class="param-label">GRAPH VIEW</span>
-            <div class="seg-ctrl" id="bezier-mode">
-                <div class="seg-btn active" data-bmode="value">VALUE</div>
-                <div class="seg-btn" data-bmode="speed">SPEED</div>
-            </div>
-        </div>
         <div class="param-content" style="display: flex; flex-direction: column;">
             <div class="param-row">
-                <span class="param-label">CTRL P1.X</span>
+                <span class="param-label">Control P1 X</span>
                 <input type="range" class="param-slider" id="bz-x1" min="0" max="1" step="0.01" value="0.42"/>
                 <span class="param-val" id="bz-x1-val">0.42</span>
             </div>
             <div class="param-row">
-                <span class="param-label">CTRL P1.Y</span>
+                <span class="param-label">Control P1 Y</span>
                 <input type="range" class="param-slider" id="bz-y1" min="-0.5" max="1.5" step="0.01" value="0.00"/>
                 <span class="param-val" id="bz-y1-val">0.00</span>
             </div>
             <div class="param-row">
-                <span class="param-label">CTRL P2.X</span>
+                <span class="param-label">Control P2 X</span>
                 <input type="range" class="param-slider" id="bz-x2" min="0" max="1" step="0.01" value="0.58"/>
                 <span class="param-val" id="bz-x2-val">0.58</span>
             </div>
             <div class="param-row">
-                <span class="param-label">CTRL P2.Y</span>
+                <span class="param-label">Control P2 Y</span>
                 <input type="range" class="param-slider" id="bz-y2" min="-0.5" max="1.5" step="0.01" value="1.00"/>
                 <span class="param-val" id="bz-y2-val">1.00</span>
+            </div>
+            <div class="tune-tools-row">
+                <span id="bz-influence-readout" class="tune-telemetry" title="After Effects outgoing / incoming velocity influence">Out 42% · In 42%</span>
+                <div class="tune-btn-group">
+                    <button type="button" id="btn-bz-sym" class="tune-chip-btn" title="Mirror P1 cleanly to P2 for a symmetric curve">Sym</button>
+                    <button type="button" id="btn-bz-flat" class="tune-chip-btn" title="Flatten vertical tangents (P1 Y=0, P2 Y=1)">Flat</button>
+                    <button type="button" id="btn-bz-snap" class="tune-chip-btn" title="Set snappy ease (0.85, 0, 0.15, 1)">Snap</button>
+                </div>
+            </div>
+            <div class="tune-css-row">
+                <input type="text" id="bz-css-input" class="tune-css-input" value="cubic-bezier(0.42, 0.00, 0.58, 1.00)" spellcheck="false" title="Edit or paste CSS cubic-bezier(x1, y1, x2, y2) and press Enter" aria-label="CSS cubic-bezier value"/>
+                <button type="button" id="btn-bz-copy" class="tune-chip-btn icon-mini-btn" title="Copy CSS cubic-bezier()" aria-label="Copy CSS cubic-bezier"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
             </div>
         </div>
     </div>
@@ -132,17 +141,17 @@
     <div class="engine-params" id="params-elastic">
         <div class="param-content" style="display: flex; flex-direction: column;">
             <div class="param-row">
-                <span class="param-label">AMPLITUDE</span>
+                <span class="param-label">Amplitude</span>
                 <input type="range" class="param-slider" id="el-amp" min="1.0" max="3.0" step="0.05" value="1.2"/>
                 <span class="param-val" id="el-amp-val">1.20</span>
             </div>
             <div class="param-row">
-                <span class="param-label">FREQUENCY</span>
+                <span class="param-label">Frequency</span>
                 <input type="range" class="param-slider" id="el-freq" min="1" max="10" step="0.1" value="4.0"/>
                 <span class="param-val" id="el-freq-val">4.0</span>
             </div>
             <div class="param-row">
-                <span class="param-label">DECAY</span>
+                <span class="param-label">Decay</span>
                 <input type="range" class="param-slider" id="el-decay" min="1" max="15" step="0.1" value="6.0"/>
                 <span class="param-val" id="el-decay-val">6.0</span>
             </div>
@@ -152,12 +161,12 @@
     <div class="engine-params" id="params-bounce">
         <div class="param-content" style="display: flex; flex-direction: column;">
             <div class="param-row">
-                <span class="param-label">BOUNCES</span>
+                <span class="param-label">Bounces</span>
                 <input type="range" class="param-slider" id="bn-count" min="1" max="8" step="1" value="3"/>
                 <span class="param-val" id="bn-count-val">3</span>
             </div>
             <div class="param-row">
-                <span class="param-label">RESTITUTION</span>
+                <span class="param-label">Restitution</span>
                 <input type="range" class="param-slider" id="bn-rest" min="0.1" max="0.95" step="0.01" value="0.5"/>
                 <span class="param-val" id="bn-rest-val">0.50</span>
             </div>
@@ -167,14 +176,14 @@
     <div class="engine-params" id="params-steps">
         <div class="param-content" style="display: flex; flex-direction: column;">
             <div class="param-row" style="margin-bottom: 8px;">
-                <span class="param-label">STEP CURVE</span>
+                <span class="param-label">Step Curve</span>
                 <div class="seg-ctrl" id="steps-curve-mode">
-                    <div class="seg-btn active" data-scurve="linear">LINEAR</div>
-                    <div class="seg-btn" data-scurve="scurve">S-CURVE (ZINE)</div>
+                    <div class="seg-btn active" data-scurve="linear">Linear</div>
+                    <div class="seg-btn" data-scurve="scurve">S-Curve</div>
                 </div>
             </div>
             <div class="param-row">
-                <span class="param-label">COUNT</span>
+                <span class="param-label">Count</span>
                 <input type="range" class="param-slider" id="st-count" min="1" max="32" step="1" value="8"/>
                 <span class="param-val" id="st-count-val">8</span>
             </div>
@@ -184,24 +193,24 @@
     <div class="engine-params" id="params-wave">
         <div class="param-content" style="display: flex; flex-direction: column;">
             <div class="param-row" style="margin-bottom: 8px;">
-                <span class="param-label">ENVELOPE</span>
+                <span class="param-label">Envelope</span>
                 <div class="seg-ctrl" id="wave-envelope-mode" role="group" aria-label="Wave amplitude envelope">
-                    <button class="seg-btn active" type="button" data-wave-envelope="smooth" aria-pressed="true" title="Build and settle the wave smoothly">SMOOTH</button>
-                    <button class="seg-btn" type="button" data-wave-envelope="constant" aria-pressed="false" title="Keep wave amplitude constant, with short smooth joins at the keyframes">CONSTANT</button>
+                    <button class="seg-btn active" type="button" data-wave-envelope="smooth" aria-pressed="true" title="Build and settle the wave smoothly">Smooth</button>
+                    <button class="seg-btn" type="button" data-wave-envelope="constant" aria-pressed="false" title="Keep wave amplitude constant, with short smooth joins at the keyframes">Constant</button>
                 </div>
             </div>
             <div class="param-row">
-                <span class="param-label">AMPLITUDE</span>
+                <span class="param-label">Amplitude</span>
                 <input type="range" class="param-slider" id="wv-amp" min="0.1" max="3.0" step="0.05" value="1.0"/>
                 <span class="param-val" id="wv-amp-val">1.00</span>
             </div>
             <div class="param-row">
-                <span class="param-label">FREQUENCY</span>
+                <span class="param-label">Frequency</span>
                 <input type="range" class="param-slider" id="wv-freq" min="0.5" max="20" step="0.1" value="3.0"/>
                 <span class="param-val" id="wv-freq-val">3.0</span>
             </div>
             <div class="param-row">
-                <span class="param-label">PHASE</span>
+                <span class="param-label">Phase</span>
                 <input type="range" class="param-slider" id="wv-phase" min="0" max="1" step="0.01" value="0.0"/>
                 <span class="param-val" id="wv-phase-val">0.00</span>
             </div>
@@ -211,42 +220,59 @@
     <div class="engine-params" id="params-custom">
         <div class="param-content" style="display: flex; flex-direction: column;">
             <div class="param-row custom-anchor-row">
-                <span class="param-label">NODES</span>
+                <span class="param-label">Nodes</span>
                 <span class="param-val custom-anchor-count" id="custom-anchor-count">5</span>
+                <div class="tune-btn-group" style="margin-left: auto;">
+                    <button type="button" id="btn-custom-rem-node" class="tune-chip-btn" title="Remove middle interior node">−</button>
+                    <button type="button" id="btn-custom-add-node" class="tune-chip-btn" title="Insert interpolated node in largest gap">+</button>
+                </div>
             </div>
+            <div class="custom-sculpt-grid">
+                <button type="button" id="btn-custom-equalize" class="tune-chip-btn" title="Space nodes evenly in time while keeping curve shape">Even T</button>
+                <button type="button" id="btn-custom-smooth" class="tune-chip-btn" title="Smooth interior node values">Smooth</button>
+                <button type="button" id="btn-custom-scurve" class="tune-chip-btn" title="Shape nodes into smooth S-curve">S-Curve</button>
+                <button type="button" id="btn-custom-reset" class="tune-chip-btn" title="Reset custom curve to 5 default nodes">Default</button>
+            </div>
+            <div class="tune-helper-note">Click canvas to add nodes · Double-click node to remove</div>
         </div>
     </div>
 </div>
+<div id="tune-footer-bar" class="tune-footer-bar">
+    <button type="button" id="btn-tune-copy-expr" class="btn-secondary tune-footer-btn" title="Copy generated After Effects expression to clipboard"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy AE Expr</span></button>
+    <button type="button" id="btn-tune-reset" class="btn-icon icon-action-btn" title="Reset active curve parameters" aria-label="Reset curve"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+</div>
+</div>
 </div>
 
+<div id="drawer-pane-modifiers" class="drawer-pane hidden">
 <div id="bake-row">
-    <span class="param-label">BAKE KEYS</span>
+    <span class="param-label">Bake Keys</span>
     <input type="range" class="param-slider" id="bake-steps" min="6" max="120" step="1" value="30"/>
     <span class="param-val" id="bake-steps-val">30</span>
 </div>
 
-<div id="posterize-row" style="display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-bottom: 1px solid var(--border1);">
-    <span class="param-label" title="Stop-Motion / Collage Posterize Time (0 = Smooth Off)">POSTERIZE</span>
+<div id="posterize-row">
+    <span class="param-label" title="Stop-motion or collage posterize time (0 = Smooth Off)">Posterize</span>
     <input type="range" class="param-slider" id="posterize-fps" min="0" max="24" step="2" value="0"/>
-    <span class="param-val" id="posterize-fps-val">OFF</span>
+    <span class="param-val" id="posterize-fps-val">Off</span>
 </div>
 
 <div id="loop-row">
-    <label class="looping-toggle" for="loop-enabled">
-        <input id="loop-enabled" type="checkbox"/>
-        <span class="settings-toggle-ui"></span>
-        <span class="looping-copy">
-            <span class="looping-label">Looping</span>
-            <span class="looping-text">Apply cycle before and after the selected key range.</span>
-        </span>
-    </label>
-    
-    <div class="looping-counts" style="display: flex; flex-direction: row; align-items: center; gap: 8px; width: 100%; flex-wrap: nowrap;">
-        
-        <label class="loop-infinite-wrapper" title="Infinite Loop" style="position: relative; width: 34px; height: 34px; flex-shrink: 0; cursor: pointer;">
-            <input id="loop-infinite" type="checkbox" style="position: absolute; opacity: 0; width: 0; height: 0;"/>
-            <div id="loop-infinite-ui" style="display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; background: transparent; border: 1px solid #333; border-radius: 6px; color: #888; transition: all 0.2s ease;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <div class="looping-header">
+        <div class="looping-copy">
+            <span class="looping-label">Loop</span>
+            <span class="looping-text">Repeat motion before and after keyframes.</span>
+        </div>
+        <label class="looping-toggle" for="loop-enabled" title="Enable loop cycle">
+            <input id="loop-enabled" type="checkbox"/>
+            <span class="settings-toggle-ui"></span>
+        </label>
+    </div>
+    <div class="looping-counts">
+        <label class="loop-infinite-wrapper" title="Infinite Loop">
+            <input id="loop-infinite" type="checkbox"/>
+            <div id="loop-infinite-ui">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M17 2l4 4-4 4"/>
                     <path d="M3 11v-1a4 4 0 0 1 4-4h14"/>
                     <path d="M7 22l-4-4 4-4"/>
@@ -254,25 +280,166 @@
                 </svg>
             </div>
         </label>
-
-        <label class="looping-count" style="flex: 1 1 0; min-width: 0; margin: 0;">
-            <span class="looping-count-name">IN</span>
-            <input id="loop-in-count" class="looping-input" type="number" min="0" max="12" step="1" value="0" style="width: 100%; min-width: 0;"/>
+        <label class="looping-count">
+            <span class="looping-count-name">In</span>
+            <input id="loop-in-count" class="looping-input" type="number" min="0" max="12" step="1" value="0"/>
         </label>
-
-        <label class="looping-count" style="flex: 1 1 0; min-width: 0; margin: 0;">
-            <span class="looping-count-name">OUT</span>
-            <input id="loop-out-count" class="looping-input" type="number" min="0" max="12" step="1" value="0" style="width: 100%; min-width: 0;"/>
+        <label class="looping-count">
+            <span class="looping-count-name">Out</span>
+            <input id="loop-out-count" class="looping-input" type="number" min="0" max="12" step="1" value="0"/>
         </label>
     </div>
 </div>
 
+<div id="modifiers-tools-row" class="modifiers-tools-row">
+    <label class="stagger-field" title="Stagger offset in frames">
+        <span>Step</span>
+        <input id="stagger-step-frames" class="stagger-step-input" type="number" min="-60" max="60" step="1" value="2"/>
+        <span>f</span>
+    </label>
+    <button type="button" id="btn-stagger-curve" class="tune-chip-btn" title="Distribute stagger along the active Graph Curve">Curve</button>
+    <button type="button" id="btn-stagger-apply" class="btn-secondary mod-tool-btn" title="Stagger selected layers or keyframed properties">Stagger</button>
+    <button type="button" id="btn-create-center-null" class="btn-secondary mod-tool-btn" title="Create a Parent Null centered on selected layers">Parent Null</button>
+</div>
+</div>
+
+<div id="drawer-pane-anchor" class="drawer-pane hidden">
+<div id="anchor-panel" class="anchor-panel">
+    <div id="anchor-subtabs" class="seg-ctrl anchor-subtabs" role="tablist" aria-label="Anchor tools">
+        <button type="button" class="seg-btn active" data-anchor-tab="pivot" data-nav-tip="Pivot" aria-label="Pivot"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="7"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="2" y1="12" x2="7" y2="12"/><line x1="17" y1="12" x2="22" y2="12"/></svg></button>
+        <button type="button" class="seg-btn" data-anchor-tab="align" data-nav-tip="Align" aria-label="Align"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="3" x2="12" y2="21"/><rect x="6" y="6" width="12" height="4" rx="1"/><rect x="4" y="14" width="16" height="4" rx="1"/></svg></button>
+        <button type="button" class="seg-btn" data-anchor-tab="paragraph" data-nav-tip="Paragraph" aria-label="Paragraph"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4v16"/><path d="M17 4v16"/><path d="M19 4H9.5a4.5 4.5 0 0 0 0 9H13"/></svg></button>
+    </div>
+
+    <div id="anchor-sub-pivot" class="anchor-subpane">
+        <div class="anchor-layout">
+            <div id="anchor-grid" class="anchor-grid" role="group" aria-label="Apply anchor preset">
+                <button type="button" data-anchor-x="0" data-anchor-y="0" aria-label="Apply top left anchor" title="Top left"></button>
+                <button type="button" data-anchor-x="50" data-anchor-y="0" aria-label="Apply top center anchor" title="Top center"></button>
+                <button type="button" data-anchor-x="100" data-anchor-y="0" aria-label="Apply top right anchor" title="Top right"></button>
+                <button type="button" data-anchor-x="0" data-anchor-y="50" aria-label="Apply middle left anchor" title="Middle left"></button>
+                <button type="button" data-anchor-x="50" data-anchor-y="50" aria-label="Apply center anchor" title="Center"></button>
+                <button type="button" data-anchor-x="100" data-anchor-y="50" aria-label="Apply middle right anchor" title="Middle right"></button>
+                <button type="button" data-anchor-x="0" data-anchor-y="100" aria-label="Apply bottom left anchor" title="Bottom left"></button>
+                <button type="button" data-anchor-x="50" data-anchor-y="100" aria-label="Apply bottom center anchor" title="Bottom center"></button>
+                <button type="button" data-anchor-x="100" data-anchor-y="100" aria-label="Apply bottom right anchor" title="Bottom right"></button>
+            </div>
+            <div class="anchor-axes">
+                <label class="anchor-axis"><span>X</span><input id="anchor-x" class="param-slider" type="range" min="0" max="100" step="0.1" value="50" aria-label="Anchor X slider"/><input id="anchor-x-number" class="anchor-number" type="text" inputmode="decimal" value="50" aria-label="Anchor X"/><span class="anchor-unit">%</span></label>
+                <label class="anchor-axis"><span>Y</span><input id="anchor-y" class="param-slider" type="range" min="0" max="100" step="0.1" value="50" aria-label="Anchor Y slider"/><input id="anchor-y-number" class="anchor-number" type="text" inputmode="decimal" value="50" aria-label="Anchor Y"/><span class="anchor-unit">%</span></label>
+            </div>
+        </div>
+        <div class="anchor-options">
+            <label>Coordinates<select id="anchor-units"><option value="percent">Bounds %</option><option value="px">Layer px</option></select></label>
+            <label title="Auto: switches automatically (Content for Text/Shape, Layer for Null/Solid/Footage/Precomp). Content: visible ink/text/shape bounds. Layer: raw layer source frame.">Bounds<select id="anchor-bounds" title="Auto: switches automatically (Content for Text/Shape, Layer for Null/Solid/Footage/Precomp). Content: visible ink/text/shape bounds. Layer: raw layer source frame."><option value="auto" selected>Auto</option><option value="content">Content</option><option value="layer">Layer</option></select></label>
+        </div>
+        <div class="anchor-depth"><label for="anchor-z-number">Z</label><input id="anchor-z-number" class="anchor-number" type="text" inputmode="decimal" value="0" disabled aria-label="Anchor Z in pixels"/><span>px</span><label><input id="anchor-keep-z" type="checkbox" checked/> Lock Z</label></div>
+        <div class="anchor-checks">
+            <label title="Compensate Position at the active frame. Scale and Rotation then use the new pivot."><input id="anchor-preserve" type="checkbox" checked/> Preserve position</label>
+            <label title="Include supported shape extents or paragraph text box bounds"><input id="anchor-extents" type="checkbox"/> Include extents</label>
+        </div>
+        <div class="anchor-actions"><button id="anchor-sync" class="btn-icon icon-action-btn" type="button" title="Sync from selected AE layer" aria-label="Sync AE"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></button><button id="anchor-reset" class="btn-icon icon-action-btn" type="button" title="Reset anchor to center" aria-label="Reset Anchor"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button><button id="anchor-apply" class="btn-primary" type="button" title="Apply now. Sliders and numeric inputs also apply live.">Apply Anchor</button></div>
+    </div>
+
+    <div id="anchor-sub-align" class="anchor-subpane hidden">
+        <div class="align-top-row">
+            <label class="align-target-label">Align to
+                <select id="align-target">
+                    <option value="comp">Composition</option>
+                    <option value="selection">Selection</option>
+                    <option value="key">Key Layer (Last)</option>
+                </select>
+            </label>
+            <label class="align-check-label" title="Measure transformed visual bounds accounting for rotation, scale, and parenting"><input id="align-use-visual" type="checkbox" checked/> Visual bounds</label>
+        </div>
+
+        <div class="align-group">
+            <span class="align-group-label">Align Layers</span>
+            <div id="align-actions-row" class="align-icon-grid align-icon-grid-7" role="group" aria-label="Align layers">
+                <button type="button" class="align-icon-btn" data-align-op="alignLeft" title="Align Left Edges"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1.5" y="2" width="1.5" height="12"/><rect x="4.5" y="3.5" width="6" height="3.5" rx="0.5"/><rect x="4.5" y="9" width="9.5" height="3.5" rx="0.5"/></svg></button>
+                <button type="button" class="align-icon-btn" data-align-op="alignCenterX" title="Align Horizontal Centers"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="7.25" y="1.5" width="1.5" height="13"/><rect x="4" y="3.5" width="8" height="3.5" rx="0.5"/><rect x="2" y="9" width="12" height="3.5" rx="0.5"/></svg></button>
+                <button type="button" class="align-icon-btn" data-align-op="alignRight" title="Align Right Edges"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="13" y="2" width="1.5" height="12"/><rect x="5.5" y="3.5" width="6" height="3.5" rx="0.5"/><rect x="2" y="9" width="9.5" height="3.5" rx="0.5"/></svg></button>
+                <button type="button" class="align-icon-btn" data-align-op="alignTop" title="Align Top Edges"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="2" y="1.5" width="12" height="1.5"/><rect x="3.5" y="4.5" width="3.5" height="9.5" rx="0.5"/><rect x="9" y="4.5" width="3.5" height="6" rx="0.5"/></svg></button>
+                <button type="button" class="align-icon-btn" data-align-op="alignCenterY" title="Align Vertical Centers"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1.5" y="7.25" width="13" height="1.5"/><rect x="3.5" y="2" width="3.5" height="12" rx="0.5"/><rect x="9" y="4" width="3.5" height="8" rx="0.5"/></svg></button>
+                <button type="button" class="align-icon-btn" data-align-op="alignBottom" title="Align Bottom Edges"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="2" y="13" width="12" height="1.5"/><rect x="3.5" y="2" width="3.5" height="9.5" rx="0.5"/><rect x="9" y="5.5" width="3.5" height="6" rx="0.5"/></svg></button>
+                <button type="button" class="align-icon-btn align-icon-accent" data-align-op="alignCenterBoth" title="Center Horizontally &amp; Vertically"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><line x1="8" y1="1.5" x2="8" y2="4.5"/><line x1="8" y1="11.5" x2="8" y2="14.5"/><line x1="1.5" y1="8" x2="4.5" y2="8"/><line x1="11.5" y1="8" x2="14.5" y2="8"/></svg></button>
+            </div>
+        </div>
+
+        <div class="align-group">
+            <span class="align-group-label">Distribute Layers</span>
+            <div id="align-dist-row" class="align-icon-grid align-icon-grid-6" role="group" aria-label="Distribute layers">
+                <button type="button" class="align-icon-btn" data-align-op="distTop" title="Distribute Top Edges"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="12" height="1.2"/><rect x="4" y="3.5" width="8" height="3" rx="0.5"/><rect x="2" y="8.5" width="12" height="1.2"/><rect x="3" y="10" width="10" height="4" rx="0.5"/></svg></button>
+                <button type="button" class="align-icon-btn" data-align-op="distCenterY" title="Distribute Vertical Centers"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="2" y="4.4" width="12" height="1.2"/><rect x="4" y="2.5" width="8" height="5" rx="0.5"/><rect x="2" y="10.4" width="12" height="1.2"/><rect x="3" y="8.5" width="10" height="5" rx="0.5"/></svg></button>
+                <button type="button" class="align-icon-btn" data-align-op="distBottom" title="Distribute Bottom Edges"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="2" y="6.3" width="12" height="1.2"/><rect x="4" y="2" width="8" height="4" rx="0.5"/><rect x="2" y="12.8" width="12" height="1.2"/><rect x="3" y="9" width="10" height="3.5" rx="0.5"/></svg></button>
+                <button type="button" class="align-icon-btn" data-align-op="distLeft" title="Distribute Left Edges"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="1.2" height="12"/><rect x="3.5" y="4" width="3" height="8" rx="0.5"/><rect x="8.5" y="2" width="1.2" height="12"/><rect x="10" y="3" width="4" height="10" rx="0.5"/></svg></button>
+                <button type="button" class="align-icon-btn" data-align-op="distCenterX" title="Distribute Horizontal Centers"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2" width="1.2" height="12"/><rect x="2.5" y="4" width="5" height="8" rx="0.5"/><rect x="10.4" y="2" width="1.2" height="12"/><rect x="8.5" y="3" width="5" height="10" rx="0.5"/></svg></button>
+                <button type="button" class="align-icon-btn" data-align-op="distRight" title="Distribute Right Edges"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="6.3" y="2" width="1.2" height="12"/><rect x="2" y="4" width="4" height="8" rx="0.5"/><rect x="12.8" y="2" width="1.2" height="12"/><rect x="9" y="3" width="3.5" height="10" rx="0.5"/></svg></button>
+            </div>
+        </div>
+
+        <div class="align-extra-row">
+            <label class="align-gap-label" title="0 distributes evenly between outer layers; >0 sets exact pixel gap between edges">Gap<input id="align-gap-px" class="anchor-number" type="text" inputmode="decimal" value="0"/><span>px</span></label>
+            <button type="button" class="btn-secondary align-extra-btn" data-align-op="spaceH" title="Space selected layers horizontally with equal gap">Space H</button>
+            <button type="button" class="btn-secondary align-extra-btn" data-align-op="spaceV" title="Space selected layers vertically with equal gap">Space V</button>
+            <button type="button" class="btn-secondary align-extra-btn" data-align-op="snapPixel" title="Round X/Y Position to crisp whole pixels">Snap 1px</button>
+        </div>
+    </div>
+
+    <div id="anchor-sub-paragraph" class="anchor-subpane hidden">
+        <div class="para-top-row">
+            <div class="para-justify-group" role="group" aria-label="Paragraph justification">
+                <button type="button" class="align-icon-btn active" data-para-justify="LEFT_JUSTIFY" title="Left Align Text"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="2" y1="3" x2="14" y2="3"/><line x1="2" y1="6.3" x2="10.5" y2="6.3"/><line x1="2" y1="9.6" x2="13" y2="9.6"/><line x1="2" y1="13" x2="8.5" y2="13"/></svg></button>
+                <button type="button" class="align-icon-btn" data-para-justify="CENTER_JUSTIFY" title="Center Align Text"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="2" y1="3" x2="14" y2="3"/><line x1="3.8" y1="6.3" x2="12.2" y2="6.3"/><line x1="2.5" y1="9.6" x2="13.5" y2="9.6"/><line x1="4.8" y1="13" x2="11.2" y2="13"/></svg></button>
+                <button type="button" class="align-icon-btn" data-para-justify="RIGHT_JUSTIFY" title="Right Align Text"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="2" y1="3" x2="14" y2="3"/><line x1="5.5" y1="6.3" x2="14" y2="6.3"/><line x1="3" y1="9.6" x2="14" y2="9.6"/><line x1="7.5" y1="13" x2="14" y2="13"/></svg></button>
+                <button type="button" class="align-icon-btn" data-para-justify="FULL_JUSTIFY_LASTLINE_LEFT" title="Justify Last Line Left (Paragraph Text)"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="2" y1="3" x2="14" y2="3"/><line x1="2" y1="6.3" x2="14" y2="6.3"/><line x1="2" y1="9.6" x2="14" y2="9.6"/><line x1="2" y1="13" x2="8.5" y2="13"/></svg></button>
+                <button type="button" class="align-icon-btn" data-para-justify="FULL_JUSTIFY_LASTLINE_CENTER" title="Justify Last Line Center (Paragraph Text)"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="2" y1="3" x2="14" y2="3"/><line x1="2" y1="6.3" x2="14" y2="6.3"/><line x1="2" y1="9.6" x2="14" y2="9.6"/><line x1="4.5" y1="13" x2="11.5" y2="13"/></svg></button>
+                <button type="button" class="align-icon-btn" data-para-justify="FULL_JUSTIFY_LASTLINE_RIGHT" title="Justify Last Line Right (Paragraph Text)"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="2" y1="3" x2="14" y2="3"/><line x1="2" y1="6.3" x2="14" y2="6.3"/><line x1="2" y1="9.6" x2="14" y2="9.6"/><line x1="7.5" y1="13" x2="14" y2="13"/></svg></button>
+                <button type="button" class="align-icon-btn" data-para-justify="FULL_JUSTIFY_LASTLINE_FULL" title="Justify All Lines (Paragraph Text)"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="2" y1="3" x2="14" y2="3"/><line x1="2" y1="6.3" x2="14" y2="6.3"/><line x1="2" y1="9.6" x2="14" y2="9.6"/><line x1="2" y1="13" x2="14" y2="13"/></svg></button>
+            </div>
+            <button id="para-sync" class="btn-icon icon-action-btn" type="button" title="Read paragraph settings from selected Text layer" aria-label="Sync Paragraph"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></button>
+        </div>
+
+        <div class="para-metrics-grid">
+            <label class="para-metric-row" title="Left Margin (px)"><span class="para-metric-lbl">Left Mgn</span><input id="para-left-margin" class="anchor-number" type="text" inputmode="decimal" value="0"/><span class="para-unit">px</span></label>
+            <label class="para-metric-row" title="Space Before Paragraph (px)"><span class="para-metric-lbl">Before</span><input id="para-space-before" class="anchor-number" type="text" inputmode="decimal" value="0"/><span class="para-unit">px</span></label>
+            <label class="para-metric-row" title="Right Margin (px)"><span class="para-metric-lbl">Right Mgn</span><input id="para-right-margin" class="anchor-number" type="text" inputmode="decimal" value="0"/><span class="para-unit">px</span></label>
+            <label class="para-metric-row" title="Space After Paragraph (px)"><span class="para-metric-lbl">After</span><input id="para-space-after" class="anchor-number" type="text" inputmode="decimal" value="0"/><span class="para-unit">px</span></label>
+            <label class="para-metric-row" title="First Line Left Indent (px)"><span class="para-metric-lbl">1st Indent</span><input id="para-first-indent" class="anchor-number" type="text" inputmode="decimal" value="0"/><span class="para-unit">px</span></label>
+            <div class="para-toggles-pair">
+                <div class="para-mini-seg" role="group" aria-label="Text direction">
+                    <button type="button" id="para-dir-ltr" class="align-icon-btn active" data-para-dir="ltr" title="Left-to-Right Paragraph Direction">&#9656;&#182;</button>
+                    <button type="button" id="para-dir-rtl" class="align-icon-btn" data-para-dir="rtl" title="Right-to-Left Paragraph Direction">&#182;&#9666;</button>
+                </div>
+                <div class="para-mini-seg" role="group" aria-label="Text composer">
+                    <button type="button" id="para-comp-single" class="align-icon-btn active" data-para-composer="single" title="Adobe Single-line Composer">1L</button>
+                    <button type="button" id="para-comp-every" class="align-icon-btn" data-para-composer="every" title="Adobe Every-line Composer">&#8734;L</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="para-bottom-row">
+            <label class="align-check-label" title="Keep text visually in place when changing justification"><input id="para-preserve-pos" type="checkbox" checked/> Keep pos</label>
+            <label class="align-check-label" title="Also move horizontal anchor point to match justification (0%, 50%, 100%)"><input id="para-auto-pivot" type="checkbox"/> Auto pivot</label>
+            <div class="para-actions-end">
+                <button id="para-reset" class="btn-secondary para-action-btn" type="button" title="Reset paragraph margins and alignment to Left">Reset</button>
+                <button id="para-apply" class="btn-primary para-action-btn" type="button" title="Apply paragraph settings to selected Text layer(s)">Apply</button>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+
 <div id="presets-section">
     <div id="presets-header">
-        <span class="section-label">PRESET_LIBRARY</span>
+        <div class="presets-title-group">
+            <span class="section-label">Presets</span>
+            <span id="preset-count-badge" class="ag-search-count">0</span>
+        </div>
         <div class="preset-toolbar">
-            <span class="section-label" id="preset-engine-label">MODULE: BÉZIER</span>
-            <button id="btn-save-preset" class="icon-action-btn" type="button" title="Save preset" aria-label="Save preset"></button>
+            <span class="section-label preset-engine-pill" id="preset-engine-label">Bézier</span>
+            <button id="btn-save-preset" class="btn-secondary presets-save-btn" type="button" title="Save preset" aria-label="Save preset"></button>
         </div>
     </div>
     <div id="presets-grid"></div>
@@ -280,30 +447,36 @@
 </div>
 
 <div id="actions">
-    <button class="action-btn" id="btn-apply">APPLY</button>
+    <button class="action-btn btn-primary" id="btn-apply" type="button">
+        <span id="btn-apply-label">Apply Curve</span>
+        <kbd class="btn-apply-kbd">Ctrl+↵</kbd>
+    </button>
     <div class="bottom-actions">
-        <button class="action-btn" id="btn-bake">BAKE</button>
-        <button class="action-btn" id="btn-clear">CLEAR EXPR</button>
-        <button class="action-btn" id="btn-reset-graph">RESET GRAPH</button>
+        <button class="action-btn btn-secondary" id="btn-bake" type="button">Bake</button>
+        <button class="action-btn btn-secondary" id="btn-clear" type="button">Clear Expr</button>
+        <button class="action-btn btn-danger" id="btn-reset-graph" type="button">Reset</button>
     </div>
 </div>
 </div>
 
 <div id="view-text-container" class="hidden">
     <div id="text-sub-tabs">
-        <button class="text-sub-tab active" type="button" data-sub-view="animation">ANIMATION</button>
-        <button class="text-sub-tab" type="button" data-sub-view="effect">EFFECT</button>
-        <button class="text-sub-tab" type="button" data-sub-view="layout">LAYOUT</button>
-        <button class="text-sub-tab" type="button" data-sub-view="split">SPLIT</button>
+        <button class="text-sub-tab active" type="button" data-sub-view="animation">Animation</button>
+        <button class="text-sub-tab" type="button" data-sub-view="effect">Effect</button>
+        <button class="text-sub-tab" type="button" data-sub-view="layout">Layout</button>
+        <button class="text-sub-tab" type="button" data-sub-view="split">Split</button>
     </div>
 
     <div id="text-preview-monitor">
         <div class="monitor-tag" style="z-index: 3; display: flex; align-items: center; justify-content: space-between; width: calc(100% - 16px);">
-            <span>LIVE PREVIEW</span>
-            <div id="layout-ratio-selector" class="hidden" style="display: flex; gap: 3px;">
-                <button type="button" class="ratio-pill active" data-preview-ratio="portrait" title="Portrait 9:16">9:16</button>
-                <button type="button" class="ratio-pill" data-preview-ratio="square" title="Square 1:1">1:1</button>
-                <button type="button" class="ratio-pill" data-preview-ratio="landscape" title="Landscape 16:9">16:9</button>
+            <span>Live Preview</span>
+            <div style="display: inline-flex; align-items: center; gap: 4px;">
+                <div id="layout-ratio-selector" class="hidden" style="display: flex; gap: 3px;">
+                    <button type="button" class="ratio-pill active" data-preview-ratio="portrait" title="Portrait 9:16">9:16</button>
+                    <button type="button" class="ratio-pill" data-preview-ratio="square" title="Square 1:1">1:1</button>
+                    <button type="button" class="ratio-pill" data-preview-ratio="landscape" title="Landscape 16:9">16:9</button>
+                </div>
+                <button type="button" id="btn-toggle-text-monitor" class="monitor-collapse-btn" title="Collapse or expand preview monitor" aria-label="Toggle preview monitor">▾</button>
             </div>
         </div>
         <div id="text-bg-layer" aria-hidden="true"></div>
@@ -319,52 +492,64 @@
 
     <div id="text-anim-sub-view">
         <div class="text-panel-header">
-            <span class="section-label">TEXT_ANIMATION</span>
-            <span class="text-panel-meta">MARKER DRIVEN</span>
+            <span class="section-label">Text Animation</span>
+            <span class="text-panel-meta">Marker Driven</span>
         </div>
 
-        <div class="text-tools-bar">
-            <input type="text" id="text-search-input" placeholder="Search presets..." autocomplete="off">
-            <div id="text-category-tabs">
-                <button class="cat-btn active" data-cat="all">ALL</button>
-                <button class="cat-btn fav-tab" data-cat="fav">★ FAV</button>
-                <button class="cat-btn" data-cat="clean">CLEAN</button>
-                <button class="cat-btn" data-cat="kinetic">KINETIC</button>
-                <button class="cat-btn" data-cat="collage">COLLAGE</button>
+        <div class="ag-filter-bar text-tools-bar">
+            <div class="ag-search-wrap">
+                <svg class="ag-search-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="text-search-input" class="ag-search-input" placeholder="Search presets..." autocomplete="off">
+                <div class="ag-search-meta">
+                    <span id="text-count-badge" class="ag-search-count">0</span>
+                    <button type="button" id="text-search-clear" class="ag-search-clear hidden" aria-label="Clear search">&times;</button>
+                </div>
+            </div>
+            <div id="text-category-tabs" class="ag-category-chips">
+                <button class="cat-btn active" data-cat="all">All</button>
+                <button class="cat-btn fav-tab" data-cat="fav">★ Fav</button>
+                <button class="cat-btn" data-cat="clean">Clean</button>
+                <button class="cat-btn" data-cat="kinetic">Kinetic</button>
+                <button class="cat-btn" data-cat="commercial">Ads / Pro</button>
+                <button class="cat-btn" data-cat="collage">Collage</button>
                 <button class="cat-btn" data-cat="amv">AMV</button>
+                <div id="text-granularity-tree" class="ag-sub-tree" role="group" aria-label="Selector granularity">
+                    <button type="button" class="ag-sub-tree-btn active" data-gran="all">All Unit</button>
+                    <button type="button" class="ag-sub-tree-btn" data-gran="char">Characters</button>
+                    <button type="button" class="ag-sub-tree-btn" data-gran="word">Words</button>
+                    <button type="button" class="ag-sub-tree-btn" data-gran="line">Lines</button>
+                </div>
             </div>
         </div>
         <div class="text-mode-row">
-            <span class="param-label">ANIM MODE</span>
+            <span class="param-label">Mode</span>
             <div class="seg-ctrl" id="text-anim-mode">
-                <button class="seg-btn" type="button" data-text-mode="in">IN</button>
-                <button class="seg-btn" type="button" data-text-mode="out">OUT</button>
-                <button class="seg-btn active" type="button" data-text-mode="both">IN &amp; OUT</button>
+                <button class="seg-btn" type="button" data-text-mode="in">In</button>
+                <button class="seg-btn" type="button" data-text-mode="out">Out</button>
+                <button class="seg-btn active" type="button" data-text-mode="both">In &amp; Out</button>
             </div>
         </div>
 
         <div class="text-presets-wrap">
             <div class="text-presets-header">
-                <span class="section-label">TEXT_PRESETS</span>
+                <span class="section-label">Text Presets</span>
             </div>
             <div id="text-presets-grid"></div>
 
-            <!-- Dynamic Text Preset Tweak Card (Moves directly under clicked preset row) -->
             <div id="text-preset-tweak-card" class="text-preset-tweak-card hidden">
                 <div class="text-tweak-header">
                     <div class="text-tweak-title-wrap">
-                        <span class="text-tweak-badge">TUNING</span>
+                        <span class="text-tweak-badge">Tuning</span>
                         <span id="text-tweak-preset-name" class="text-tweak-preset-name">Select a preset</span>
                     </div>
                     <div class="text-tweak-actions">
-                        <button type="button" id="text-btn-tweak-reset" class="shake-tweak-mini-btn" title="Reset this preset to default values">↺ RESET</button>
+                        <button type="button" id="text-btn-tweak-reset" class="shake-tweak-mini-btn btn-icon-mini" title="Reset this preset to default values" aria-label="Reset preset"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
                     </div>
                 </div>
 
-                <!-- Direction Row (Only shown for directional presets) -->
                 <div class="text-tweak-ctrls-row hidden" id="text-tweak-ctrls-row">
                     <div id="text-tweak-direction-wrap" class="text-tweak-dir-wrap">
-                        <span class="text-tweak-sublabel">DIRECTION</span>
+                        <span class="text-tweak-sublabel">Direction</span>
                         <div class="ag-dir-picker-mini" id="text-tweak-dir-picker">
                             <button type="button" class="ag-dir-btn-mini" data-dir="up" title="Up">↑</button>
                             <button type="button" class="ag-dir-btn-mini" data-dir="down" title="Down">↓</button>
@@ -380,85 +565,89 @@
         </div>
 
         <div id="text-actions">
-            <button class="action-btn" id="btn-apply-text" type="button">APPLY TEXT ANIMATION</button>
-            <button class="action-btn" id="btn-clear-text" type="button" style="margin-top: 6px; background: var(--bg2); color: var(--text1); border: 1px solid var(--border2);">CLEAR TEXT ANIMATION</button>
+            <button class="action-btn btn-secondary" id="btn-clear-text" type="button" title="Clear Text Animation from layer">Clear</button>
+            <button class="action-btn btn-primary" id="btn-apply-text" type="button">Apply Text Animation</button>
         </div>
     </div>
 
     <div id="text-effect-sub-view" class="hidden">
         <div class="text-panel-header">
-            <span class="section-label">TEXT_EFFECTS</span>
-            <span class="text-panel-meta">FFX PRESETS</span>
+            <span class="section-label">Text Effects</span>
+            <span class="text-panel-meta">FFX Presets</span>
         </div>
-        <div class="text-tools-bar">
-            <div id="effect-category-tabs">
-                <button type="button" class="cat-btn active" data-effect-cat="all">ALL</button>
-                <button type="button" class="cat-btn fav-tab" data-effect-cat="fav">★ FAV</button>
-                <button type="button" class="cat-btn" data-effect-cat="collage">COLLAGE</button>
-                <button type="button" class="cat-btn" data-effect-cat="distort">DISTORT</button>
-                <button type="button" class="cat-btn" data-effect-cat="glitch">GLITCH</button>
-                <button type="button" class="cat-btn" data-effect-cat="audio">AUDIO</button>
-                <button type="button" class="cat-btn" data-effect-cat="impact">IMPACT</button>
+        <div class="ag-filter-bar text-tools-bar">
+            <div class="ag-search-wrap">
+                <svg class="ag-search-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="effect-search-input" class="ag-search-input" placeholder="Search effects..." autocomplete="off">
+                <div class="ag-search-meta">
+                    <span id="effect-count-badge" class="ag-search-count">0</span>
+                    <button type="button" id="effect-search-clear" class="ag-search-clear hidden" aria-label="Clear search">&times;</button>
+                </div>
             </div>
-            <input type="text" id="effect-search-input" placeholder="Search effects..." autocomplete="off">
+            <div id="effect-category-tabs" class="ag-category-chips">
+                <button type="button" class="cat-btn active" data-effect-cat="all">All</button>
+                <button type="button" class="cat-btn fav-tab" data-effect-cat="fav">★ Fav</button>
+                <button type="button" class="cat-btn" data-effect-cat="collage">Collage</button>
+                <button type="button" class="cat-btn" data-effect-cat="distort">Distort</button>
+                <button type="button" class="cat-btn" data-effect-cat="glitch">Glitch</button>
+                <button type="button" class="cat-btn" data-effect-cat="audio">Audio</button>
+                <button type="button" class="cat-btn" data-effect-cat="impact">Impact</button>
+            </div>
         </div>
         <div class="text-presets-wrap">
             <div class="text-presets-header">
-                <span class="section-label">EFFECT_PRESETS</span>
+                <span class="section-label">Effect Presets</span>
             </div>
             <div id="text-effects-grid"></div>
         </div>
-        <div id="effect-actions" style="padding-top: 12px;">
-            <button class="action-btn" id="btn-apply-effect" type="button">APPLY TEXT EFFECT</button>
+        <div id="effect-actions">
+            <button class="action-btn btn-primary" id="btn-apply-effect" type="button">Apply Text Effect</button>
         </div>
     </div>
 
     <div id="text-layout-sub-view" class="hidden">
         <div class="text-panel-header" style="display: flex; justify-content: space-between; align-items: center;">
             <div>
-                <span class="section-label">EDITORIAL_LAYOUTS</span>
-                <span class="text-panel-meta">TYPOGRAPHY CONTROLLER</span>
+                <span class="section-label">Editorial Layouts</span>
+                <span class="text-panel-meta">Typography Controller</span>
             </div>
             <div style="display: flex; gap: 6px; align-items: center;">
-                <button type="button" id="btn-toggle-layout-deck" class="dialog-chip-btn accent" style="height: 18px; padding: 0 8px; font-size: 7px; cursor: pointer;" title="Collapse or Expand Layout Controls Deck">
-                    <span id="layout-deck-toggle-icon">▾</span> <span id="layout-deck-toggle-text">DECK</span>
+                <button type="button" id="btn-toggle-layout-deck" class="dialog-chip-btn accent" style="height: 22px; padding: 0 8px; font-size: 10px; cursor: pointer;" title="Collapse or expand layout controls">
+                    <span id="layout-deck-toggle-icon">▾</span> <span id="layout-deck-toggle-text">Deck</span>
                 </button>
-                <button type="button" id="btn-reset-layout-controls" class="dialog-chip-btn" style="height: 18px; padding: 0 7px; font-size: 7px; background: var(--bg2); border: 1px solid var(--border2); color: var(--text1); cursor: pointer;" title="Reset layout customizer settings to default">RESET</button>
+                <button type="button" id="btn-reset-layout-controls" class="dialog-chip-btn" style="height: 22px; padding: 0 8px; font-size: 10px; background: var(--bg2); border: 1px solid var(--border2); color: var(--text1); cursor: pointer;" title="Reset layout settings to default">Reset</button>
             </div>
         </div>
 
-        <!-- Compact Tabbed Customizer Deck (Space-saving, Collapsible) -->
         <div id="layout-customizer-deck">
             <div class="layout-deck-card">
-                <!-- Mini Tab Bar for Deck -->
                 <div class="layout-deck-tabs-bar">
-                    <button type="button" class="layout-deck-tab active" data-deck-tab="typography">TYPOGRAPHY</button>
-                    <button type="button" class="layout-deck-tab" data-deck-tab="shapes">SHAPES &amp; ACCENTS</button>
-                    <button type="button" class="layout-deck-tab" data-deck-tab="style">COMP &amp; STYLE</button>
+                    <button type="button" class="layout-deck-tab active" data-deck-tab="typography">Typography</button>
+                    <button type="button" class="layout-deck-tab" data-deck-tab="shapes">Shapes</button>
+                    <button type="button" class="layout-deck-tab" data-deck-tab="style">Style</button>
                 </div>
 
-                <!-- Pane 1: TYPOGRAPHY -->
                 <div class="layout-deck-pane active" id="layout-pane-typography">
                     <div class="deck-grid-2" style="margin-top: 6px;">
                         <div class="deck-field">
-                            <span class="deck-label">FONT MOOD / PAIRING</span>
+                            <span class="deck-label">Font Mood</span>
                             <select id="layout-font-mood-select" class="deck-select">
-                                <option value="default">Auto (Curated Preset Font)</option>
-                                <option value="serif">Serif (Editorial / Georgia / Times)</option>
-                                <option value="sans">Sans-Serif (Modern / Segoe UI / Arial)</option>
-                                <option value="mono">Monospace (Technical / Consolas)</option>
-                                <option value="script">Script (Handwritten / Segoe Script)</option>
-                                <option value="display">Display (Bold Headline / Impact)</option>
+                                <option value="default">Auto (Preset Font)</option>
+                                <option value="serif">Serif (Editorial / Georgia)</option>
+                                <option value="sans">Sans-Serif (Modern / Segoe UI)</option>
+                                <option value="mono">Monospace (Consolas)</option>
+                                <option value="script">Script (Segoe Script)</option>
+                                <option value="display">Display (Impact)</option>
                             </select>
                         </div>
 
                         <div class="deck-field">
                             <div style="display: flex; justify-content: space-between; align-items: center;">
-                                <span class="deck-label">SYSTEM FONT DETECT</span>
-                                <button type="button" id="btn-detect-system-fonts" class="deck-mini-action" title="Scan &amp; detect system fonts">↻ SCAN</button>
+                                <span class="deck-label">System Font</span>
+                                <button type="button" id="btn-detect-system-fonts" class="deck-mini-action" title="Scan system fonts">↻ Scan</button>
                             </div>
                             <div class="layout-input-wrap layout-font-combobox" id="layout-font-picker-wrap">
-                                <input type="text" id="layout-custom-font" placeholder="Search or pick installed font..." autocomplete="off" />
+                                <input type="text" id="layout-custom-font" placeholder="Search installed font..." autocomplete="off" />
                                 <button type="button" id="btn-clear-custom-font" title="Clear font" class="hidden">✕</button>
                                 <div id="layout-font-dropdown" class="layout-font-dropdown hidden"></div>
                             </div>
@@ -466,10 +655,10 @@
                     </div>
 
                     <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px;">
-                        <div style="display: flex; align-items: center; gap: 6px; flex: 1;">
-                            <span class="deck-label" style="flex-shrink: 0;">SCALE</span>
-                            <input type="range" id="layout-font-scale-slider" min="50" max="200" step="5" value="100" style="flex: 1;" />
-                            <span id="layout-font-scale-val" style="font-size: 8px; font-weight: 700; color: var(--accent); width: 32px; text-align: right;">100%</span>
+                        <div style="display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0;">
+                            <span class="deck-label" style="flex-shrink: 0;">Scale</span>
+                            <input type="range" id="layout-font-scale-slider" min="50" max="200" step="5" value="100" style="flex: 1; min-width: 0;" />
+                            <span id="layout-font-scale-val" style="font-size: 10px; font-weight: 700; color: var(--accent); width: 34px; text-align: right; font-variant-numeric: tabular-nums;">100%</span>
                         </div>
                         <div class="layout-scale-chips">
                             <button type="button" class="layout-scale-chip" data-scale="80">80%</button>
@@ -480,11 +669,10 @@
                     </div>
                 </div>
 
-                <!-- Pane 2: SHAPES & ACCENTS -->
                 <div class="layout-deck-pane" id="layout-pane-shapes">
                     <div class="deck-grid-3" style="margin-top: 6px;">
                         <div class="deck-field">
-                            <span class="deck-label">OBJECT SHAPE</span>
+                            <span class="deck-label">Object Shape</span>
                             <select id="layout-shape-mode-select" class="deck-select">
                                 <option value="preset">Preset Default</option>
                                 <option value="divider">Horizontal Line Divider</option>
@@ -494,12 +682,12 @@
                                 <option value="brackets">Viewfinder Brackets [  ]</option>
                                 <option value="frame">Bounding Box (Outline Frame)</option>
                                 <option value="underline">Underline Bar</option>
-                                <option value="none">None / Off (Pure Typography)</option>
+                                <option value="none">None / Off</option>
                             </select>
                         </div>
 
                         <div class="deck-field">
-                            <span class="deck-label">LINE THICKNESS</span>
+                            <span class="deck-label">Thickness</span>
                             <select id="layout-shape-thickness-select" class="deck-select">
                                 <option value="1">1px (Hairline)</option>
                                 <option value="2" selected>2px (Standard)</option>
@@ -509,7 +697,7 @@
                         </div>
 
                         <div class="deck-field">
-                            <span class="deck-label">SHAPE COLOR</span>
+                            <span class="deck-label">Shape Color</span>
                             <select id="layout-shape-color-select" class="deck-select">
                                 <option value="default">Auto Matching</option>
                                 <option value="accent">Theme Accent</option>
@@ -521,26 +709,25 @@
                     </div>
                 </div>
 
-                <!-- Pane 3: COMPOSITION & STYLE -->
                 <div class="layout-deck-pane" id="layout-pane-style">
                     <div class="deck-grid-2" style="margin-top: 6px;">
                         <div class="deck-field">
-                            <span class="deck-label">COMP SAFE MARGIN</span>
+                            <span class="deck-label">Safe Margin</span>
                             <select id="layout-margin-select" class="deck-select">
                                 <option value="4">4% (Tight Edge)</option>
-                                <option value="8" selected>8% (Standard Balanced)</option>
-                                <option value="12">12% (TikTok / Reels Safe Area)</option>
-                                <option value="16">16% (Cinematic Letterbox)</option>
+                                <option value="8" selected>8% (Standard)</option>
+                                <option value="12">12% (Reels Safe Area)</option>
+                                <option value="16">16% (Letterbox)</option>
                             </select>
                         </div>
 
                         <div class="deck-field">
-                            <span class="deck-label">TEXT COLOR THEME</span>
+                            <span class="deck-label">Color Theme</span>
                             <select id="layout-color-theme-select" class="deck-select">
-                                <option value="default">Default Preset Palette</option>
-                                <option value="mono">Monochrome (Pure White &amp; Grays)</option>
-                                <option value="warm">Warm Editorial (Cream &amp; Champagne)</option>
-                                <option value="cyber">Cyber Minimal (Cyan &amp; Pure White)</option>
+                                <option value="default">Preset Default</option>
+                                <option value="mono">Monochrome</option>
+                                <option value="warm">Warm Editorial</option>
+                                <option value="cyber">Cyber Minimal</option>
                             </select>
                         </div>
                     </div>
@@ -548,72 +735,89 @@
                         <label class="inherit-font-toggle" for="layout-inherit-font" title="Use font from selected AE text layer">
                             <input id="layout-inherit-font" type="checkbox"/>
                             <span class="checkbox-custom"></span>
-                            <span class="param-label" style="cursor: pointer; user-select: none;">INHERIT ACTIVE AE FONT</span>
+                            <span class="param-label" style="cursor: pointer; user-select: none; width: auto;">Inherit active AE font</span>
                         </label>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="text-tools-bar" style="margin-top: 10px;">
-            <div id="layout-category-tabs">
-                <button type="button" class="cat-btn active" data-layout-cat="all">ALL</button>
-                <button type="button" class="cat-btn fav-tab" data-layout-cat="fav">★ FAV</button>
-                <button type="button" class="cat-btn" data-layout-cat="archive">ARCHIVE</button>
-                <button type="button" class="cat-btn" data-layout-cat="editorial">EDITORIAL</button>
-                <button type="button" class="cat-btn" data-layout-cat="minimal">MINIMAL</button>
-                <button type="button" class="cat-btn" data-layout-cat="magazine">MAGAZINE</button>
+        <div class="ag-filter-bar text-tools-bar" style="margin-top: 10px;">
+            <div class="ag-search-wrap">
+                <svg class="ag-search-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="layout-search-input" class="ag-search-input" placeholder="Search layouts..." autocomplete="off">
+                <div class="ag-search-meta">
+                    <span id="layout-count-badge" class="ag-search-count">0</span>
+                    <button type="button" id="layout-search-clear" class="ag-search-clear hidden" aria-label="Clear search">&times;</button>
+                </div>
             </div>
-            <input type="text" id="layout-search-input" placeholder="Search layouts..." autocomplete="off">
+            <div id="layout-category-tabs" class="ag-category-chips">
+                <button type="button" class="cat-btn active" data-layout-cat="all">All</button>
+                <button type="button" class="cat-btn fav-tab" data-layout-cat="fav">★ Fav</button>
+                <button type="button" class="cat-btn" data-layout-cat="archive">Archive</button>
+                <button type="button" class="cat-btn" data-layout-cat="editorial">Editorial</button>
+                <button type="button" class="cat-btn" data-layout-cat="minimal">Minimal</button>
+                <button type="button" class="cat-btn" data-layout-cat="magazine">Magazine</button>
+            </div>
         </div>
 
         <div class="text-presets-wrap">
             <div class="text-presets-header">
-                <span class="section-label">LAYOUT_PRESETS</span>
+                <span class="section-label">Layout Presets</span>
             </div>
             <div id="text-layouts-grid"></div>
         </div>
 
-        <div id="layout-actions" style="padding-top: 12px;">
-            <button class="action-btn" id="btn-apply-layout" type="button">APPLY TEXT LAYOUT</button>
+        <div id="layout-actions">
+            <button class="action-btn btn-primary" id="btn-apply-layout" type="button">Apply Text Layout</button>
         </div>
     </div>
 
-    <!-- 4. Text Splitter Sub-View -->
     <div id="text-split-sub-view" class="hidden">
         <div class="text-panel-header">
-            <span class="section-label">TEXT SPLITTER</span>
+            <span class="section-label">Text Splitter</span>
+            <span id="split-preview-summary" class="text-panel-meta">Word</span>
+        </div>
+
+        <div id="split-preview-card" class="split-preview-card" aria-live="polite">
+            <div class="split-preview-top">
+                <span class="split-preview-tag">Live Preview</span>
+                <span id="split-preview-badges" class="split-preview-summary">Keep Orig · +Null</span>
+            </div>
+            <div id="split-stage" class="split-stage" data-align="original" data-null="1" data-orig="hide" data-preserve="1">
+                <div id="split-stage-tokens" class="split-stage-tokens"></div>
+            </div>
         </div>
 
         <div class="split-card">
             <div class="split-card-header">
-                <span class="deck-title">SPLIT MODE</span>
+                <span class="deck-title">Split Mode</span>
             </div>
             <div class="split-mode-grid">
-                <button type="button" class="split-mode-btn" data-split-mode="char">CHARACTER</button>
-                <button type="button" class="split-mode-btn active" data-split-mode="word">WORD</button>
-                <button type="button" class="split-mode-btn" data-split-mode="line">LINE</button>
+                <button type="button" class="split-mode-btn" data-split-mode="char">Character</button>
+                <button type="button" class="split-mode-btn active" data-split-mode="word">Word</button>
+                <button type="button" class="split-mode-btn" data-split-mode="line">Line</button>
             </div>
         </div>
 
         <div class="split-card" style="margin-top: 8px;">
             <div class="split-card-header">
-                <span class="deck-title">ALIGNMENT &amp; TIMELINE</span>
+                <span class="deck-title">Alignment &amp; Timeline</span>
             </div>
 
             <div class="deck-grid-2" style="margin-bottom: 8px;">
                 <div class="deck-field">
-                    <span class="deck-label">ALIGNMENT</span>
+                    <span class="deck-label">Alignment</span>
                     <select id="split-alignment-select" class="deck-select">
-                        <option value="original" selected>Keep Original Align</option>
-                        <option value="center">Center Align</option>
-                        <option value="left">Left Align</option>
-                        <option value="right">Right Align</option>
+                        <option value="original" selected>Keep Original</option>
+                        <option value="center">Center</option>
+                        <option value="left">Left</option>
+                        <option value="right">Right</option>
                     </select>
                 </div>
 
                 <div class="deck-field">
-                    <span class="deck-label">ORIGINAL LAYER</span>
+                    <span class="deck-label">Original Layer</span>
                     <select id="split-original-action" class="deck-select">
                         <option value="hide" selected>Hide Original</option>
                         <option value="keep">Keep Active</option>
@@ -624,7 +828,7 @@
 
             <div class="deck-grid-2" style="margin-bottom: 8px;">
                 <div class="deck-field">
-                    <span class="deck-label">STAGGER ORDER</span>
+                    <span class="deck-label">Stagger Order</span>
                     <select id="split-stagger-order-select" class="deck-select">
                         <option value="forward" selected>Forward (1 → N)</option>
                         <option value="reverse">Reverse (N → 1)</option>
@@ -632,17 +836,17 @@
                 </div>
 
                 <div class="deck-field">
-                    <span class="deck-label">LAYER STACK</span>
+                    <span class="deck-label">Layer Stack</span>
                     <select id="split-layer-stack-select" class="deck-select">
-                        <option value="top_to_bottom" selected>Top to Bottom (1 on Top)</option>
-                        <option value="bottom_to_top">Bottom to Top (1 at Bottom)</option>
+                        <option value="top_to_bottom" selected>Top to Bottom</option>
+                        <option value="bottom_to_top">Bottom to Top</option>
                     </select>
                 </div>
             </div>
 
             <div class="deck-field" style="margin-bottom: 8px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
-                    <span class="deck-label">STAGGER DELAY</span>
+                    <span class="deck-label">Stagger Delay</span>
                     <span id="split-stagger-val" class="deck-val">0f</span>
                 </div>
                 <input type="range" class="param-slider" id="split-stagger-slider" min="0" max="15" step="1" value="0" />
@@ -652,36 +856,34 @@
                 <label class="split-toggle-row">
                     <input type="checkbox" id="split-preserve-visual" checked />
                     <span class="split-toggle-box"></span>
-                    <span class="split-toggle-label">Preserve Visual Position (0px shift)</span>
+                    <span class="split-toggle-label">Preserve visual position (0px shift)</span>
                 </label>
 
                 <label class="split-toggle-row">
                     <input type="checkbox" id="split-parent-null" checked />
                     <span class="split-toggle-box"></span>
-                    <span class="split-toggle-label">Parent to Controller Null</span>
+                    <span class="split-toggle-label">Parent to controller null</span>
                 </label>
             </div>
         </div>
 
-        <div class="split-actions-wrap" style="margin-top: 10px;">
-            <button class="action-btn" id="btn-execute-split" type="button">SPLIT TEXT</button>
+        <div class="split-actions-wrap">
+            <button class="action-btn btn-primary" id="btn-execute-split" type="button">Split Text</button>
         </div>
     </div>
 </div>
 
 <div id="view-shake-container" class="hidden">
-    <!-- Shake Sub-Tabs at TOP (Equal with Graph & Text) -->
     <div id="shake-sub-tabs">
-        <button class="shake-sub-tab active" type="button" data-subtab="presets">PRESETS</button>
-        <button class="shake-sub-tab" type="button" data-subtab="custom">CUSTOM</button>
+        <button class="shake-sub-tab active" type="button" data-subtab="presets">Presets</button>
+        <button class="shake-sub-tab" type="button" data-subtab="custom">Custom</button>
     </div>
 
-    <!-- Monitor Preview Area -->
     <div id="shake-monitor-wrap">
         <div id="shake-monitor">
             <div id="shake-bg-layer"></div>
             <div id="shake-bg-gradient"></div>
-            <span class="monitor-tag">LIVE PREVIEW</span>
+            <span class="monitor-tag" style="display: inline-flex; align-items: center; gap: 6px;"><span>Live Preview</span><button type="button" id="btn-toggle-shake-monitor" class="monitor-collapse-btn" title="Collapse or expand preview monitor" aria-label="Toggle preview monitor">▾</button></span>
             <div id="shake-hud-readout">
                 <span id="shake-hud-x">X:0.0</span>
                 <span id="shake-hud-y">Y:0.0</span>
@@ -696,12 +898,12 @@
         </div>
         <div id="shake-monitor-controls">
             <div class="shake-pv-btns">
-                <button type="button" id="shake-pv-play" class="shake-ctrl-btn">PAUSE</button>
-                <button type="button" id="shake-pv-hit" class="shake-ctrl-btn accent">TRIGGER HIT</button>
+                <button type="button" id="shake-pv-play" class="shake-ctrl-btn icon-mini-btn" title="Pause preview" aria-label="Pause preview"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></button>
+                <button type="button" id="shake-pv-hit" class="shake-ctrl-btn accent icon-mini-btn" title="Trigger beat hit" aria-label="Trigger beat hit"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></button>
             </div>
-            <div class="shake-skin-chips">
-                <button type="button" class="shake-skin-chip active" data-skin="viewfinder">VIEWFINDER</button>
-                <button type="button" class="shake-skin-chip" data-skin="text">TEXT (ARKA)</button>
+            <div class="shake-skin-chips seg-ctrl" role="group" aria-label="Preview stage skin">
+                <button type="button" class="shake-skin-chip seg-btn active" data-skin="viewfinder" title="Viewfinder preview" aria-label="Viewfinder preview"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V4h4"/><path d="M20 8V4h-4"/><path d="M4 16v4h4"/><path d="M20 16v4h-4"/><circle cx="12" cy="12" r="2"/></svg></button>
+                <button type="button" class="shake-skin-chip seg-btn" data-skin="text" title="Text (Arka) preview" aria-label="Text preview"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg></button>
             </div>
         </div>
         <div id="shake-osc-wrap">
@@ -712,60 +914,66 @@
     <div id="shake-scroll-content">
         <!-- Sub-Tab Pane: PRESETS -->
         <div id="shake-pane-presets" class="shake-subtab-pane active">
-            <div class="shake-categories-bar">
-                <button type="button" class="shake-cat-btn active" data-shake-cat="ALL">ALL</button>
-                <button type="button" class="shake-cat-btn fav-tab" data-shake-cat="FAV">★ FAV</button>
-                <button type="button" class="shake-cat-btn" data-shake-cat="SUBTLE">SUBTLE</button>
-                <button type="button" class="shake-cat-btn" data-shake-cat="IMPACT">IMPACT</button>
-                <button type="button" class="shake-cat-btn" data-shake-cat="CINEMATIC">CINEMATIC</button>
-                <button type="button" class="shake-cat-btn" data-shake-cat="COLLAGE">COLLAGE</button>
-                <button type="button" class="shake-cat-btn" data-shake-cat="GLITCH">GLITCH</button>
-                <button type="button" class="shake-cat-btn" data-shake-cat="AMV">AMV</button>
-                <button type="button" class="shake-cat-btn" data-shake-cat="CUSTOM">CUSTOM</button>
-            </div>
-            <div class="shake-search-bar" style="display: flex; gap: 6px;">
-                <input type="text" id="shake-preset-search" placeholder="Search shake presets..." autocomplete="off" style="flex: 1;">
+            <div class="ag-filter-bar shake-filter-bar">
+                <div class="ag-search-wrap">
+                    <svg class="ag-search-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" id="shake-preset-search" class="ag-search-input" placeholder="Search shake presets..." autocomplete="off">
+                    <div class="ag-search-meta">
+                        <span id="shake-count-badge" class="ag-search-count">0</span>
+                        <button type="button" id="shake-search-clear" class="ag-search-clear hidden" aria-label="Clear search">&times;</button>
+                    </div>
+                </div>
+                <div class="shake-categories-bar ag-category-chips">
+                    <button type="button" class="shake-cat-btn cat-btn active" data-shake-cat="ALL">All</button>
+                    <button type="button" class="shake-cat-btn cat-btn fav-tab" data-shake-cat="FAV">★ Fav</button>
+                    <button type="button" class="shake-cat-btn cat-btn" data-shake-cat="SUBTLE">Subtle</button>
+                    <button type="button" class="shake-cat-btn cat-btn" data-shake-cat="IMPACT">Impact</button>
+                    <button type="button" class="shake-cat-btn cat-btn" data-shake-cat="CINEMATIC">Cinematic</button>
+                    <button type="button" class="shake-cat-btn cat-btn" data-shake-cat="COLLAGE">Collage</button>
+                    <button type="button" class="shake-cat-btn cat-btn" data-shake-cat="GLITCH">Glitch</button>
+                    <button type="button" class="shake-cat-btn cat-btn" data-shake-cat="AMV">AMV</button>
+                    <button type="button" class="shake-cat-btn cat-btn" data-shake-cat="CUSTOM">Custom</button>
+                </div>
             </div>
 
             <div id="shake-presets-grid" class="shake-presets-grid"></div>
 
-            <!-- Preset Quick Tweaks Bar (Appears below presets on selection) -->
             <div id="shake-preset-tweak-card" class="shake-preset-tweak-card hidden">
                 <div class="shake-tweak-header">
                     <div class="shake-tweak-title-wrap">
-                        <span class="shake-tweak-badge">TUNING</span>
+                        <span class="shake-tweak-badge">Tuning</span>
                         <span id="shake-tweak-preset-name" class="shake-tweak-preset-name">Select a preset</span>
                     </div>
                     <div class="shake-tweak-actions">
-                        <button type="button" id="shake-btn-tweak-reset" class="shake-tweak-mini-btn" title="Reset this preset to default values">↺ RESET</button>
-                        <button type="button" id="shake-btn-tweak-custom" class="shake-tweak-mini-btn accent" title="Open full controls in Custom tab">CUSTOMIZE ➔</button>
+                        <button type="button" id="shake-btn-tweak-reset" class="shake-tweak-mini-btn btn-icon-mini" title="Reset this preset to default values" aria-label="Reset preset"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+                        <button type="button" id="shake-btn-tweak-custom" class="shake-tweak-mini-btn accent btn-icon-mini" title="Open full controls in Custom tab" aria-label="Customize in Custom tab"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></button>
                     </div>
                 </div>
                 <div class="shake-tweak-sliders-grid">
                     <div class="shake-tweak-col">
                         <div class="shake-tweak-row">
-                            <span class="shake-tweak-label">POWER</span>
+                            <span class="shake-tweak-label">Power</span>
                             <span class="shake-tweak-val" id="shake-tweak-power-val">100%</span>
                         </div>
                         <input type="range" class="param-slider" id="shake-tweak-power" min="10" max="200" step="1" value="100">
                     </div>
                     <div class="shake-tweak-col">
                         <div class="shake-tweak-row">
-                            <span class="shake-tweak-label">SPEED</span>
+                            <span class="shake-tweak-label">Speed</span>
                             <span class="shake-tweak-val" id="shake-tweak-speed-val">1.0x</span>
                         </div>
                         <input type="range" class="param-slider" id="shake-tweak-speed" min="0.2" max="3.0" step="0.1" value="1.0">
                     </div>
                     <div class="shake-tweak-col">
                         <div class="shake-tweak-row">
-                            <span class="shake-tweak-label">BOUNCE (HZ)</span>
+                            <span class="shake-tweak-label">Bounce (Hz)</span>
                             <span class="shake-tweak-val" id="shake-tweak-freq-val">16.0</span>
                         </div>
                         <input type="range" class="param-slider" id="shake-tweak-freq" min="1" max="40" step="0.5" value="16.0">
                     </div>
                     <div class="shake-tweak-col" id="shake-tweak-decay-wrap">
                         <div class="shake-tweak-row">
-                            <span class="shake-tweak-label">DECAY</span>
+                            <span class="shake-tweak-label">Decay</span>
                             <span class="shake-tweak-val" id="shake-tweak-decay-val">0.38s</span>
                         </div>
                         <input type="range" class="param-slider" id="shake-tweak-decay" min="0.05" max="2.0" step="0.02" value="0.38">
@@ -774,53 +982,50 @@
             </div>
         </div>
 
-        <!-- Sub-Tab Pane: CUSTOM -->
         <div id="shake-pane-custom" class="shake-subtab-pane">
             <div class="shake-custom-header">
                 <div class="seg-ctrl shake-custom-nav" id="shake-custom-nav">
-                    <button type="button" class="seg-btn active" data-custom-view="motion">MOTION</button>
-                    <button type="button" class="seg-btn" data-custom-view="timing">TIMING</button>
+                    <button type="button" class="seg-btn active" data-custom-view="motion">Motion</button>
+                    <button type="button" class="seg-btn" data-custom-view="timing">Timing</button>
                 </div>
                 <div class="shake-custom-actions">
-                    <button type="button" class="shake-ctrl-btn" id="shake-btn-reset" title="Reset all parameters to default subtle shake">↺ RESET</button>
-                    <button type="button" class="shake-ctrl-btn accent" id="shake-btn-save-preset" title="Save current settings as a custom preset">+ SAVE PRESET</button>
+                    <button type="button" class="shake-ctrl-btn icon-mini-btn" id="shake-btn-reset" title="Reset parameters to default" aria-label="Reset parameters"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+                    <button type="button" class="shake-ctrl-btn accent icon-mini-btn" id="shake-btn-save-preset" title="Save current settings as a custom preset" aria-label="Save custom preset"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></button>
                 </div>
             </div>
 
-            <!-- Custom Sub-Pane: MOTION -->
             <div id="shake-custom-pane-motion" class="shake-custom-pane active">
                 <div class="param-row-header">
-                    <span class="param-label">SHAKE TYPE</span>
+                    <span class="param-label">Shake Type</span>
                 </div>
                 <div class="seg-ctrl" id="shake-type-ctrl" style="margin-bottom: 10px;">
-                    <button type="button" class="seg-btn active" data-shake-type="smooth">SMOOTH</button>
-                    <button type="button" class="seg-btn" data-shake-type="rough">ROUGH</button>
-                    <button type="button" class="seg-btn" data-shake-type="stepSnap">SNAP</button>
-                    <button type="button" class="seg-btn" data-shake-type="sine">SINE</button>
-                    <button type="button" class="seg-btn" data-shake-type="impact">IMPACT</button>
+                    <button type="button" class="seg-btn active" data-shake-type="smooth">Smooth</button>
+                    <button type="button" class="seg-btn" data-shake-type="rough">Rough</button>
+                    <button type="button" class="seg-btn" data-shake-type="stepSnap">Snap</button>
+                    <button type="button" class="seg-btn" data-shake-type="sine">Sine</button>
+                    <button type="button" class="seg-btn" data-shake-type="impact">Impact</button>
                 </div>
 
                 <div class="param-row">
-                    <span class="param-label">OCTAVES (ROUGHNESS)</span>
+                    <span class="param-label">Octaves</span>
                     <input type="range" class="param-slider" id="shake-param-octaves" min="1" max="3" step="1" value="1">
                     <span class="param-value" id="shake-param-octaves-val">1</span>
                 </div>
                 <div class="param-row">
-                    <span class="param-label">FREQUENCY (HZ)</span>
+                    <span class="param-label">Frequency (Hz)</span>
                     <input type="range" class="param-slider" id="shake-param-frequency" min="0.1" max="60" step="0.1" value="8.0">
                     <span class="param-value" id="shake-param-frequency-val">8.0</span>
                 </div>
                 <div class="param-row">
-                    <span class="param-label">SPEED MULTIPLIER</span>
+                    <span class="param-label">Speed</span>
                     <input type="range" class="param-slider" id="shake-param-speed" min="0.1" max="5.0" step="0.1" value="1.0">
                     <span class="param-value" id="shake-param-speed-val">1.0</span>
                 </div>
 
-                <!-- Position Group -->
                 <div class="param-toggle" style="margin-top: 10px;">
                     <span class="toggle-icon" style="transform: rotate(90deg);">▶</span>
-                    <span class="toggle-title">POSITION</span>
-                    <span class="toggle-text">HIDE CONTROL</span>
+                    <span class="toggle-title">Position</span>
+                    <span class="toggle-text">Collapse</span>
                 </div>
                 <div class="param-group-content">
                     <div class="shake-pad-row">
@@ -830,181 +1035,183 @@
                             <div id="shake-xy-handle"></div>
                         </div>
                         <div class="shake-dir-chips-col">
-                            <button type="button" class="shake-dir-chip active" data-dir="both">BOTH</button>
-                            <button type="button" class="shake-dir-chip" data-dir="horizontal">HORIZ</button>
-                            <button type="button" class="shake-dir-chip" data-dir="vertical">VERT</button>
-                            <button type="button" class="shake-dir-chip" data-dir="diagonal">DIAG</button>
-                            <button type="button" class="shake-dir-chip" data-dir="angle">ANGLE</button>
+                            <button type="button" class="shake-dir-chip active" data-dir="both">Both</button>
+                            <button type="button" class="shake-dir-chip" data-dir="horizontal">Horiz</button>
+                            <button type="button" class="shake-dir-chip" data-dir="vertical">Vert</button>
+                            <button type="button" class="shake-dir-chip" data-dir="diagonal">Diag</button>
+                            <button type="button" class="shake-dir-chip" data-dir="angle">Angle</button>
                         </div>
                     </div>
 
                     <div class="param-row" id="shake-row-angle" style="display: none;">
-                        <span class="param-label">DIRECTION ANGLE</span>
+                        <span class="param-label">Angle</span>
                         <input type="range" class="param-slider" id="shake-param-angle" min="0" max="360" step="1" value="0">
                         <span class="param-value" id="shake-param-angle-val">0</span>
                     </div>
 
                     <div class="param-row">
-                        <span class="param-label axis-x">POSITION X (PX)</span>
+                        <span class="param-label axis-x">Position X</span>
                         <input type="range" class="param-slider axis-x" id="shake-param-pos-x" min="0" max="500" step="1" value="25">
                         <span class="param-value" id="shake-param-pos-x-val">25</span>
                         <button type="button" id="shake-link-xy" class="shake-link-btn active" title="Link X and Y">🔗</button>
                     </div>
                     <div class="param-row">
-                        <span class="param-label axis-y">POSITION Y (PX)</span>
+                        <span class="param-label axis-y">Position Y</span>
                         <input type="range" class="param-slider axis-y" id="shake-param-pos-y" min="0" max="500" step="1" value="25">
                         <span class="param-value" id="shake-param-pos-y-val">25</span>
                     </div>
                     <div class="param-row">
-                        <span class="param-label axis-z">POSITION Z (3D)</span>
+                        <span class="param-label axis-z">Position Z</span>
                         <input type="range" class="param-slider axis-z" id="shake-param-pos-z" min="0" max="500" step="1" value="0">
                         <span class="param-value" id="shake-param-pos-z-val">0</span>
                     </div>
                 </div>
 
-                <!-- Rotation Group -->
                 <div class="param-toggle">
                     <span class="toggle-icon" style="transform: rotate(90deg);">▶</span>
-                    <span class="toggle-title">ROTATION</span>
-                    <span class="toggle-text">HIDE CONTROL</span>
+                    <span class="toggle-title">Rotation</span>
+                    <span class="toggle-text">Collapse</span>
                 </div>
                 <div class="param-group-content">
                     <div class="param-row">
-                        <span class="param-label axis-z">ROTATION Z (DEG)</span>
+                        <span class="param-label axis-z">Rotation Z (°)</span>
                         <input type="range" class="param-slider axis-z" id="shake-param-rot-z" min="0" max="45" step="0.1" value="2.0">
                         <span class="param-value" id="shake-param-rot-z-val">2.0</span>
                     </div>
                     <div class="param-row">
-                        <span class="param-label axis-x">ROTATION X (3D)</span>
+                        <span class="param-label axis-x">Rotation X (°)</span>
                         <input type="range" class="param-slider axis-x" id="shake-param-rot-x" min="0" max="45" step="0.1" value="0">
                         <span class="param-value" id="shake-param-rot-x-val">0.0</span>
                     </div>
                     <div class="param-row">
-                        <span class="param-label axis-y">ROTATION Y (3D)</span>
+                        <span class="param-label axis-y">Rotation Y (°)</span>
                         <input type="range" class="param-slider axis-y" id="shake-param-rot-y" min="0" max="45" step="0.1" value="0">
                         <span class="param-value" id="shake-param-rot-y-val">0.0</span>
                     </div>
                 </div>
 
-                <!-- Scale & Skew & Opacity Group -->
                 <div class="param-toggle">
                     <span class="toggle-icon" style="transform: rotate(90deg);">▶</span>
-                    <span class="toggle-title">SCALE & SKEW & OPACITY</span>
-                    <span class="toggle-text">HIDE CONTROL</span>
+                    <span class="toggle-title">Scale, Skew &amp; Opacity</span>
+                    <span class="toggle-text">Collapse</span>
                 </div>
                 <div class="param-group-content">
                     <div class="param-row">
-                        <span class="param-label">SCALE AMOUNT (%)</span>
+                        <span class="param-label">Scale (%)</span>
                         <input type="range" class="param-slider" id="shake-param-scale-amount" min="0" max="100" step="1" value="0">
                         <span class="param-value" id="shake-param-scale-amount-val">0</span>
                     </div>
                     <div class="param-row">
-                        <span class="param-label">SKEW AMOUNT (DEG)</span>
+                        <span class="param-label">Skew (°)</span>
                         <input type="range" class="param-slider" id="shake-param-skew-amount" min="0" max="45" step="0.5" value="0">
                         <span class="param-value" id="shake-param-skew-amount-val">0</span>
                     </div>
                     <div class="param-row">
-                        <span class="param-label">SKEW AXIS</span>
+                        <span class="param-label">Skew Axis</span>
                         <input type="range" class="param-slider" id="shake-param-skew-axis" min="0" max="360" step="1" value="0">
                         <span class="param-value" id="shake-param-skew-axis-val">0</span>
                     </div>
                     <div class="param-row">
-                        <span class="param-label">OPACITY FLICKER (%)</span>
+                        <span class="param-label">Opacity (%)</span>
                         <input type="range" class="param-slider" id="shake-param-opacity" min="0" max="100" step="1" value="0">
                         <span class="param-value" id="shake-param-opacity-val">0</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Custom Sub-Pane: TIMING -->
             <div id="shake-custom-pane-timing" class="shake-custom-pane">
                 <div class="param-row-header">
-                    <span class="param-label">ENVELOPE MODE</span>
+                    <span class="param-label">Envelope Mode</span>
                 </div>
                 <div class="seg-ctrl" id="shake-env-ctrl" style="margin-bottom: 10px;">
-                    <button type="button" class="seg-btn active" data-env-mode="constant" title="Constant: Steady continuous shake from in to out">CONSTANT</button>
-                    <button type="button" class="seg-btn" data-env-mode="fadeIn" title="Build Up: Starts at 0% still, gradually increases to 100% shake">BUILD UP</button>
-                    <button type="button" class="seg-btn" data-env-mode="fadeOut" title="Fade Out: Starts at 100% shake, smoothly dies down to 0% still">FADE OUT</button>
-                    <button type="button" class="seg-btn" data-env-mode="impact" title="Impact: 100% explosive burst on hit/beat, decaying down to 0%">IMPACT</button>
-                    <button type="button" class="seg-btn" data-env-mode="hybridMarker" title="Hybrid: Constant 28% handheld drift + 100% crash-zoom burst on markers">HYBRID</button>
+                    <button type="button" class="seg-btn active" data-env-mode="constant" title="Steady continuous shake">Constant</button>
+                    <button type="button" class="seg-btn" data-env-mode="fadeIn" title="Ramps up from 0% to 100%">Build Up</button>
+                    <button type="button" class="seg-btn" data-env-mode="fadeOut" title="Fades down from 100% to 0%">Fade Out</button>
+                    <button type="button" class="seg-btn" data-env-mode="impact" title="Explosive burst on hit/beat decaying to 0%">Impact</button>
+                    <button type="button" class="seg-btn" data-env-mode="hybridMarker" title="Constant drift + crash-zoom burst on markers">Hybrid</button>
                 </div>
 
                 <div class="param-row">
-                    <span class="param-label">ATTACK (S)</span>
+                    <span class="param-label">Attack (s)</span>
                     <input type="range" class="param-slider" id="shake-param-attack" min="0.0" max="5.0" step="0.05" value="0.15">
                     <span class="param-value" id="shake-param-attack-val">0.15</span>
                 </div>
                 <div class="param-row">
-                    <span class="param-label">HOLD (S)</span>
+                    <span class="param-label">Hold (s)</span>
                     <input type="range" class="param-slider" id="shake-param-hold" min="0.0" max="5.0" step="0.05" value="0.40">
                     <span class="param-value" id="shake-param-hold-val">0.40</span>
                 </div>
                 <div class="param-row">
-                    <span class="param-label">DECAY (S)</span>
+                    <span class="param-label">Decay (s)</span>
                     <input type="range" class="param-slider" id="shake-param-decay" min="0.0" max="8.0" step="0.05" value="0.80">
                     <span class="param-value" id="shake-param-decay-val">0.80</span>
                 </div>
 
                 <div class="param-row" style="margin-top: 10px;">
-                    <span class="param-label">CHANNEL PHASE SPREAD</span>
+                    <span class="param-label">Phase Spread</span>
                     <input type="range" class="param-slider" id="shake-param-phase-spread" min="0.0" max="1.0" step="0.05" value="0.35">
                     <span class="param-value" id="shake-param-phase-spread-val">0.35</span>
                 </div>
                 <div class="param-row">
-                    <span class="param-label">HIDE EDGES OVERSCALE (%)</span>
+                    <span class="param-label">Overscale (%)</span>
                     <input type="range" class="param-slider" id="shake-param-overscale" min="0" max="50" step="1" value="5">
                     <span class="param-value" id="shake-param-overscale-val">5</span>
                 </div>
 
-                <!-- Beat Sync & Marker Range Helper -->
-                <div style="margin-top: 14px; padding: 10px; background: rgba(0, 196, 167, 0.05); border: 1px dashed rgba(0, 196, 167, 0.35); border-radius: 6px; display: flex; flex-direction: column; gap: 6px;">
+                <div style="margin-top: 14px; padding: 10px; background: var(--accent-soft); border: 1px dashed var(--accentd); border-radius: 6px; display: flex; flex-direction: column; gap: 6px;">
                     <div style="display: flex; align-items: center; justify-content: space-between;">
-                        <span style="font-size: 8px; font-weight: 700; color: var(--accent); letter-spacing: 0.06em;">⚡ BEAT SYNC & MARKERS</span>
-                        <span style="font-size: 6.5px; font-weight: 700; color: var(--text2); letter-spacing: 0.04em;" id="shake-beat-marker-shortcut-tag">SHORTCUT: * (NUMPAD)</span>
+                        <span style="font-size: 11px; font-weight: 700; color: var(--accent);">Beat Sync &amp; Markers</span>
+                        <span style="font-size: 10px; font-weight: 600; color: var(--text2);" id="shake-beat-marker-shortcut-tag">Shortcut: * (Numpad)</span>
                     </div>
-                    <div style="font-size: 7.5px; color: var(--text1); line-height: 1.45;">
-                        Add markers on the layer timeline to trigger shake bursts on audio beats. Stretch marker duration in AE to adjust shake length.
+                    <div style="font-size: 11px; color: var(--text1); line-height: 1.4;">
+                        Add markers on the layer timeline to trigger shake bursts on beats. Stretch marker duration to adjust shake length.
                     </div>
-                    <button type="button" class="action-btn secondary" id="shake-btn-add-marker-timing" style="min-height: 24px; font-size: 7.5px; margin-top: 2px;">+ ADD BEAT MARKER (PLAYHEAD)</button>
+                    <button type="button" class="action-btn btn-secondary" id="shake-btn-add-marker-timing" style="min-height: 28px; margin-top: 2px;">+ Add Beat Marker</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Sticky Bottom Action Bar -->
     <div id="shake-actions">
         <div class="shake-master-row">
-            <div class="shake-master-wrap" title="Master Intensity Multiplier (0% - 200%). Scales all shake channels together.">
-                <span class="shake-master-label">MASTER</span>
+            <div class="shake-master-wrap" title="Master intensity multiplier (0% - 200%)">
+                <span class="shake-master-label">Master</span>
                 <input type="range" class="param-slider" id="shake-param-master-intensity" min="0" max="200" step="1" value="100">
                 <span class="shake-master-val" id="shake-param-master-intensity-val">100%</span>
             </div>
             <div class="shake-seed-wrap">
-                <span class="shake-seed-label">SEED</span>
+                <span class="shake-seed-label">Seed</span>
                 <input type="number" id="shake-seed-input" value="12345" min="1" max="999999">
-                <button type="button" id="shake-dice-btn" title="Randomize seed">🎲</button>
+                <button type="button" id="shake-dice-btn" class="icon-mini-btn" title="Randomize seed" aria-label="Randomize seed"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg></button>
             </div>
         </div>
-        <button class="action-btn" id="shake-btn-apply" type="button">APPLY SHAKE</button>
+        <div class="shake-target-row">
+            <span class="shake-master-label">Target</span>
+            <div class="seg-ctrl shake-target-ctrl" id="shake-target-ctrl" role="group" aria-label="Shake target mode">
+                <button type="button" class="seg-btn active" data-shake-target="layer" title="Apply shake directly to selected layer transform">Layer</button>
+                <button type="button" class="seg-btn" data-shake-target="adjustment" title="Apply via an Adjustment Layer so all layers below shake together">Adj Layer</button>
+                <button type="button" class="seg-btn" data-shake-target="null" title="Parent selected layers to a new Shake Null controller">Null</button>
+            </div>
+        </div>
+        <button class="action-btn btn-primary" id="shake-btn-apply" type="button">Apply Shake</button>
         <div class="bottom-actions shake-bottom-actions">
-            <button class="action-btn" id="shake-btn-add-marker" type="button" title="Add Shake Marker at playhead in AE">+ MARKER</button>
-            <button class="action-btn" id="shake-btn-bake" type="button">BAKE</button>
-            <button class="action-btn" id="shake-btn-clear" type="button">CLEAR</button>
-            <button class="action-btn" id="shake-btn-read" type="button">SYNC</button>
+            <button class="action-btn btn-secondary" id="shake-btn-add-marker" type="button" title="Add Shake Marker at playhead in AE">+ Marker</button>
+            <button class="action-btn btn-secondary" id="shake-btn-bake" type="button">Bake</button>
+            <button class="action-btn btn-secondary" id="shake-btn-clear" type="button">Clear</button>
+            <button class="action-btn btn-secondary" id="shake-btn-read" type="button">Sync</button>
         </div>
     </div>
 </div>
 
 <div id="view-fxcut-container" class="hidden">
     <div id="fxcut-sub-tabs">
-        <button class="fxcut-sub-tab active" type="button" data-fxcut-sub="doodle">BRUSH</button>
-        <button class="fxcut-sub-tab" type="button" data-fxcut-sub="cutout">CUTOUT</button>
-        <button class="fxcut-sub-tab" type="button" data-fxcut-sub="transition">TRANSITION</button>
-        <button class="fxcut-sub-tab" type="button" data-fxcut-sub="vault">VAULT</button>
+        <button class="fxcut-sub-tab active" type="button" data-fxcut-sub="doodle">Brush</button>
+        <button class="fxcut-sub-tab" type="button" data-fxcut-sub="cutout">Cutout</button>
+        <button class="fxcut-sub-tab" type="button" data-fxcut-sub="transition">Transition</button>
     </div>
 
     <div id="fxcut-preview-monitor">
-        <div class="monitor-tag" style="z-index: 3;">LIVE PREVIEW</div>
+        <div class="monitor-tag" style="z-index: 3; display: flex; align-items: center; justify-content: space-between; width: calc(100% - 16px);"><span>Live Preview</span><button type="button" id="btn-toggle-fxcut-monitor" class="monitor-collapse-btn" title="Collapse or expand preview monitor" aria-label="Toggle preview monitor">▾</button></div>
         <div id="fxcut-bg-layer" aria-hidden="true"></div>
         <div id="fxcut-bg-gradient" aria-hidden="true"></div>
         <div id="fxcut-preview-stage" style="position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;"></div>
@@ -1012,55 +1219,59 @@
 
     <div id="fxcut-sub-view">
         <div class="text-panel-header">
-            <span class="section-label" id="fxcut-section-label">BRUSH_DOODLES</span>
-            <span class="text-panel-meta" id="fxcut-section-meta">SHAPE PATH + BOIL</span>
+            <span class="section-label" id="fxcut-section-label">Brush Doodles</span>
+            <span class="text-panel-meta" id="fxcut-section-meta">Shape Path + Boil</span>
         </div>
 
-        <div class="text-tools-bar" style="margin-bottom: 8px;">
-            <input type="text" id="fxcut-search-input" placeholder="Search presets..." autocomplete="off">
-            <div id="fxcut-category-tabs">
-                <button type="button" class="cat-btn active" data-fxcut-filter="all">ALL</button>
-                <button type="button" class="cat-btn fav-tab" data-fxcut-filter="fav">★ FAV</button>
+        <div class="ag-filter-bar text-tools-bar" style="margin-bottom: 8px;">
+            <div class="ag-search-wrap">
+                <svg class="ag-search-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="fxcut-search-input" class="ag-search-input" placeholder="Search presets..." autocomplete="off">
+                <div class="ag-search-meta">
+                    <span id="fxcut-count-badge" class="ag-search-count">0</span>
+                    <button type="button" id="fxcut-search-clear" class="ag-search-clear hidden" aria-label="Clear search">&times;</button>
+                </div>
+            </div>
+            <div id="fxcut-category-tabs" class="ag-category-chips">
+                <button type="button" class="cat-btn active" data-fxcut-filter="all">All</button>
+                <button type="button" class="cat-btn fav-tab" data-fxcut-filter="fav">★ Fav</button>
             </div>
         </div>
 
         <div class="text-presets-wrap" id="fxcut-presets-wrap" style="margin-top: 2px;">
             <div class="text-presets-header">
-                <span class="section-label" id="fxcut-grid-header-label">BRUSH_PRESETS</span>
+                <span class="section-label" id="fxcut-grid-header-label">Brush Presets</span>
             </div>
             <div id="fxcut-presets-grid"></div>
 
-            <!-- Dynamic Studio Preset Tweak Card (Moves directly under clicked preset row) -->
             <div id="fxcut-preset-tweak-card" class="text-preset-tweak-card hidden">
                 <div class="text-tweak-header">
                     <div class="text-tweak-title-wrap">
-                        <span class="text-tweak-badge">TUNING</span>
+                        <span class="text-tweak-badge">Tuning</span>
                         <span id="fxcut-tweak-preset-name" class="text-tweak-preset-name">Select a preset</span>
                     </div>
                     <div class="text-tweak-actions">
-                        <button type="button" id="fxcut-btn-tweak-reset" class="shake-tweak-mini-btn" title="Reset this preset to default values">↺ RESET</button>
+                        <button type="button" id="fxcut-btn-tweak-reset" class="shake-tweak-mini-btn btn-icon-mini" title="Reset this preset to default values" aria-label="Reset preset"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
                     </div>
                 </div>
 
-                <!-- Dynamic Preset-Specific Sliders Grid -->
                 <div class="text-tweak-sliders-grid" id="fxcut-tweak-sliders-grid"></div>
 
-                <!-- Color & Line Boil Bar -->
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 4px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06);">
                     <div id="fxcut-color1-row" style="display: flex; align-items: center; gap: 5px;">
-                        <span class="deck-label" id="fxcut-color1-label" style="margin: 0; min-width: 34px;">COLOR</span>
+                        <span class="deck-label" id="fxcut-color1-label" style="margin: 0; min-width: 34px;">Color</span>
                         <div id="fxcut-color-swatch" class="tweak-color-swatch" style="width: 18px; height: 18px; background: #F5C82E; cursor: pointer;" title="Open Color Picker (Element 1)"></div>
                         <div class="tweak-hex-wrap" style="height: 20px; padding: 0 4px;">
                             <span class="tweak-hex-hash">#</span>
-                            <input type="text" id="fxcut-color-hex" class="tweak-hex-input" maxlength="6" value="F5C82E" spellcheck="false" style="width: 44px; font-size: 8px;" />
+                            <input type="text" id="fxcut-color-hex" class="tweak-hex-input" maxlength="6" value="F5C82E" spellcheck="false" style="width: 48px; font-size: 10px;" />
                         </div>
-                        <button type="button" id="fxcut-color-picker-btn" class="tweak-picker-btn" style="height: 20px; padding: 0 6px; font-size: 7px;">PALETTE</button>
+                        <button type="button" id="fxcut-color-picker-btn" class="tweak-picker-btn" style="height: 22px; padding: 0 8px; font-size: 10px;">Palette</button>
                     </div>
 
                     <div id="fxcut-boil-row" style="display: flex; align-items: center; gap: 5px;">
-                        <span class="deck-label" style="margin: 0;" title="Stop-motion Line Boil FPS (0 = Off)">BOIL</span>
-                        <select id="fxcut-boil-select" class="deck-select" style="height: 20px; padding: 0 18px 0 6px; font-size: 8px; width: auto;">
-                            <option value="0">OFF (Smooth)</option>
+                        <span class="deck-label" style="margin: 0;" title="Stop-motion Line Boil FPS (0 = Off)">Boil</span>
+                        <select id="fxcut-boil-select" class="deck-select" style="height: 22px; padding: 0 18px 0 6px; font-size: 10px; width: auto;">
+                            <option value="0">Off (Smooth)</option>
                             <option value="6">6 FPS (Stop-Mo)</option>
                             <option value="8">8 FPS (Cutout)</option>
                             <option value="10" selected>10 FPS (Brush)</option>
@@ -1069,33 +1280,80 @@
                     </div>
                 </div>
 
-                <!-- Secondary Element Color Row (Shown automatically when preset has 2 elements) -->
                 <div id="fxcut-color2-row" class="hidden" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06);">
                     <div style="display: flex; align-items: center; gap: 5px;">
-                        <span class="deck-label" id="fxcut-color2-label" style="margin: 0; min-width: 34px;">BOX</span>
+                        <span class="deck-label" id="fxcut-color2-label" style="margin: 0; min-width: 34px;">Box</span>
                         <div id="fxcut-color2-swatch" class="tweak-color-swatch" style="width: 18px; height: 18px; background: #1E2026; cursor: pointer;" title="Open Color Picker (Element 2)"></div>
                         <div class="tweak-hex-wrap" style="height: 20px; padding: 0 4px;">
                             <span class="tweak-hex-hash">#</span>
-                            <input type="text" id="fxcut-color2-hex" class="tweak-hex-input" maxlength="6" value="1E2026" spellcheck="false" style="width: 44px; font-size: 8px;" />
+                            <input type="text" id="fxcut-color2-hex" class="tweak-hex-input" maxlength="6" value="1E2026" spellcheck="false" style="width: 48px; font-size: 10px;" />
                         </div>
-                        <button type="button" id="fxcut-color2-picker-btn" class="tweak-picker-btn" style="height: 20px; padding: 0 6px; font-size: 7px;">PALETTE</button>
+                        <button type="button" id="fxcut-color2-picker-btn" class="tweak-picker-btn" style="height: 22px; padding: 0 8px; font-size: 10px;">Palette</button>
                     </div>
-                    <span style="font-size: 7.5px; color: var(--text2); letter-spacing: 0.5px;">MULTI-ELEMENT COLOR</span>
+                    <span style="font-size: 10px; color: var(--text2);">Multi-element color</span>
                 </div>
             </div>
         </div>
 
         <div id="fxcut-actions">
-            <button class="action-btn" id="btn-apply-fxcut" type="button">SPAWN BRUSH CROWN</button>
+            <button class="action-btn btn-primary" id="btn-apply-fxcut" type="button">Spawn Brush Crown</button>
         </div>
     </div>
+</div>
 
-    <div id="studio-subview-vault" class="hidden"></div>
+<div id="studio-subview-vault" class="hidden">
+    <div id="vault-hub-tabs" class="seg-ctrl vault-hub-tabs" role="group" aria-label="Asset Hub">
+        <button type="button" class="seg-btn active" data-vault-hub="precomps">Precomps</button>
+        <button type="button" class="seg-btn" data-vault-hub="icons">Icons</button>
+        <button type="button" class="seg-btn" data-vault-hub="sfx">SFX</button>
+    </div>
+    <div id="vault-pane-precomps" class="vault-hub-pane"></div>
+    <div id="vault-pane-icons" class="vault-hub-pane hidden"></div>
+    <div id="vault-pane-sfx" class="vault-hub-pane hidden"></div>
 </div>
 
 <div id="statusbar">
-    <span id="status-msg">READY</span>
+    <span class="status-msg-wrap"><span class="status-dot" aria-hidden="true"></span><span id="status-msg">Ready</span></span>
     <span id="status-fps">— FPS</span>
+</div>
+
+<div id="tutorial-coach-layer" class="tutorial-coach-layer hidden" role="dialog" aria-modal="true" aria-labelledby="tutorial-step-title">
+    <div id="tutorial-spotlight" class="tutorial-spotlight" aria-hidden="true"></div>
+    <div id="tutorial-popover" class="tutorial-popover">
+        <div id="tutorial-arrow" class="tutorial-arrow" aria-hidden="true"></div>
+        <div class="tutorial-pop-header">
+            <span id="tutorial-step-counter" class="tutorial-counter">Tour 1/10</span>
+            <div class="tutorial-header-actions">
+                <div id="tutorial-lang-switch" class="seg-ctrl tutorial-lang-switch" role="group" aria-label="Tutorial language">
+                    <button type="button" class="seg-btn active" data-tut-lang="en">EN</button>
+                    <button type="button" class="seg-btn" data-tut-lang="id">ID</button>
+                </div>
+                <button id="btn-close-tutorial" class="icon-action-btn dialog-close-btn" type="button" aria-label="Close tutorial"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+        </div>
+        <div id="tutorial-step-dots" class="tutorial-step-dots" aria-label="Tutorial steps"></div>
+        <h3 id="tutorial-step-title" class="tutorial-step-title"></h3>
+        <p id="tutorial-step-desc" class="tutorial-step-desc"></p>
+        <div id="tutorial-step-tags" class="tutorial-step-tags"></div>
+        <div class="tutorial-footer">
+            <button id="btn-tutorial-skip" class="btn-secondary tutorial-btn-skip" type="button">Skip</button>
+            <div class="tutorial-nav-btns">
+                <button id="btn-tutorial-back" class="btn-secondary tutorial-btn-nav" type="button">Back</button>
+                <button id="btn-tutorial-next" class="btn-primary tutorial-btn-nav" type="button">Next</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="cmd-palette-backdrop" class="dialog-backdrop hidden">
+    <div id="cmd-palette-dialog" class="dialog-panel cmd-palette-dialog" role="dialog" aria-modal="true" aria-label="Command Palette">
+        <div class="cmd-palette-search-row">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="cmd-palette-input" class="cmd-palette-input" type="text" placeholder="Type a command, preset, or tool..." autocomplete="off" spellcheck="false"/>
+            <kbd class="cmd-palette-esc">Esc</kbd>
+        </div>
+        <div id="cmd-palette-list" class="cmd-palette-list" role="listbox"></div>
+    </div>
 </div>
 
 <div id="preset-dialog-backdrop" class="dialog-backdrop hidden">
@@ -1127,141 +1385,192 @@
     <div id="settings-dialog" class="dialog-panel settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-dialog-title">
         <div class="dialog-header">
             <div>
-                <div id="settings-dialog-title" class="dialog-title">Settings</div>
-                <div class="dialog-description">Graph tools, reference behavior, and panel appearance.</div>
+                <div class="settings-title-row">
+                    <div id="settings-dialog-title" class="dialog-title">Settings</div>
+                    <span class="settings-version-pill">v3.0.0</span>
+                </div>
+                <div class="dialog-description">Configure tools, appearance, and keybinds.</div>
             </div>
             <button id="btn-close-settings-dialog" class="icon-action-btn dialog-close-btn" type="button" aria-label="Close settings"></button>
         </div>
-        <div class="seg-ctrl" id="settings-tab-bar" style="margin-bottom: 12px;">
-            <button type="button" class="seg-btn active" data-settings-tab="tools">TOOLS</button>
-            <button type="button" class="seg-btn" data-settings-tab="theme">THEME</button>
-            <button type="button" class="seg-btn" data-settings-tab="background">BACKGROUND</button>
-            <button type="button" class="seg-btn" data-settings-tab="shortcuts">SHORTCUTS</button>
+        <div class="ag-search-wrap settings-global-search-wrap">
+            <svg class="ag-search-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="settings-global-search" class="ag-search-input" placeholder="Search settings, themes, shortcuts... (Ctrl+F)" autocomplete="off">
+            <div class="ag-search-meta">
+                <span id="settings-global-search-count" class="ag-search-count hidden">0</span>
+                <button type="button" id="settings-global-search-clear" class="ag-search-clear hidden" aria-label="Clear search">&times;</button>
+            </div>
+        </div>
+        <div class="seg-ctrl" id="settings-tab-bar">
+            <button type="button" class="seg-btn active" data-settings-tab="tools">Tools</button>
+            <button type="button" class="seg-btn" data-settings-tab="theme">Theme</button>
+            <button type="button" class="seg-btn" data-settings-tab="background">Background</button>
+            <button type="button" class="seg-btn" data-settings-tab="shortcuts">Shortcuts</button>
+            <button type="button" class="seg-btn" data-settings-tab="guide">Guide</button>
         </div>
 
-        <!-- Category: TOOLS -->
-        <div class="settings-tab-pane active" id="settings-pane-tools">
-            <div class="settings-section">
-                <div class="settings-section-title">Tools & Features</div>
-                <label class="settings-toggle">
-                    <input id="setting-enable-mirror" type="checkbox"/>
-                    <span class="settings-toggle-ui"></span>
-                    <span class="settings-toggle-copy">
-                        <span class="settings-toggle-label">Mirror Action</span>
-                        <span class="settings-toggle-text">Show the mirror/flip graph tool in the main panel.</span>
-                    </span>
-                </label>
-                <label class="settings-toggle">
-                    <input id="setting-enable-ghost" type="checkbox"/>
-                    <span class="settings-toggle-ui"></span>
-                    <span class="settings-toggle-copy">
-                        <span class="settings-toggle-label">Reference Ghost</span>
-                        <span class="settings-toggle-text">Display the previous curve as a ghost overlay while editing.</span>
-                    </span>
-                </label>
-                <div class="settings-row-control">
-                    <div class="settings-toggle-copy">
-                        <span class="settings-toggle-label">Undo Scope</span>
-                        <span class="settings-toggle-text">Restore edits point-by-point or reset full curve at once.</span>
+        <div class="settings-scroll-body">
+            <div id="settings-search-results" class="settings-search-results hidden"></div>
+            <div class="settings-tab-pane active" id="settings-pane-tools">
+                <div class="settings-section">
+                    <div id="settings-tools-section-title" class="settings-section-title">Tools &amp; Features</div>
+                    <label class="settings-toggle">
+                        <input id="setting-enable-mirror" type="checkbox"/>
+                        <span class="settings-toggle-ui"></span>
+                        <span class="settings-toggle-copy">
+                            <span id="setting-mirror-label" class="settings-toggle-label">Mirror Action</span>
+                            <span id="setting-mirror-text" class="settings-toggle-text">Show the mirror/flip graph tool in the main panel.</span>
+                        </span>
+                    </label>
+                    <label class="settings-toggle">
+                        <input id="setting-enable-ghost" type="checkbox"/>
+                        <span class="settings-toggle-ui"></span>
+                        <span class="settings-toggle-copy">
+                            <span id="setting-ghost-label" class="settings-toggle-label">Reference Ghost</span>
+                            <span id="setting-ghost-text" class="settings-toggle-text">Display the previous curve as a ghost overlay while editing.</span>
+                        </span>
+                    </label>
+                    <label class="settings-toggle">
+                        <input id="setting-reduced-motion" type="checkbox"/>
+                        <span class="settings-toggle-ui"></span>
+                        <span class="settings-toggle-copy">
+                            <span id="setting-reduced-label" class="settings-toggle-label">Reduced Motion</span>
+                            <span id="setting-reduced-text" class="settings-toggle-text">Disable UI transitions and preview animations for maximum responsiveness.</span>
+                        </span>
+                    </label>
+                    <div class="settings-row-control">
+                        <div class="settings-toggle-copy">
+                            <span id="setting-undo-label" class="settings-toggle-label">Undo Scope</span>
+                            <span id="setting-undo-text" class="settings-toggle-text">Restore edits point-by-point or reset full curve at once.</span>
+                        </div>
+                        <div class="seg-ctrl" id="settings-undo-mode">
+                            <button type="button" class="seg-btn active" data-undo-mode="step">Per Point</button>
+                            <button type="button" class="seg-btn" data-undo-mode="full">Full Curve</button>
+                        </div>
                     </div>
-                    <div class="seg-ctrl" id="settings-undo-mode">
-                        <button type="button" class="seg-btn active" data-undo-mode="step">PER POINT (STEP)</button>
-                        <button type="button" class="seg-btn" data-undo-mode="full">FULL CURVE (ALL)</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Category: THEME -->
-        <div class="settings-tab-pane" id="settings-pane-theme">
-            <div class="settings-section">
-                <div class="settings-section-title">Theme Preset</div>
-                <div id="settings-theme-grid" class="settings-theme-grid"></div>
-            </div>
-            <div class="settings-section">
-                <div class="settings-section-title">Accent Color</div>
-                <div id="settings-accent-grid" class="settings-accent-grid"></div>
-            </div>
-        </div>
-
-        <!-- Category: BACKGROUND -->
-        <div class="settings-tab-pane" id="settings-pane-background">
-            <div class="settings-section">
-                <div class="settings-section-title">Graph Background</div>
-                <label class="settings-toggle">
-                    <input id="setting-bg-enabled" type="checkbox"/>
-                    <span class="settings-toggle-ui"></span>
-                    <span class="settings-toggle-copy">
-                        <span class="settings-toggle-label">Custom Background</span>
-                        <span class="settings-toggle-text">Use an image or GIF behind the graph.</span>
-                    </span>
-                </label>
-                <div class="settings-bg-row">
-                    <div id="settings-bg-preview" class="settings-bg-preview"></div>
-                    <div class="settings-bg-actions">
-                        <input id="setting-bg-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden/>
-                        <button id="btn-choose-bg" class="dialog-btn ghost settings-bg-btn" type="button">Add</button>
-                        <button id="btn-remove-bg" class="dialog-btn ghost settings-bg-btn" type="button">Remove</button>
-                        <div id="settings-bg-message" class="settings-bg-message"></div>
+                    <div class="settings-row-control">
+                        <div class="settings-toggle-copy">
+                            <span id="setting-catlayout-label" class="settings-toggle-label">Category View</span>
+                            <span id="setting-catlayout-text" class="settings-toggle-text">Show preset categories as compact chips or an AtomX-style folder sidebar.</span>
+                        </div>
+                        <div class="seg-ctrl" id="settings-category-layout">
+                            <button type="button" class="seg-btn" data-cat-layout="chips">Top Chips</button>
+                            <button type="button" class="seg-btn active" data-cat-layout="sidebar">Sidebar</button>
+                        </div>
                     </div>
                 </div>
-                <div id="settings-bg-gallery" class="settings-bg-gallery"></div>
-            </div>
-        </div>
-
-        <!-- Category: SHORTCUTS -->
-        <div class="settings-tab-pane" id="settings-pane-shortcuts">
-            <div class="settings-section">
-                <div class="settings-section-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                    <div class="settings-section-title" style="margin-bottom:0;">Keyboard Shortcuts</div>
-                    <button id="btn-reset-shortcuts" class="dialog-btn ghost" type="button" style="padding:2px 8px; font-size:8px; height:20px;">Reset Default</button>
-                </div>
-                <div class="settings-shortcut-hint" style="font-size:8px; color:var(--text2); margin-bottom:10px; line-height:1.4;">
-                    Click any key badge to record a custom combination. Press <kbd class="shortcut-kbd-mini">Esc</kbd> to cancel.
-                </div>
-                <div id="settings-shortcuts-list" class="settings-shortcuts-list"></div>
-                <div class="settings-section-title" style="margin-top:14px; margin-bottom:6px;">Mouse & Key Gestures</div>
-                <div id="settings-gestures-list" class="settings-gestures-list"></div>
-            </div>
-        </div>
-
-        <!-- Persistent SociaBuzz Support Banner (Stays visible across all settings sub-tabs) -->
-        <div class="settings-support-banner" id="btn-support-sociabuzz" title="Support development on SociaBuzz">
-            <div class="support-banner-left">
-                <div class="support-sociabuzz-icon">
-                    <img src="assets/icons/sociabuzz.png" class="support-sociabuzz-img" alt="SociaBuzz" width="22" height="22" />
-                </div>
-                <div class="support-banner-info">
-                    <div class="support-banner-title">
-                        <span>SUPPORT CREATOR</span>
-                        <span class="sociabuzz-pill">SociaBuzz</span>
+                <div class="settings-section">
+                    <div id="settings-lang-section-title" class="settings-section-title">Language &amp; Guide</div>
+                    <div class="settings-row-control">
+                        <div class="settings-toggle-copy">
+                            <span id="setting-lang-label" class="settings-toggle-label">Language</span>
+                            <span id="setting-lang-text" class="settings-toggle-text">Choose display language for Settings &amp; Tutorial guide.</span>
+                        </div>
+                        <div class="seg-ctrl" id="settings-lang-mode">
+                            <button type="button" class="seg-btn active" data-lang-mode="en">English</button>
+                            <button type="button" class="seg-btn" data-lang-mode="id">Indonesia</button>
+                        </div>
                     </div>
-                    <div class="support-banner-sub">sociabuzz.com/4rrka/support</div>
+                    <div class="settings-row-control settings-tutorial-row">
+                        <label class="settings-toggle" style="flex: 1; min-width: 0; border: none; padding: 0; background: transparent;">
+                            <input id="setting-tutorial-mode" type="checkbox"/>
+                            <span class="settings-toggle-ui"></span>
+                            <span class="settings-toggle-copy">
+                                <span id="setting-tut-label" class="settings-toggle-label">Startup Tutorial</span>
+                                <span id="setting-tut-text" class="settings-toggle-text">Show the interactive step-by-step guide on next launch.</span>
+                            </span>
+                        </label>
+                        <button type="button" id="btn-launch-tutorial-settings" class="btn-secondary settings-tut-btn">Open Guide</button>
+                    </div>
+                    <div class="settings-row-control settings-tutorial-row">
+                        <div class="settings-toggle-copy">
+                            <span id="setting-reload-label" class="settings-toggle-label">Refresh Extension</span>
+                            <span id="setting-reload-text" class="settings-toggle-text">Reload the panel UI and After Effects host scripts.</span>
+                        </div>
+                        <button type="button" id="btn-reload-extension" class="btn-secondary settings-tut-btn" title="Refresh extension panel and host scripts">Reload</button>
+                    </div>
                 </div>
             </div>
-            <div class="support-banner-cta">
-                <span>Support</span>
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17l10-10M7 7h10v10"/></svg>
+
+            <div class="settings-tab-pane" id="settings-pane-theme">
+                <div class="settings-section">
+                    <div class="settings-section-title">Theme Preset</div>
+                    <div id="settings-theme-grid" class="settings-theme-grid"></div>
+                </div>
+                <div class="settings-section">
+                    <div class="settings-section-title">Accent Color</div>
+                    <div id="settings-accent-grid" class="settings-accent-grid"></div>
+                </div>
+            </div>
+
+            <div class="settings-tab-pane" id="settings-pane-background">
+                <div class="settings-section">
+                    <div class="settings-section-title">Graph Background</div>
+                    <label class="settings-toggle">
+                        <input id="setting-bg-enabled" type="checkbox"/>
+                        <span class="settings-toggle-ui"></span>
+                        <span class="settings-toggle-copy">
+                            <span class="settings-toggle-label">Custom Background</span>
+                            <span class="settings-toggle-text">Use an image or GIF behind the graph.</span>
+                        </span>
+                    </label>
+                    <div class="settings-bg-row">
+                        <div id="settings-bg-preview" class="settings-bg-preview"></div>
+                        <div class="settings-bg-actions">
+                            <input id="setting-bg-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden/>
+                            <button id="btn-choose-bg" class="dialog-btn ghost settings-bg-btn btn-secondary" type="button">Add</button>
+                            <button id="btn-remove-bg" class="dialog-btn ghost settings-bg-btn btn-secondary" type="button">Remove</button>
+                            <div id="settings-bg-message" class="settings-bg-message"></div>
+                        </div>
+                    </div>
+                    <div id="settings-bg-gallery" class="settings-bg-gallery"></div>
+                </div>
+            </div>
+
+            <div class="settings-tab-pane" id="settings-pane-shortcuts">
+                <div class="settings-section">
+                    <div class="settings-section-header">
+                        <div class="settings-section-title" style="margin-bottom:0;">Keyboard Shortcuts</div>
+                        <button id="btn-reset-shortcuts" class="btn-secondary settings-reset-shortcuts-btn" type="button">Reset Defaults</button>
+                    </div>
+                    <div class="settings-shortcut-hint">
+                        Click a shortcut to rebind. Press <kbd class="shortcut-kbd-mini">Esc</kbd> to cancel.
+                    </div>
+                    <div id="settings-shortcuts-list" class="settings-shortcuts-list"></div>
+                    <div class="settings-section-title" style="margin-top:14px; margin-bottom:6px;">Mouse &amp; Key Gestures</div>
+                    <div id="settings-gestures-list" class="settings-gestures-list"></div>
+                </div>
+            </div>
+
+            <div class="settings-tab-pane" id="settings-pane-guide">
+                <div class="settings-section">
+                    <div class="settings-section-header">
+                        <div id="settings-guide-title" class="settings-section-title" style="margin-bottom:0;">Feature Guides</div>
+                        <button id="btn-guide-full-tour" class="btn-secondary settings-reset-shortcuts-btn" type="button">Full Tour</button>
+                    </div>
+                    <div id="settings-guide-hint" class="settings-shortcut-hint">Pick any feature below to jump straight to its interactive pointer guide.</div>
+                    <div class="ag-search-wrap settings-guide-search-wrap">
+                        <svg class="ag-search-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="text" id="settings-guide-search" class="ag-search-input" placeholder="Search feature or keyword..." autocomplete="off">
+                        <div class="ag-search-meta">
+                            <span id="settings-guide-count" class="ag-search-count">0</span>
+                            <button type="button" id="settings-guide-clear" class="ag-search-clear hidden" aria-label="Clear search">&times;</button>
+                        </div>
+                    </div>
+                    <div id="settings-guide-list" class="settings-guide-list"></div>
+                </div>
             </div>
         </div>
 
-        <!-- Creator Social Credits (Positioned below Support) -->
-        <div class="settings-creator-credits">
-            <span class="creator-label">DEVELOPED BY</span>
-            <div class="creator-links">
-                <button type="button" class="creator-link-pill" id="settings-link-ig" title="Follow on Instagram (@4rrka)">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
-                    <span>4rrka</span>
-                </button>
-                <button type="button" class="creator-link-pill" id="settings-link-github" title="Visit GitHub (@arkaadiana)">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
-                    <span>arkaadiana</span>
-                </button>
+        <div class="settings-compact-footer">
+            <div class="settings-footer-links">
+                <button type="button" class="settings-footer-link" id="settings-link-ig" title="Follow on Instagram (@4rrka)">@4rrka</button>
+                <span class="settings-footer-sep" aria-hidden="true">·</span>
+                <button type="button" class="settings-footer-link" id="settings-link-github" title="Visit GitHub (@arkaadiana)">GitHub</button>
+                <span class="settings-footer-sep" aria-hidden="true">·</span>
+                <button type="button" class="settings-footer-link accent" id="btn-support-sociabuzz" title="Support development on SociaBuzz">Support ↗</button>
             </div>
-        </div>
-
-        <div class="dialog-actions">
-            <button id="btn-close-settings-footer" class="dialog-btn accent" type="button">Done</button>
+            <button id="btn-close-settings-footer" class="dialog-btn accent btn-primary" type="button">Done</button>
         </div>
     </div>
 </div>
@@ -1269,6 +1578,35 @@
 <div id="vault-dialog-backdrop" class="dialog-backdrop hidden">
     <div id="vault-dialog" class="dialog-panel vault-dialog-panel" role="dialog" aria-modal="true" aria-label="Vault Dialog"></div>
 </div>
+
+<div id="reload-dialog-backdrop" class="dialog-backdrop hidden">
+    <div id="reload-dialog" class="dialog-panel reload-dialog-panel" role="dialog" aria-modal="true" aria-labelledby="reload-dialog-title">
+        <div class="reload-spinner" aria-hidden="true"></div>
+        <div id="reload-dialog-title" class="reload-dialog-title">Refreshing Extension...</div>
+        <div id="reload-dialog-sub" class="reload-dialog-sub">Returning to main view and reloading scripts.</div>
+    </div>
+</div>
+<div id="inspector-dialog-backdrop" class="dialog-backdrop hidden">
+    <div id="inspector-dialog" class="dialog-panel inspector-dialog-panel" role="dialog" aria-modal="true" aria-labelledby="inspector-dialog-title">
+        <div class="dialog-header">
+            <div>
+                <div id="inspector-dialog-title" class="dialog-title">Layer Inspector</div>
+                <div id="inspector-dialog-subtitle" class="dialog-description">Inspect active ArkaGraph presets, expressions &amp; overlays.</div>
+            </div>
+            <button id="btn-close-inspector" class="icon-action-btn dialog-close-btn" type="button" aria-label="Close inspector"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+        <div id="inspector-body" class="inspector-body"></div>
+        <div class="inspector-footer">
+            <button id="btn-inspector-copy" class="btn-secondary inspector-foot-btn" type="button">Copy Stack</button>
+            <div class="inspector-footer-right">
+                <button id="btn-inspector-scan" class="btn-secondary inspector-foot-btn" type="button">Rescan</button>
+                <button id="btn-inspector-close-footer" class="btn-primary inspector-foot-btn" type="button">Done</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>try{if(sessionStorage.getItem('ag_reloaded')==='1')document.getElementById('reload-dialog-backdrop').classList.remove('hidden');}catch(e){}</script>
 
 <script src="CSInterface.js"></script>
 <script src="storageHelper.js"></script>
@@ -1318,8 +1656,14 @@
 <script src="ui/anchor.js"></script>
 <script src="features/history.js"></script>
 <script src="features/shortcuts.js"></script>
+<script src="features/command-palette.js"></script>
+<script src="features/inspector.js"></script>
+<script src="features/i18n.js"></script>
 <script src="features/settings.js"></script>
+<script src="features/tutorial.js"></script>
+<script src="ui/empty-state.js"></script>
 <script src="features/preset.js"></script>
+<script src="features/custom-categories.js"></script>
 <script src="shake/shake-preview.js"></script>
 <script src="shake/shake-ui.js"></script>
 <script src="features/shake.js"></script>
@@ -1330,6 +1674,16 @@
 <script src="vault/modal.js"></script>
 <script src="vault/render.js"></script>
 <script src="vault/index.js"></script>
+<script src="icons/svg-parser.js"></script>
+<script src="icons/store.js"></script>
+<script src="icons/api.js"></script>
+<script src="icons/render.js"></script>
+<script src="icons/index.js"></script>
+<script src="sfx/store.js"></script>
+<script src="sfx/api.js"></script>
+<script src="sfx/player.js"></script>
+<script src="sfx/render.js"></script>
+<script src="sfx/index.js"></script>
 <script src="ui/events.js"></script>
 <script src="main.js"></script>
 
@@ -1343,12 +1697,12 @@ document.querySelectorAll('.param-toggle').forEach(function(toggle) {
         if (content.style.display === 'none') {
             content.style.display = '';
             icon.style.transform = 'rotate(90deg)';
-            text.textContent = 'HIDE CONTROL';
+            text.textContent = 'Collapse';
             this.setAttribute('aria-expanded', 'true');
         } else {
             content.style.display = 'none';
             icon.style.transform = 'rotate(0deg)';
-            text.textContent = 'SHOW CONTROL';
+            text.textContent = 'Expand';
             this.setAttribute('aria-expanded', 'false');
         }
     });

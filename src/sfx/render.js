@@ -1,0 +1,595 @@
+(function (root) {
+    'use strict';
+
+    const ONLINE_QUICK_CATS = ['Whoosh', 'Impact', 'Glitch', 'Click', 'Riser', 'Transition'];
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function formatSize(bytes) {
+        const b = Number(bytes);
+        if (!Number.isFinite(b) || b <= 0) return '';
+        if (b < 1024 * 1024) return Math.round(b / 1024) + 'KB';
+        return (b / (1024 * 1024)).toFixed(1) + 'MB';
+    }
+
+    function formatRowMeta(item) {
+        const parts = [];
+        if (item.source === 'online') parts.push('CC0');
+        if (item.ext) parts.push(item.ext.toUpperCase());
+        if (item.durationLabel) parts.push(item.durationLabel);
+        else {
+            const sz = formatSize(item.sizeBytes);
+            if (sz) parts.push(sz);
+        }
+        if (item.category) parts.push(item.category);
+        return parts.join(' · ');
+    }
+
+    function ensureShell(container, handlers) {
+        if (container.dataset.sfxMounted === '1') return;
+        container.dataset.sfxMounted = '1';
+
+        container.innerHTML =
+            '<div class="sfx-shell sfx-layout">' +
+                '<div class="ag-filter-bar sfx-filter-bar">' +
+                    '<div class="ag-search-bar-row">' +
+                        '<div class="ag-search-wrap">' +
+                            '<svg class="ag-search-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>' +
+                            '<input id="sfx-search-input" class="ag-search-input" type="text" placeholder="Search SFX..." autocomplete="off" />' +
+                            '<div class="ag-search-meta">' +
+                                '<span id="sfx-count-badge" class="ag-search-count">0</span>' +
+                                '<button type="button" id="sfx-search-clear" class="ag-search-clear hidden" aria-label="Clear search">&times;</button>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div id="sfx-source-switch" class="seg-ctrl sfx-source-switch" role="group" aria-label="SFX source">' +
+                            '<button type="button" class="seg-btn active" data-sfx-source="local">Local</button>' +
+                            '<button type="button" class="seg-btn" data-sfx-source="online">Online</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div id="sfx-filter-chips" class="ag-category-chips sfx-filter-chips"></div>' +
+                '</div>' +
+                '<div class="sfx-controls-card">' +
+                    '<div class="sfx-controls-row">' +
+                        '<div id="sfx-drop-mode" class="seg-ctrl sfx-drop-seg" role="group" aria-label="Audio placement mode">' +
+                            '<button type="button" class="seg-btn active" data-sfx-drop="cti" title="Drop at playhead (CTI)">CTI</button>' +
+                            '<button type="button" class="seg-btn" data-sfx-drop="markers" title="Batch drop at Comp or Layer Markers">Markers</button>' +
+                            '<button type="button" class="seg-btn" data-sfx-drop="project" title="Import into _ARKAVAULT_ASSETS/SFX bin only">Bin</button>' +
+                        '</div>' +
+                        '<div class="sfx-tools-actions">' +
+                            '<button id="sfx-btn-folder" class="vault-icon-btn btn-icon sfx-mini-tool" type="button" title="Choose Local SFX Folder">' +
+                                '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>' +
+                            '</button>' +
+                            '<button id="sfx-btn-refresh" class="vault-icon-btn btn-icon sfx-mini-tool" type="button" title="Refresh SFX Library">' +
+                                '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>' +
+                            '</button>' +
+                            '<button id="sfx-btn-options" class="vault-icon-btn btn-icon sfx-mini-tool sfx-opts-toggle" type="button" title="Volume &amp; Import Options" aria-expanded="false">' +
+                                '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>' +
+                            '</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div id="sfx-options-tray" class="sfx-controls-row sfx-controls-subrow hidden">' +
+                        '<label class="vault-toggle-pill" title="Run Consolidate Footage after import">' +
+                            '<input id="sfx-toggle-consolidate" type="checkbox" />' +
+                            '<span>Consolidate</span>' +
+                        '</label>' +
+                        '<div class="sfx-vol-wrap" title="Preview volume">' +
+                            '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>' +
+                            '<input id="sfx-vol-slider" class="sfx-vol-slider" type="range" min="0" max="1" step="0.05" value="0.8" />' +
+                        '</div>' +
+                        '<div class="sfx-pack-url-row">' +
+                            '<input id="sfx-pack-url-input" class="ag-search-input sfx-pack-url-input" type="text" placeholder="Full Pack ZIP URL (GitHub Release / Direct ZIP)..." autocomplete="off" />' +
+                            '<button id="sfx-pack-url-install" class="btn-secondary sfx-pack-mini-btn" type="button" title="Download &amp; extract full pack ZIP">Install</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+                '<div id="sfx-list-wrap" class="sfx-list-wrap">' +
+                    '<div id="sfx-list" class="sfx-list"></div>' +
+                    '<div id="sfx-attribution" class="sfx-attribution hidden">Audio via Openverse (CC0)</div>' +
+                '</div>' +
+            '</div>';
+
+        const filterBar = container.querySelector('.sfx-filter-bar');
+        if (root.AG && typeof root.AG.attachCatLayoutToggle === 'function' && filterBar) {
+            root.AG.attachCatLayoutToggle(filterBar);
+        }
+
+        const searchEl = document.getElementById('sfx-search-input');
+        const clearEl = document.getElementById('sfx-search-clear');
+        if (searchEl) {
+            searchEl.addEventListener('input', function () {
+                if (clearEl) clearEl.classList.toggle('hidden', !searchEl.value);
+                handlers.onSearchInput(searchEl.value);
+            });
+        }
+        if (clearEl) {
+            clearEl.addEventListener('click', function () {
+                if (searchEl) {
+                    searchEl.value = '';
+                    searchEl.focus();
+                }
+                clearEl.classList.add('hidden');
+                handlers.onSearchInput('');
+            });
+        }
+
+        document.querySelectorAll('#sfx-source-switch .seg-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                handlers.onSourceChange(btn.dataset.sfxSource);
+            });
+        });
+
+        document.querySelectorAll('#sfx-drop-mode .seg-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                handlers.onDropModeChange(btn.dataset.sfxDrop);
+            });
+        });
+
+        document.getElementById('sfx-toggle-consolidate').addEventListener('change', function (e) {
+            handlers.onToggleConsolidate(e.target.checked);
+        });
+
+        const volSlider = document.getElementById('sfx-vol-slider');
+        if (volSlider) {
+            volSlider.addEventListener('input', function () {
+                handlers.onVolumeChange(parseFloat(volSlider.value));
+            });
+        }
+
+        const packUrlInput = document.getElementById('sfx-pack-url-input');
+        if (packUrlInput) {
+            packUrlInput.addEventListener('change', function () {
+                handlers.onSavePackUrl(packUrlInput.value);
+            });
+        }
+        const packUrlInstall = document.getElementById('sfx-pack-url-install');
+        if (packUrlInstall) {
+            packUrlInstall.addEventListener('click', function () {
+                if (packUrlInput) handlers.onSavePackUrl(packUrlInput.value);
+                handlers.onInstallFullPack();
+            });
+        }
+
+        document.getElementById('sfx-btn-folder').addEventListener('click', function () {
+            handlers.onFolderButtonClick();
+        });
+        document.getElementById('sfx-btn-refresh').addEventListener('click', function () {
+            handlers.onRefresh();
+        });
+
+        const sfxOptBtn = document.getElementById('sfx-btn-options');
+        const sfxOptTray = document.getElementById('sfx-options-tray');
+        if (sfxOptBtn && sfxOptTray) {
+            sfxOptBtn.addEventListener('click', function () {
+                const open = sfxOptTray.classList.toggle('hidden') === false;
+                sfxOptBtn.classList.toggle('active', open);
+                sfxOptBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+        }
+    }
+
+    function makeCatButton(label, count, isActive, isFav, onClick) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cat-btn' + (isFav ? ' fav-tab' : '') + (isActive ? ' active' : '');
+        const lbl = document.createElement('span');
+        lbl.className = 'cat-label';
+        lbl.textContent = label;
+        btn.appendChild(lbl);
+        if (typeof count === 'number') {
+            const badge = document.createElement('span');
+            badge.className = 'cat-count';
+            badge.textContent = String(count);
+            btn.appendChild(badge);
+        }
+        btn.addEventListener('click', onClick);
+        return btn;
+    }
+
+    function renderFilterChips(state, counts, localCategories, handlers) {
+        const chipsEl = document.getElementById('sfx-filter-chips');
+        if (!chipsEl) return;
+        chipsEl.innerHTML = '';
+
+        const c = counts || {};
+        const isAllActive = state.category === 'all';
+        chipsEl.appendChild(makeCatButton('All', c.all, isAllActive, false, function () {
+            handlers.onCategoryChange('all');
+        }));
+        chipsEl.appendChild(makeCatButton('\u2605 Fav', c.fav, state.category === 'fav', true, function () {
+            handlers.onCategoryChange('fav');
+        }));
+        chipsEl.appendChild(makeCatButton('Recent', c.recent, state.category === 'recent', false, function () {
+            handlers.onCategoryChange('recent');
+        }));
+        chipsEl.appendChild(makeCatButton('Cached', c.cached, state.category === 'cached', false, function () {
+            handlers.onCategoryChange('cached');
+        }));
+
+        if (state.source === 'local' && Array.isArray(localCategories)) {
+            localCategories.forEach(function (cat) {
+                const count = c.byCategory && typeof c.byCategory[cat] === 'number' ? c.byCategory[cat] : undefined;
+                chipsEl.appendChild(makeCatButton(cat, count, state.category === cat, false, function () {
+                    handlers.onCategoryChange(state.category === cat ? 'all' : cat);
+                }));
+            });
+        } else if (state.source === 'online') {
+            ONLINE_QUICK_CATS.forEach(function (tag) {
+                const count = c.byOnlineTag && typeof c.byOnlineTag[tag] === 'number' ? c.byOnlineTag[tag] : undefined;
+                chipsEl.appendChild(makeCatButton(tag, count, state.category === ('tag:' + tag), false, function () {
+                    handlers.onOnlineQuickTag(tag);
+                }));
+            });
+        }
+
+        if (root.AG && root.AG.customCats) {
+            root.AG.customCats.renderCategoryButtons(chipsEl, 'sfx', {
+                activeCategory: state.category,
+                existingBuiltins: ['cached', 'whoosh', 'impact', 'glitch', 'click', 'riser', 'transition'],
+                onSelect: function (val) {
+                    if (typeof handlers.onSelectCustomCategory === 'function') handlers.onSelectCustomCategory(val);
+                },
+                onCreated: function (val) {
+                    if (typeof handlers.onSelectCustomCategory === 'function') handlers.onSelectCustomCategory(val);
+                },
+                onDelete: function (deletedName) {
+                    if (typeof handlers.onDeleteCustomCategory === 'function') handlers.onDeleteCustomCategory(deletedName);
+                }
+            });
+        }
+    }
+
+    function renderEmpty(listEl, state, prefs, handlers) {
+        const createEmpty = root.AG && typeof root.AG.createEmptyState === 'function' ? root.AG.createEmptyState : null;
+
+        if (state.loading) {
+            if (createEmpty) {
+                listEl.appendChild(createEmpty({
+                    className: 'sfx-empty-state',
+                    icon: 'music',
+                    title: 'Searching Openverse CC0...',
+                    description: 'Finding After Effects compatible WAV, MP3, AIFF & M4A audio.'
+                }));
+            }
+            return;
+        }
+
+        if (state.source === 'local' && state.category === 'all' && state.localItems.length === 0) {
+            if (createEmpty) {
+                const descText = state.packInstalling
+                    ? (state.packProgressText || 'Downloading and extracting 4Rrka Motion Supply SFX...')
+                    : (state.packError
+                        ? ('Pack install failed (' + state.packError + '). Open the release link or pick a local folder.')
+                        : 'Install the full 4Rrka Motion Supply pack in 1 click, download manually via link, or choose a local folder.');
+                listEl.appendChild(createEmpty({
+                    className: 'sfx-empty-state',
+                    icon: 'folder',
+                    title: state.packInstalling ? 'Installing SFX Pack...' : 'Get Started with Local SFX',
+                    description: descText,
+                    actions: [
+                        { id: 'sfx-empty-install-pack', label: state.packInstalling ? (state.packProgressText || 'Installing...') : 'Install Full Pack', variant: 'primary', onClick: handlers.onInstallFullPack },
+                        { id: 'sfx-empty-pick-folder', label: 'Choose Folder', variant: 'secondary', onClick: handlers.onPickLocalFolder },
+                        { id: 'sfx-empty-open-link', label: 'Download Link \u2197', variant: 'secondary', onClick: handlers.onOpenPackLink },
+                        { id: 'sfx-empty-go-online', label: 'Online CC0', variant: 'secondary', onClick: function () { handlers.onSourceChange('online'); } }
+                    ]
+                }));
+            }
+            return;
+        }
+
+        if (state.source === 'online' && state.category === 'all' && !String(state.search || '').trim()) {
+            const note = state.rateLimited
+                ? 'Openverse rate limit reached. Try again shortly or pick Cached.'
+                : (state.offlineNotice
+                    ? 'Network unavailable. Switch to Cached or Local folder.'
+                    : 'Search free commercial-safe CC0 SFX or tap a preset tag below.');
+            if (createEmpty) {
+                listEl.appendChild(createEmpty({
+                    className: 'sfx-empty-state',
+                    icon: 'music',
+                    title: 'Online CC0 SFX Browser',
+                    description: note,
+                    chips: ONLINE_QUICK_CATS,
+                    onChipClick: function (term) { handlers.onOnlineQuickTag(term); }
+                }));
+            }
+            return;
+        }
+
+        if (state.category && state.category.indexOf('custom:') === 0) {
+            if (createEmpty) {
+                listEl.appendChild(createEmpty({
+                    className: 'sfx-empty-state',
+                    icon: 'folder',
+                    title: 'Empty category',
+                    description: 'Click + Add Items above or right-click any sound to add it here.'
+                }));
+            }
+            return;
+        }
+
+        const iconKey = state.category === 'fav' ? 'star' : (state.category === 'recent' ? 'music' : 'search');
+        const title = state.rateLimited
+            ? 'Rate Limit Reached'
+            : (state.offlineNotice
+                ? 'Offline — Cannot Reach Openverse'
+                : (state.apiError ? 'Openverse Error' : (state.category === 'fav' ? 'No favorites yet' : 'No audio found')));
+        const desc = state.rateLimited
+            ? 'Openverse anonymous limit hit. Browse Cached or Local SFX and retry shortly.'
+            : (state.offlineNotice
+                ? 'Check internet connection or switch to Local / Cached SFX.'
+                : (state.apiError
+                    ? ('Request failed (' + state.apiError + '). Try another term or Local / Cached SFX.')
+                    : (state.category === 'fav' ? 'Click \u2605 on any sound to save it here.' : 'Try another keyword or clear active filters.')));
+        const hasFilter = !!(state.search || state.category !== 'all');
+
+        if (createEmpty) {
+            listEl.appendChild(createEmpty({
+                className: 'sfx-empty-state',
+                icon: iconKey,
+                title: title,
+                description: desc,
+                actions: hasFilter ? [{
+                    id: 'sfx-empty-reset',
+                    label: 'Reset Filters',
+                    variant: 'secondary',
+                    onClick: function () { handlers.onResetFilters(); }
+                }] : []
+            }));
+        }
+    }
+
+    function updatePlaybackProgress(container, activeId, progress) {
+        if (!container) return;
+        container.querySelectorAll('.sfx-row').forEach(function (row) {
+            const isActive = activeId && row.dataset.sfxId === activeId;
+            row.classList.toggle('is-playing', !!isActive);
+            const btn = row.querySelector('.sfx-play-btn');
+            if (btn) {
+                btn.innerHTML = isActive
+                    ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>'
+                    : '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+            }
+            const bar = row.querySelector('.sfx-progress-fill');
+            if (bar) {
+                bar.style.width = isActive ? (Math.round(Math.max(0, Math.min(1, progress)) * 100) + '%') : '0%';
+            }
+        });
+    }
+
+    function render(container, state, prefs, counts, localCategories, handlers) {
+        if (!container) return;
+        ensureShell(container, handlers);
+
+        const isSidebarOpen = typeof document !== 'undefined' && document.body && document.body.classList.contains('ag-sidebar-cats');
+        const shellEl = container.querySelector('.sfx-layout');
+        if (shellEl) shellEl.classList.toggle('is-sidebar-open', !!isSidebarOpen);
+
+        const searchEl = document.getElementById('sfx-search-input');
+        const clearEl = document.getElementById('sfx-search-clear');
+        if (searchEl) {
+            if (document.activeElement !== searchEl && searchEl.value !== (state.search || '')) {
+                searchEl.value = state.search || '';
+            }
+            if (clearEl) clearEl.classList.toggle('hidden', !searchEl.value);
+        }
+
+        document.querySelectorAll('#sfx-source-switch .seg-btn').forEach(function (btn) {
+            btn.classList.toggle('active', btn.dataset.sfxSource === state.source);
+        });
+
+        document.querySelectorAll('#sfx-drop-mode .seg-btn').forEach(function (btn) {
+            btn.classList.toggle('active', btn.dataset.sfxDrop === (prefs.dropMode || 'cti'));
+        });
+
+        const consEl = document.getElementById('sfx-toggle-consolidate');
+        if (consEl) consEl.checked = prefs.consolidateFootage !== false;
+
+        const volEl = document.getElementById('sfx-vol-slider');
+        if (volEl) {
+            const v = Number.isFinite(prefs.volume) ? prefs.volume : 0.8;
+            if (document.activeElement !== volEl) volEl.value = String(v);
+            volEl.style.setProperty('--slider-pct', Math.round(v * 100) + '%');
+        }
+
+        const packUrlInput = document.getElementById('sfx-pack-url-input');
+        if (packUrlInput && document.activeElement !== packUrlInput) {
+            packUrlInput.value = prefs.packUrl || '';
+        }
+        const packUrlInstall = document.getElementById('sfx-pack-url-install');
+        if (packUrlInstall) {
+            packUrlInstall.disabled = !!state.packInstalling;
+            packUrlInstall.textContent = state.packInstalling ? '...' : 'Install';
+        }
+
+        const folderBtn = document.getElementById('sfx-btn-folder');
+        const refreshBtn = document.getElementById('sfx-btn-refresh');
+        if (folderBtn) {
+            folderBtn.title = state.source === 'online' ? 'Open Cached SFX Folder' : ('Choose SFX Folder' + (prefs.localFolder ? ': ' + prefs.localFolder : ''));
+        }
+        if (refreshBtn) {
+            refreshBtn.classList.toggle('hidden', state.source === 'online');
+        }
+
+        renderFilterChips(state, counts, localCategories, handlers);
+
+        const items = Array.isArray(state.items) ? state.items : [];
+        const countEl = document.getElementById('sfx-count-badge');
+        if (countEl) countEl.textContent = String(items.length);
+
+        const attrEl = document.getElementById('sfx-attribution');
+        if (attrEl) {
+            attrEl.textContent = state.fallbackNotice ? 'Openverse limit reached — showing Soundza CC0 samples' : 'Audio via Openverse (CC0)';
+            attrEl.classList.toggle('hidden', state.source !== 'online');
+        }
+
+        const listEl = document.getElementById('sfx-list');
+        const listWrapEl = document.getElementById('sfx-list-wrap');
+        if (!listEl) return;
+
+        if (listWrapEl) {
+            listWrapEl.querySelectorAll('.ag-custom-banner, #sfx-pack-banner').forEach(function (b) { b.remove(); });
+            if (state.source === 'local' && state.localSourceKind === 'starter') {
+                const packBar = document.createElement('div');
+                packBar.id = 'sfx-pack-banner';
+                packBar.className = 'sfx-pack-banner';
+                const infoSpan = document.createElement('span');
+                infoSpan.id = 'sfx-pack-status-text';
+                infoSpan.className = 'sfx-pack-status';
+                infoSpan.textContent = state.packInstalling
+                    ? (state.packProgressText || 'Installing Full Pack...')
+                    : (state.packError ? ('Error: ' + state.packError) : ('Starter Samples (' + state.localItems.length + ')'));
+                const actsDiv = document.createElement('div');
+                actsDiv.className = 'sfx-pack-actions';
+                const installBtn = document.createElement('button');
+                installBtn.type = 'button';
+                installBtn.className = 'btn-primary sfx-pack-mini-btn';
+                installBtn.disabled = !!state.packInstalling;
+                installBtn.textContent = state.packInstalling ? '...' : 'Get Full Pack';
+                installBtn.addEventListener('click', handlers.onInstallFullPack);
+                const linkBtn = document.createElement('button');
+                linkBtn.type = 'button';
+                linkBtn.className = 'btn-secondary sfx-pack-mini-btn';
+                linkBtn.title = 'Open Pack Download Page';
+                linkBtn.textContent = 'Link \u2197';
+                linkBtn.addEventListener('click', handlers.onOpenPackLink);
+                actsDiv.appendChild(installBtn);
+                actsDiv.appendChild(linkBtn);
+                packBar.appendChild(infoSpan);
+                packBar.appendChild(actsDiv);
+                listWrapEl.insertBefore(packBar, listEl);
+            }
+            if (state.category && state.category.indexOf('custom:') === 0 && root.AG && root.AG.customCats) {
+                const catName = state.category.slice(7);
+                listWrapEl.insertBefore(root.AG.customCats.buildCustomFilterBanner(
+                    'sfx',
+                    catName,
+                    handlers.getCustomPool,
+                    handlers.onCustomAssignChanged,
+                    handlers.onDeleteCustomCategory
+                ), listEl);
+            }
+        }
+
+        listEl.innerHTML = '';
+
+        if (state.loading || items.length === 0) {
+            renderEmpty(listEl, state, prefs, handlers);
+            return;
+        }
+
+        const favSet = {};
+        (prefs.favorites || []).forEach(function (f) { favSet[f.id] = true; });
+        const frag = document.createDocumentFragment();
+
+        items.forEach(function (item) {
+            const row = document.createElement('div');
+            const isPlaying = state.playingId && state.playingId === item.id;
+            const isBusy = state.importingId && state.importingId === item.id;
+            const isFav = !!favSet[item.id];
+
+            row.className = 'sfx-row' + (isPlaying ? ' is-playing' : '');
+            row.dataset.sfxId = item.id;
+            row.title = item.name + ' (' + formatRowMeta(item) + ') — Double-click to drop into AE';
+
+            const playBtn = document.createElement('button');
+            playBtn.type = 'button';
+            playBtn.className = 'sfx-play-btn';
+            playBtn.title = isPlaying ? 'Stop preview' : 'Preview audio';
+            playBtn.innerHTML = isPlaying
+                ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>'
+                : '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+            playBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                handlers.onTogglePlay(item);
+            });
+
+            const copy = document.createElement('div');
+            copy.className = 'sfx-row-copy';
+            const titleEl = document.createElement('div');
+            titleEl.className = 'sfx-row-title';
+            titleEl.textContent = item.name;
+            const metaEl = document.createElement('div');
+            metaEl.className = 'sfx-row-meta';
+            metaEl.textContent = formatRowMeta(item);
+            copy.appendChild(titleEl);
+            copy.appendChild(metaEl);
+
+            const acts = document.createElement('div');
+            acts.className = 'sfx-row-actions';
+
+            const favBtn = document.createElement('button');
+            favBtn.type = 'button';
+            favBtn.className = 'sfx-fav-btn' + (isFav ? ' is-fav' : '');
+            favBtn.title = isFav ? 'Remove from favorites' : 'Save to favorites';
+            favBtn.textContent = isFav ? '\u2605' : '\u2606';
+            favBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                handlers.onToggleFavorite(item);
+            });
+
+            const dropBtn = document.createElement('button');
+            dropBtn.type = 'button';
+            dropBtn.className = 'sfx-drop-btn' + (isBusy ? ' is-busy' : '');
+            dropBtn.title = 'Import into After Effects';
+            dropBtn.disabled = !!isBusy;
+            dropBtn.textContent = isBusy ? '...' : '+';
+            dropBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                handlers.onImportSfx(item);
+            });
+
+            acts.appendChild(favBtn);
+            acts.appendChild(dropBtn);
+
+            const progressWrap = document.createElement('div');
+            progressWrap.className = 'sfx-progress-bar';
+            const progressFill = document.createElement('div');
+            progressFill.className = 'sfx-progress-fill';
+            progressFill.style.width = isPlaying ? (Math.round((state.playProgress || 0) * 100) + '%') : '0%';
+            progressWrap.appendChild(progressFill);
+
+            row.appendChild(playBtn);
+            row.appendChild(copy);
+            row.appendChild(acts);
+            row.appendChild(progressWrap);
+
+            row.addEventListener('dblclick', function (e) {
+                if (e.target.closest('.sfx-play-btn') || e.target.closest('.sfx-row-actions')) return;
+                handlers.onImportSfx(item);
+            });
+            row.addEventListener('contextmenu', function (e) {
+                if (root.AG && root.AG.customCats) {
+                    const snap = {
+                        id: item.id,
+                        name: item.name,
+                        category: item.category,
+                        ext: item.ext,
+                        sizeBytes: item.sizeBytes,
+                        durationMs: item.durationMs,
+                        durationLabel: item.durationLabel,
+                        filePath: item.filePath,
+                        previewUrl: item.previewUrl,
+                        source: item.source,
+                        creator: item.creator
+                    };
+                    root.AG.customCats.openCardContextMenu(e, 'sfx', item.id, snap, [], handlers.onCustomAssignChanged);
+                }
+            });
+
+            frag.appendChild(row);
+        });
+
+        listEl.appendChild(frag);
+    }
+
+    root.ArkaGraphSfxRender = {
+        render: render,
+        updatePlaybackProgress: updatePlaybackProgress
+    };
+})(typeof window !== 'undefined' ? window : globalThis);

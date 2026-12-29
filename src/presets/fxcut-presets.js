@@ -89,6 +89,20 @@
             defaultDurationFrames: 14,
             buttonLabel: 'LINK SELECTED LAYERS'
         },
+        {
+            id: 'haloCircle',
+            category: 'doodle',
+            title: 'Halo Oval Brush',
+            desc: 'Double-pass hand-drawn brush oval loop framing the selected layer with Trim Paths draw-on.',
+            tag: 'BRUSH | HALO LOOP',
+            color1Label: 'PRIMARY',
+            defaultColor: '#F5C82E',
+            color2Label: 'ACCENT',
+            defaultColor2: '#FFFFFF',
+            defaultBoilFps: 10,
+            defaultDurationFrames: 10,
+            buttonLabel: 'SPAWN HALO BRUSH'
+        },
 
         // ═══════════════════════════════════════════════════════════════════
         // SUB-TAB 2: CUTOUT & PAPER (Category: 'cutout')
@@ -176,6 +190,20 @@
             defaultBoilFps: 0,
             defaultDurationFrames: 10,
             buttonLabel: 'SPAWN CLONE ECHO'
+        },
+        {
+            id: 'stampFrameCutout',
+            category: 'cutout',
+            title: 'Postage Stamp Cutout',
+            desc: 'Perforated postage-stamp paper cutout with dashed ink tooth border and 8 FPS boil.',
+            tag: 'CUTOUT | STAMP',
+            color1Label: 'PAPER',
+            defaultColor: '#F5F2EB',
+            color2Label: 'INK',
+            defaultColor2: '#1C1D22',
+            defaultBoilFps: 8,
+            defaultDurationFrames: 10,
+            buttonLabel: 'CREATE STAMP CUTOUT'
         },
 
         // ═══════════════════════════════════════════════════════════════════
@@ -274,6 +302,16 @@
             defaultBoilFps: 12,
             defaultDurationFrames: 8,
             buttonLabel: 'DROP SHUTTER STROBE'
+        },
+        {
+            id: 'chromaticRgbCut',
+            category: 'transition',
+            title: 'RGB Prism Split',
+            desc: 'Playhead Adjustment Layer with chromatic Red/Blue channel split + radial scale snap + mirror guard.',
+            tag: 'TRANSITION | PRISM',
+            defaultBoilFps: 0,
+            defaultDurationFrames: 10,
+            buttonLabel: 'DROP RGB PRISM CUT'
         },
         {
             id: 'zineMasterLook',

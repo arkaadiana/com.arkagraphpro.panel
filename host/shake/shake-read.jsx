@@ -47,9 +47,15 @@ function arkaGraphReadShake() {
                 for (var k = 1; k <= effects.numProperties; k++) {
                     var eff = effects.property(k);
                     if (eff && eff.name === "ArkaGraph Shake Transform") {
-                        var skewProp = eff.property("ADBE Geometry2-0005") || eff.property(5);
-                        var jsonSkew = extractShakeJSON(skewProp);
-                        if (jsonSkew) return jsonSkew;
+                        var candidateProps = [
+                            eff.property("ADBE Geometry2-0002") || eff.property(2),
+                            eff.property("ADBE Geometry2-0007") || eff.property(8),
+                            eff.property("ADBE Geometry2-0005") || eff.property(5)
+                        ];
+                        for (var c = 0; c < candidateProps.length; c++) {
+                            var jsonEff = extractShakeJSON(candidateProps[c]);
+                            if (jsonEff) return jsonEff;
+                        }
                     }
                 }
             }

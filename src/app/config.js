@@ -23,9 +23,18 @@
         pickColor: 'arkaGraphPickColor',
         readAnchor: 'arkaGraphReadAnchor',
         applyAnchor: 'arkaGraphApplyAnchor',
+        alignLayers: 'arkaGraphAlignLayers',
+        readParagraph: 'arkaGraphReadParagraph',
+        applyParagraph: 'arkaGraphApplyParagraph',
+        staggerSelection: 'arkaGraphStaggerSelection',
+        createCenterNull: 'arkaGraphCreateCenterNull',
         getVaultCompInfo: 'arkaVaultGetSelectedCompInfo',
         saveVaultComp: 'arkaVaultSaveSelectedComp',
         importVaultAsset: 'arkaVaultImportAsset',
-        selectVaultFolder: 'arkaVaultSelectFolder'
+        selectVaultFolder: 'arkaVaultSelectFolder',
+        createIconLayer: 'arkaIconsCreateShapeLayer',
+        importSfxAudio: 'arkaSfxImportAudio',
+        inspectLayer: 'arkaGraphInspectSelectedLayer',
+        inspectAction: 'arkaGraphInspectAction'
     };
 })();

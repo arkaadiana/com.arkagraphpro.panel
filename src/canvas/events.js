@@ -20,16 +20,8 @@
             AG.scaleY = Math.max(0.000001, Math.min(10, AG.scaleY));
             AG.zoomReferenceViewport(AG.scaleY / previousScale);
             AG.draw();
-
-            const hint = document.getElementById('canvas-zoom-hint');
-            if (hint) {
-                hint.classList.add('active');
-                hint.textContent = 'Zoom: ' + Math.round(AG.scaleY * 100) + '%';
-                clearTimeout(hint._fadeTimer);
-                hint._fadeTimer = setTimeout(function () {
-                    hint.classList.remove('active');
-                    hint.textContent = 'Ctrl + Scroll to Zoom';
-                }, 1200);
+            if (typeof AG.setStatus === 'function') {
+                AG.setStatus('Zoom: ' + Math.round(AG.scaleY * 100) + '%', '');
             }
         }, { passive: false });
 
@@ -46,18 +38,10 @@
             AG.state.manualZoom = false;
             AG.scaleY = 1.0;
             AG.resetReferenceViewport();
-            // Fit synchronously so the hint describes the resulting range.
             AG.renderGraph();
-
-            const hint = document.getElementById('canvas-zoom-hint');
-            if (hint) {
-                hint.classList.add('active');
-                hint.textContent = AG.getCanvasViewport().mode === 'speed' ? 'Fit Speed Graph' : (AG.scaleY < 0.98 ? 'Fit Overshoot' : 'Zoom: 100%');
-                clearTimeout(hint._fadeTimer);
-                hint._fadeTimer = setTimeout(function () {
-                    hint.classList.remove('active');
-                    hint.textContent = 'Ctrl + Scroll to Zoom';
-                }, 1200);
+            if (typeof AG.setStatus === 'function') {
+                const fitMsg = AG.getCanvasViewport().mode === 'speed' ? 'Fit Speed Graph' : (AG.scaleY < 0.98 ? 'Fit Overshoot' : 'Zoom: 100%');
+                AG.setStatus(fitMsg, '');
             }
         });
 
@@ -70,6 +54,8 @@
             clickAnchor = null;
             const pointer = AG.getCanvasPointer(event);
             const hit = AG.hitTest(pointer.x, pointer.y);
+            const hint = document.getElementById('canvas-zoom-hint');
+            if (hint) hint.classList.add('is-dragging');
             if (hit) {
                 AG.state.dragging = hit;
                 hasDragged = false;
@@ -129,17 +115,24 @@
                 const r = pointer.rect;
                 if (event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom) {
                     const n = AG.fromCanvas(pointer.x, pointer.y);
-                    AG.dom.canvasCoords.textContent = 'T:' + n.t.toFixed(3) + ' V:' + n.v.toFixed(3);
+                    AG.dom.canvasCoords.textContent = n.t.toFixed(2) + ' \u00b7 ' + n.v.toFixed(2);
                 }
                 return;
             }
             hasDragged = true;
-            AG.updateDraggedState(AG.fromCanvas(pointer.x, pointer.y), event);
+            const dragNorm = AG.fromCanvas(pointer.x, pointer.y);
+            if (AG.dom && AG.dom.canvasCoords && Number.isFinite(dragNorm.t) && Number.isFinite(dragNorm.v)) {
+                const vStr = Math.abs(dragNorm.v) >= 100 ? dragNorm.v.toFixed(1) : dragNorm.v.toFixed(2);
+                AG.dom.canvasCoords.textContent = dragNorm.t.toFixed(2) + ' \u00b7 ' + vStr;
+            }
+            AG.updateDraggedState(dragNorm, event);
             AG.notifyPresetDirty();
             AG.draw();
         });
 
         document.addEventListener('mouseup', function () {
+            const hint = document.getElementById('canvas-zoom-hint');
+            if (hint) hint.classList.remove('is-dragging');
             if (!AG.state.dragging) return;
             if (hasDragged && AG.history) {
                 const now = Date.now();

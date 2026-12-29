@@ -1,13 +1,13 @@
 function arkaGraphIsSpringTextPreset(presetId) {
-    return presetId === "swingingRotate" || presetId === "rubberBand";
+    return presetId === "swingingRotate" || presetId === "rubberBand" || presetId === "retailElasticPop" || presetId === "marqueeSnapBounce";
 }
 
 function arkaGraphIsPopTextPreset(presetId) {
-    return presetId === "overshootPop" || presetId === "chaoticRandom" || presetId === "shinobiStrike" || presetId === "spinPop" || presetId === "floatPop" || presetId === "scatterExplode" || presetId === "magneticSnap" || presetId === "spiralVortex" || presetId === "zoomDive3D" || presetId === "whipSwing" || presetId === "zoomRandom3D" || presetId === "zoomRotate3D" || presetId === "ransomSlap";
+    return presetId === "overshootPop" || presetId === "chaoticRandom" || presetId === "shinobiStrike" || presetId === "spinPop" || presetId === "floatPop" || presetId === "scatterExplode" || presetId === "magneticSnap" || presetId === "spiralVortex" || presetId === "zoomDive3D" || presetId === "whipSwing" || presetId === "zoomRandom3D" || presetId === "zoomRotate3D" || presetId === "ransomSlap" || presetId === "nikeWhipPunch" || presetId === "billboardFlip3D" || presetId === "squashAdStamp" || presetId === "kineticItalicRush" || presetId === "flashAdSnap";
 }
 
 function arkaGraphIsRandomTextPreset(presetId) {
-    return presetId === "chaoticRandom" || presetId === "cyberCoding" || presetId === "cyberDataGlitch" || presetId === "scatterExplode" || presetId === "neonPulse" || presetId === "datamoshTear" || presetId === "zoomRandom3D" || presetId === "ransomSlap";
+    return presetId === "chaoticRandom" || presetId === "cyberCoding" || presetId === "cyberDataGlitch" || presetId === "scatterExplode" || presetId === "neonPulse" || presetId === "datamoshTear" || presetId === "zoomRandom3D" || presetId === "ransomSlap" || presetId === "cinemaFadeDrift";
 }
 
 function arkaGraphIsStepTextPreset(presetId) {

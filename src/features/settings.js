@@ -34,6 +34,12 @@
         if (!isGhostEnabled()) AG.state.referenceCurve = null;
     }
 
+    function applySettingsLanguageCopy(settings) {
+        if (AG.i18n && typeof AG.i18n.applyLanguage === 'function') {
+            AG.i18n.applyLanguage(settings && settings.features ? settings.features.language : 'en');
+        }
+    }
+
     function initSettingsFeatures() {
         AG.settingsPanel = window.ArkaGraphSettingsPanel({
             initialSettings: AG.currentSettings,
@@ -42,7 +48,11 @@
             closeButtons: [AG.dom.settingsCloseButton, AG.dom.settingsDoneButton],
             enableMirror: AG.dom.settingsEnableMirror,
             enableGhost: AG.dom.settingsEnableGhost,
+            reducedMotion: AG.dom.settingsReducedMotion,
             undoModeButtons: AG.dom.settingsUndoModeButtons,
+            categoryLayoutButtons: AG.dom.settingsCategoryLayoutButtons,
+            languageButtons: AG.dom.settingsLanguageButtons,
+            tutorialModeToggle: AG.dom.settingsTutorialMode,
             backgroundEnabled: AG.dom.settingsBackgroundEnabled,
             backgroundInput: AG.dom.settingsBackgroundInput,
             backgroundChoose: AG.dom.settingsBackgroundChoose,
@@ -59,6 +69,9 @@
                 AG.currentSettings = nextSettings;
                 applyGraphBackground();
                 refreshFeatureVisibility();
+                applySettingsLanguageCopy(nextSettings);
+                if (typeof AG.syncCategoryLayoutCounts === 'function') AG.syncCategoryLayoutCounts();
+                if (AG.tutorial && AG.tutorial.isOpen()) AG.tutorial.renderStep();
                 if (AG.presetManager) AG.presetManager.refresh();
                 if (window.ArkaGraphShortcuts && window.ArkaGraphShortcuts.syncUiTags) {
                     window.ArkaGraphShortcuts.syncUiTags();
@@ -70,6 +83,7 @@
             }
         });
         AG.currentSettings = AG.settingsPanel.getSettings();
+        applySettingsLanguageCopy(AG.currentSettings);
         AG.setToolIcons();
         applyGraphBackground();
         refreshFeatureVisibility();

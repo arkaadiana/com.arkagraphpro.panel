@@ -30,17 +30,19 @@
         }
         inputEl.value = value;
         if (id === 'posterize-fps') {
-            valEl.textContent = (Number(value) <= 0) ? 'OFF' : (Math.round(Number(value)) + ' FPS');
+            valEl.textContent = (Number(value) <= 0) ? 'Off' : (Math.round(Number(value)) + ' FPS');
         } else {
             valEl.textContent = Number(value).toFixed(AG.sliderBindings[id].digits);
+        }
+        if (typeof AG.syncSliderFill === 'function') {
+            AG.syncSliderFill(inputEl);
         }
     }
 
     function syncBezierModeButtons() {
-        const label = document.querySelector('#canvas-header .section-label');
-        if (label) label.textContent = AG.state.params.bezier.mode === 'speed' ? 'SPEED_GRAPH' : 'VALUE_GRAPH';
-        document.querySelectorAll('#bezier-mode .seg-btn').forEach(function (btn) {
-            btn.classList.toggle('active', btn.dataset.bmode === AG.state.params.bezier.mode);
+        const isSpeed = AG.state.engine === 'bezier' && AG.state.params.bezier.mode === 'speed';
+        document.querySelectorAll('#header-bezier-mode .seg-btn, #bezier-mode .seg-btn').forEach(function (btn) {
+            btn.classList.toggle('active', btn.dataset.bmode === (isSpeed ? 'speed' : 'value'));
         });
     }
 
@@ -62,11 +64,37 @@
 
     AG.inputSyncMap = {
         bezier: function () {
-            setSliderValue('bz-x1', AG.state.params.bezier.x1);
-            setSliderValue('bz-y1', AG.state.params.bezier.y1);
-            setSliderValue('bz-x2', AG.state.params.bezier.x2);
-            setSliderValue('bz-y2', AG.state.params.bezier.y2);
+            const bz = AG.state.params.bezier;
+            setSliderValue('bz-x1', bz.x1);
+            setSliderValue('bz-y1', bz.y1);
+            setSliderValue('bz-x2', bz.x2);
+            setSliderValue('bz-y2', bz.y2);
             syncBezierModeButtons();
+            const readout = document.getElementById('bz-influence-readout');
+            if (readout) {
+                const outPct = Math.round(Math.max(0.1, Math.min(100, bz.x1 * 100)));
+                const inPct = Math.round(Math.max(0.1, Math.min(100, (1 - bz.x2) * 100)));
+                readout.textContent = 'Out ' + outPct + '% · In ' + inPct + '%';
+            }
+            const cssInput = document.getElementById('bz-css-input');
+            if (cssInput && document.activeElement !== cssInput) {
+                cssInput.value = 'cubic-bezier(' + Number(bz.x1).toFixed(2) + ', ' + Number(bz.y1).toFixed(2) + ', ' + Number(bz.x2).toFixed(2) + ', ' + Number(bz.y2).toFixed(2) + ')';
+            }
+            const symBtn = document.getElementById('btn-bz-sym');
+            if (symBtn) {
+                const isSym = Math.abs(bz.x2 - (1 - bz.x1)) < 0.015 && Math.abs(bz.y2 - (1 - bz.y1)) < 0.015;
+                symBtn.classList.toggle('active', isSym);
+            }
+            const flatBtn = document.getElementById('btn-bz-flat');
+            if (flatBtn) {
+                const isFlat = Math.abs(bz.y1) < 0.015 && Math.abs(bz.y2 - 1) < 0.015;
+                flatBtn.classList.toggle('active', isFlat);
+            }
+            const snapBtn = document.getElementById('btn-bz-snap');
+            if (snapBtn) {
+                const isSnap = Math.abs(bz.x1 - 0.85) < 0.015 && Math.abs(bz.y1) < 0.015 && Math.abs(bz.x2 - 0.15) < 0.015 && Math.abs(bz.y2 - 1) < 0.015;
+                snapBtn.classList.toggle('active', isSnap);
+            }
         },
         elastic: function () {
             setSliderValue('el-amp', AG.state.params.elastic.amplitude);
@@ -94,9 +122,10 @@
 
     function syncCurrentInputs() {
         if (AG.inputSyncMap[AG.state.engine]) AG.inputSyncMap[AG.state.engine]();
+        syncBezierModeButtons();
         setSliderValue('posterize-fps', AG.state.posterizeFps || 0);
-        const label = document.querySelector('#canvas-header .section-label');
-        if (label) label.textContent = AG.state.engine === 'bezier' && AG.state.params.bezier.mode === 'speed' ? 'SPEED_GRAPH' : 'VALUE_GRAPH';
+        setSliderValue('bake-steps', AG.state.bakeSteps || 30);
+        if (typeof AG.updateModifierBadge === 'function') AG.updateModifierBadge();
     }
 
     function bindSliderEvents() {
@@ -124,6 +153,11 @@
                     }
                     AG.notifyPresetDirty();
                     AG.draw();
+                } else if (typeof AG.updateModifierBadge === 'function') {
+                    AG.updateModifierBadge();
+                }
+                if (id === 'posterize-fps' && typeof AG.updateModifierBadge === 'function') {
+                    AG.updateModifierBadge();
                 }
             });
             el.addEventListener('change', function () {

@@ -3,6 +3,7 @@
     const AG = window.AG;
 
     let currentTextCategory = 'all';
+    let currentTextGranularity = 'all';
     let currentEffectCategory = 'all';
     let currentLayoutCategory = 'all';
     let currentTextSearch = '';
@@ -572,6 +573,9 @@
         if (AG.dom.fxcutView) {
             AG.dom.fxcutView.classList.toggle('hidden', view !== 'fxcut');
         }
+        if (AG.dom.vaultSubView) {
+            AG.dom.vaultSubView.classList.toggle('hidden', view !== 'vault');
+        }
         AG.dom.mainViewTabs.forEach(function (tab) {
             tab.classList.toggle('active', tab.dataset.view === view);
         });
@@ -587,12 +591,14 @@
             AG.resizeCanvas();
             if (typeof AG.draw === 'function') AG.draw();
         }
+        if (view !== 'vault' && AG.sfx && typeof AG.sfx.stopPlayback === 'function') {
+            AG.sfx.stopPlayback();
+        }
         if (view === 'fxcut') {
-            if (AG.state.activeFxCutSubView === 'vault') {
-                if (AG.vault && typeof AG.vault.onEnterView === 'function') AG.vault.onEnterView();
-            } else {
-                updateFxCutPreview();
-            }
+            updateFxCutPreview();
+        }
+        if (view === 'vault') {
+            if (AG.vault && typeof AG.vault.onEnterView === 'function') AG.vault.onEnterView();
         }
 
         // Memory leak & CPU optimization: only run Shake RAF loop when Shake view is active
@@ -683,6 +689,8 @@
             }
             if (subView === 'layout' && AG.state.selectedTextLayoutId) {
                 selectTextLayout(AG.state.selectedTextLayoutId);
+            } else if (subView === 'split' && typeof AG.updateSplitPreview === 'function') {
+                AG.updateSplitPreview();
             }
         }
     }
@@ -755,6 +763,7 @@
             slider.addEventListener('input', function (e) {
                 const num = parseFloat(e.target.value);
                 valSpan.textContent = (unit === 's') ? num.toFixed(2) + 's' : (num + (unit || ''));
+                if (typeof AG.syncSliderFill === 'function') AG.syncSliderFill(slider);
                 onChange(num);
                 const dir = (preset.directional) ? getDirection(preset.id, preset.defaultDirection) : null;
                 updatePreview(preset.id, dir);
@@ -763,6 +772,7 @@
             col.appendChild(row);
             col.appendChild(slider);
             parent.appendChild(col);
+            if (typeof AG.syncSliderFill === 'function') AG.syncSliderFill(slider);
         }
 
         function addSegBtnCol(parent, label, options, currentValue, onChange) {
@@ -989,7 +999,7 @@
             }, '%');
         }
 
-        if (Array.isArray(anim.position)) {
+        if (Array.isArray(anim.position) && (preset.directional || Math.abs(anim.position[0] || 0) > 0 || Math.abs(anim.position[1] || 0) > 0)) {
             const defDist = Math.round(Math.sqrt(Math.pow(anim.position[0] || 0, 2) + Math.pow(anim.position[1] || 0, 2))) || (preset.directional ? 100 : 50);
             const curDist = (overrides.positionDist !== undefined) ? overrides.positionDist : defDist;
             addSliderCol(grid, 'OFFSET DIST', curDist + 'px', 10, 400, 5, curDist, function (val) {
@@ -1009,6 +1019,20 @@
                 overrides.positionZ = val;
                 AG.state.textPresetOverrides[preset.id] = overrides;
             }, '');
+        }
+
+        if (Array.isArray(anim.blur)) {
+            const defBx = Number(anim.blur[0] || 0);
+            const defBy = Number(anim.blur[1] || 0);
+            const defBlur = Math.max(defBx, defBy);
+            const curBlurArr = Array.isArray(overrides.blur) ? overrides.blur : anim.blur;
+            const curBlur = Math.max(Number(curBlurArr[0] || 0), Number(curBlurArr[1] || 0));
+            addSliderCol(grid, 'BLUR', curBlur + 'px', 0, 60, 2, curBlur, function (val) {
+                const ratioX = defBlur > 0 ? (defBx / defBlur) : 1;
+                const ratioY = defBlur > 0 ? (defBy / defBlur) : 1;
+                overrides.blur = [Math.round(val * ratioX), Math.round(val * ratioY)];
+                AG.state.textPresetOverrides[preset.id] = overrides;
+            }, 'px');
         }
     }
 
@@ -1046,7 +1070,7 @@
         }
         tweakCard.classList.remove('hidden');
         try {
-            tweakCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            tweakCard.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
         } catch (e) {}
     }
 
@@ -1181,6 +1205,11 @@
         card.addEventListener('click', function () {
             selectTextPreset(preset.id, true);
         });
+        card.addEventListener('contextmenu', function (e) {
+            if (AG.customCats) {
+                AG.customCats.openCardContextMenu(e, 'text_anim', preset.id, null, ['Clean', 'Kinetic', 'Ads / Pro', 'Collage', 'AMV'], renderTextPresetCards);
+            }
+        });
 
         return card;
     }
@@ -1230,6 +1259,11 @@
         card.addEventListener('click', function () {
             selectTextEffect(effect.id);
         });
+        card.addEventListener('contextmenu', function (e) {
+            if (AG.customCats) {
+                AG.customCats.openCardContextMenu(e, 'text_effect', effect.id, null, ['Glow & Light', 'Kinetic & Warp', 'Glitch & Tech', 'Audio Reactive'], renderTextEffectCards);
+            }
+        });
 
         return card;
     }
@@ -1254,9 +1288,21 @@
             return presetsObj[key];
         });
 
+        const isCustomTextCat = currentTextCategory.indexOf('custom:') === 0;
+        const customTextCatName = isCustomTextCat ? currentTextCategory.slice(7) : '';
+
         const filtered = presetsList.filter(function (preset) {
             if (currentTextCategory === 'fav' && !textFavorites.includes(preset.id)) return false;
-            if (currentTextCategory !== 'all' && currentTextCategory !== 'fav' && preset.category !== currentTextCategory) return false;
+            if (isCustomTextCat) {
+                if (!AG.customCats || !AG.customCats.hasItem('text_anim', customTextCatName, preset.id)) return false;
+            } else if (currentTextCategory !== 'all' && currentTextCategory !== 'fav' && preset.category !== currentTextCategory) return false;
+
+            if (currentTextGranularity !== 'all') {
+                const b = preset.advanced && preset.advanced.basedOn ? Number(preset.advanced.basedOn) : 1;
+                if (currentTextGranularity === 'char' && b !== 1 && b !== 2) return false;
+                if (currentTextGranularity === 'word' && b !== 3) return false;
+                if (currentTextGranularity === 'line' && b !== 4) return false;
+            }
 
             if (currentTextSearch !== '') {
                 const s = currentTextSearch.toLowerCase();
@@ -1275,13 +1321,47 @@
             return 0;
         });
 
+        const textCountBadge = document.getElementById('text-count-badge');
+        if (textCountBadge) textCountBadge.textContent = String(filtered.length);
+
+        if (isCustomTextCat && AG.customCats) {
+            AG.dom.textPresetGrid.appendChild(AG.customCats.buildCustomFilterBanner(
+                'text_anim',
+                customTextCatName,
+                function () {
+                    return presetsList.map(function (p) { return { id: p.id, name: p.name, meta: p.category }; });
+                },
+                renderTextPresetCards,
+                function () {
+                    currentTextCategory = 'all';
+                    const allBtn = document.querySelector('#text-category-tabs .cat-btn[data-cat="all"]');
+                    if (allBtn) allBtn.classList.add('active');
+                    renderTextPresetCards();
+                }
+            ));
+        }
+
+        function appendGridEmptyState(containerEl, isFav, isCustom, singularNoun, pluralNoun) {
+            const title = isFav ? 'No favorites yet' : (isCustom ? 'Empty category' : ('No matching ' + pluralNoun));
+            const desc = isFav
+                ? ('Click \u2605 on any ' + singularNoun + ' to save it here.')
+                : (isCustom
+                    ? 'Click + Add Items above or right-click any item to add it here.'
+                    : 'Try another keyword or clear active filters.');
+            const icon = isFav ? 'star' : (isCustom ? 'folder' : 'search');
+            if (typeof AG.createEmptyState === 'function') {
+                containerEl.appendChild(AG.createEmptyState({ icon: icon, title: title, description: desc }));
+                return;
+            }
+            const fallbackEl = document.createElement('div');
+            fallbackEl.className = 'ag-empty-state';
+            fallbackEl.innerHTML = '<div class="ag-empty-title">' + title + '</div><div class="ag-empty-desc">' + desc + '</div>';
+            containerEl.appendChild(fallbackEl);
+        }
+
         if (filtered.length === 0) {
-            const emptyEl = document.createElement('div');
-            emptyEl.style.cssText = 'grid-column: 1 / -1; text-align: center; padding: 24px 12px; color: var(--text2); font-size: 9px;';
-            emptyEl.textContent = (currentTextCategory === 'fav')
-                ? 'No favorite presets yet. Click ★ on any preset to save it here.'
-                : 'No presets found.';
-            AG.dom.textPresetGrid.appendChild(emptyEl);
+            appendGridEmptyState(AG.dom.textPresetGrid, currentTextCategory === 'fav', isCustomTextCat, 'preset', 'presets');
+            if (typeof AG.syncCategoryLayoutCounts === 'function') AG.syncCategoryLayoutCounts();
             if (tweakCard) tweakCard.classList.add('hidden');
             return;
         }
@@ -1290,6 +1370,13 @@
             const card = createTextPresetCard(preset);
             AG.dom.textPresetGrid.appendChild(card);
         });
+
+        if (typeof AG.observeGridCards === 'function') {
+            AG.observeGridCards(AG.dom.textPresetGrid, '.preset-card');
+        }
+        if (typeof AG.syncCategoryLayoutCounts === 'function') {
+            AG.syncCategoryLayoutCounts();
+        }
 
         const activeId = AG.state.selectedTextPresetId;
         const currentTweakCard = document.getElementById('text-preset-tweak-card');
@@ -1314,9 +1401,14 @@
             return effectsObj[key];
         });
 
+        const isCustomEffCat = currentEffectCategory.indexOf('custom:') === 0;
+        const customEffCatName = isCustomEffCat ? currentEffectCategory.slice(7) : '';
+
         const filtered = effectsList.filter(function (effect) {
             if (currentEffectCategory === 'fav' && !effectFavorites.includes(effect.id)) return false;
-            if (currentEffectCategory !== 'all' && currentEffectCategory !== 'fav' && effect.category !== currentEffectCategory) return false;
+            if (isCustomEffCat) {
+                if (!AG.customCats || !AG.customCats.hasItem('text_effect', customEffCatName, effect.id)) return false;
+            } else if (currentEffectCategory !== 'all' && currentEffectCategory !== 'fav' && effect.category !== currentEffectCategory) return false;
 
             if (currentEffectSearch !== '') {
                 const s = currentEffectSearch.toLowerCase();
@@ -1335,13 +1427,45 @@
             return 0;
         });
 
+        const effectCountBadge = document.getElementById('effect-count-badge');
+        if (effectCountBadge) effectCountBadge.textContent = String(filtered.length);
+
+        if (isCustomEffCat && AG.customCats) {
+            AG.dom.textEffectGrid.appendChild(AG.customCats.buildCustomFilterBanner(
+                'text_effect',
+                customEffCatName,
+                function () {
+                    return effectsList.map(function (e) { return { id: e.id, name: e.name, meta: e.badge || e.category }; });
+                },
+                renderTextEffectCards,
+                function () {
+                    currentEffectCategory = 'all';
+                    const allBtn = document.querySelector('#effect-category-tabs .cat-btn[data-effect-cat="all"]');
+                    if (allBtn) allBtn.classList.add('active');
+                    renderTextEffectCards();
+                }
+            ));
+        }
+
         if (filtered.length === 0) {
-            const emptyEl = document.createElement('div');
-            emptyEl.style.cssText = 'grid-column: 1 / -1; text-align: center; padding: 24px 12px; color: var(--text2); font-size: 9px;';
-            emptyEl.textContent = (currentEffectCategory === 'fav')
-                ? 'No favorite effects yet. Click ★ on any effect to save it here.'
-                : 'No effects found.';
-            AG.dom.textEffectGrid.appendChild(emptyEl);
+            const emptyTitle = currentEffectCategory === 'fav'
+                ? 'No favorites yet'
+                : (isCustomEffCat ? 'Empty category' : 'No matching effects');
+            const emptyDesc = currentEffectCategory === 'fav'
+                ? 'Click \u2605 on any effect to save it here.'
+                : (isCustomEffCat
+                    ? 'Click + Add Items above or right-click any item to add it here.'
+                    : 'Try another keyword or clear active filters.');
+            const emptyIcon = currentEffectCategory === 'fav' ? 'star' : (isCustomEffCat ? 'folder' : 'search');
+            if (typeof AG.createEmptyState === 'function') {
+                AG.dom.textEffectGrid.appendChild(AG.createEmptyState({ icon: emptyIcon, title: emptyTitle, description: emptyDesc }));
+            } else {
+                const emptyEl = document.createElement('div');
+                emptyEl.className = 'ag-empty-state';
+                emptyEl.innerHTML = '<div class="ag-empty-title">' + emptyTitle + '</div><div class="ag-empty-desc">' + emptyDesc + '</div>';
+                AG.dom.textEffectGrid.appendChild(emptyEl);
+            }
+            if (typeof AG.syncCategoryLayoutCounts === 'function') AG.syncCategoryLayoutCounts();
             return;
         }
 
@@ -1349,6 +1473,13 @@
             const card = createTextEffectCard(effect);
             AG.dom.textEffectGrid.appendChild(card);
         });
+
+        if (typeof AG.observeGridCards === 'function') {
+            AG.observeGridCards(AG.dom.textEffectGrid, '.preset-card');
+        }
+        if (typeof AG.syncCategoryLayoutCounts === 'function') {
+            AG.syncCategoryLayoutCounts();
+        }
     }
 
     function handleApplyText() {
@@ -1489,6 +1620,11 @@
             selectTextLayout(layout.id);
             handleApplyLayout();
         });
+        card.addEventListener('contextmenu', function (e) {
+            if (AG.customCats) {
+                AG.customCats.openCardContextMenu(e, 'text_layout', layout.id, null, ['Editorial', 'Title', 'Minimal', 'Card', 'Poster'], renderTextLayoutCards);
+            }
+        });
 
         return card;
     }
@@ -1501,9 +1637,14 @@
             return layoutsObj[key];
         });
 
+        const isCustomLayCat = currentLayoutCategory.indexOf('custom:') === 0;
+        const customLayCatName = isCustomLayCat ? currentLayoutCategory.slice(7) : '';
+
         const filtered = layoutsList.filter(function (layout) {
             if (currentLayoutCategory === 'fav' && !layoutFavorites.includes(layout.id)) return false;
-            if (currentLayoutCategory !== 'all' && currentLayoutCategory !== 'fav' && layout.category !== currentLayoutCategory) return false;
+            if (isCustomLayCat) {
+                if (!AG.customCats || !AG.customCats.hasItem('text_layout', customLayCatName, layout.id)) return false;
+            } else if (currentLayoutCategory !== 'all' && currentLayoutCategory !== 'fav' && layout.category !== currentLayoutCategory) return false;
 
             if (currentLayoutSearch !== '') {
                 const s = currentLayoutSearch.toLowerCase();
@@ -1522,13 +1663,45 @@
             return 0;
         });
 
+        const layoutCountBadge = document.getElementById('layout-count-badge');
+        if (layoutCountBadge) layoutCountBadge.textContent = String(filtered.length);
+
+        if (isCustomLayCat && AG.customCats) {
+            AG.dom.textLayoutGrid.appendChild(AG.customCats.buildCustomFilterBanner(
+                'text_layout',
+                customLayCatName,
+                function () {
+                    return layoutsList.map(function (l) { return { id: l.id, name: l.name, meta: l.category }; });
+                },
+                renderTextLayoutCards,
+                function () {
+                    currentLayoutCategory = 'all';
+                    const allBtn = document.querySelector('#layout-category-tabs .cat-btn[data-layout-cat="all"]');
+                    if (allBtn) allBtn.classList.add('active');
+                    renderTextLayoutCards();
+                }
+            ));
+        }
+
         if (filtered.length === 0) {
-            const emptyEl = document.createElement('div');
-            emptyEl.style.cssText = 'grid-column: 1 / -1; text-align: center; padding: 24px 12px; color: var(--text2); font-size: 9px;';
-            emptyEl.textContent = (currentLayoutCategory === 'fav')
-                ? 'No favorite layouts yet. Click ★ on any layout to save it here.'
-                : 'No layouts found.';
-            AG.dom.textLayoutGrid.appendChild(emptyEl);
+            const emptyTitle = currentLayoutCategory === 'fav'
+                ? 'No favorites yet'
+                : (isCustomLayCat ? 'Empty category' : 'No matching layouts');
+            const emptyDesc = currentLayoutCategory === 'fav'
+                ? 'Click \u2605 on any layout to save it here.'
+                : (isCustomLayCat
+                    ? 'Click + Add Items above or right-click any item to add it here.'
+                    : 'Try another keyword or clear active filters.');
+            const emptyIcon = currentLayoutCategory === 'fav' ? 'star' : (isCustomLayCat ? 'folder' : 'search');
+            if (typeof AG.createEmptyState === 'function') {
+                AG.dom.textLayoutGrid.appendChild(AG.createEmptyState({ icon: emptyIcon, title: emptyTitle, description: emptyDesc }));
+            } else {
+                const emptyEl = document.createElement('div');
+                emptyEl.className = 'ag-empty-state';
+                emptyEl.innerHTML = '<div class="ag-empty-title">' + emptyTitle + '</div><div class="ag-empty-desc">' + emptyDesc + '</div>';
+                AG.dom.textLayoutGrid.appendChild(emptyEl);
+            }
+            if (typeof AG.syncCategoryLayoutCounts === 'function') AG.syncCategoryLayoutCounts();
             return;
         }
 
@@ -1536,6 +1709,13 @@
             const card = createTextLayoutCard(layout);
             AG.dom.textLayoutGrid.appendChild(card);
         });
+
+        if (typeof AG.observeGridCards === 'function') {
+            AG.observeGridCards(AG.dom.textLayoutGrid, '.preset-card');
+        }
+        if (typeof AG.syncCategoryLayoutCounts === 'function') {
+            AG.syncCategoryLayoutCounts();
+        }
 
         const activeId = AG.state.selectedTextLayoutId;
         if (activeId && AG.state.activeTextSubView === 'layout') {
@@ -1703,6 +1883,19 @@
                 '</path>' +
                 '</svg>' +
                 '</div>';
+        } else if (id === 'haloCircle') {
+            stage.innerHTML =
+                '<div style="position:relative;display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;">' +
+                '<svg width="144" height="58" viewBox="0 0 144 58" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:scale(' + scaleMult + ');">' + brushDefs +
+                '<ellipse filter="url(#ag-brush-grit)" cx="72" cy="29" rx="64" ry="22" fill="none" stroke="' + color + '" stroke-width="' + svgStroke + '" stroke-linecap="round" stroke-dasharray="290">' +
+                '<animate attributeName="stroke-dashoffset" values="290;0;0;290" keyTimes="0;' + brushDrawEndKT + ';0.85;1" dur="2.1s" repeatCount="indefinite"/>' +
+                '</ellipse>' +
+                '<path filter="url(#ag-brush-grit)" d="M44 10 Q 108 6, 126 32 Q 110 50, 56 48" fill="none" stroke="' + color2 + '" stroke-width="' + svgStrokeSub + '" stroke-linecap="round" stroke-dasharray="200">' +
+                '<animate attributeName="stroke-dashoffset" values="200;200;0;0;200" keyTimes="0;0.14;' + brushDrawEndKT + ';0.85;1" dur="2.1s" repeatCount="indefinite"/>' +
+                '</path>' +
+                '</svg>' +
+                '<span style="position:relative;z-index:2;font-weight:800;font-size:17px;letter-spacing:2px;color:#fff;">FOCUS</span>' +
+                '</div>';
         } else if (id === 'connectingLines') {
             const dotR = (3.8 * parseFloat(scaleMult)).toFixed(1);
             stage.innerHTML =
@@ -1789,6 +1982,15 @@
                 '<div style="position:absolute;z-index:3;top:-6px;left:-10px;width:34px;height:' + tapeH + 'px;background:' + color + ';opacity:0.88;transform:rotate(-32deg);filter:url(#ag-torn-edge);"></div>' +
                 '<div style="position:absolute;z-index:3;bottom:-6px;right:-10px;width:34px;height:' + tapeH + 'px;background:' + color + ';opacity:0.88;transform:rotate(-32deg);filter:url(#ag-torn-edge);"></div>' +
                 '<span style="position:relative;z-index:2;font-weight:800;font-size:14px;letter-spacing:2px;color:#fff;">TAPED CUTOUT</span>' +
+                '</div>';
+        } else if (id === 'stampFrameCutout') {
+            const padPx = Math.round((ov.paddingPx !== undefined ? ov.paddingPx : 20) * 0.45);
+            const bdrPx = Math.max(1, Math.round((ov.borderPx !== undefined ? ov.borderPx : 3) * 0.85));
+            const tilt = ov.tiltDeg !== undefined ? ov.tiltDeg : -2;
+            stage.innerHTML = tornDefs +
+                '<div style="position:relative;display:inline-flex;align-items:center;justify-content:center;padding:' + (padPx + 4) + 'px ' + Math.round(padPx * 2.1 + 6) + 'px;transform:rotate(' + tilt + 'deg);">' +
+                '<div style="position:absolute;inset:0;background:' + color + ';border:' + bdrPx + 'px dotted ' + color2 + ';filter:url(#ag-torn-edge);box-shadow:3px 5px 14px rgba(0,0,0,0.6);"></div>' +
+                '<div style="position:relative;z-index:2;padding:3px 8px;border:1px solid ' + color2 + ';color:' + color2 + ';font-weight:900;font-size:12px;letter-spacing:2px;">STAMP CUT</div>' +
                 '</div>';
         } else if (id === 'ransomWordHighlight') {
             const padPx = Math.round((ov.paddingPx !== undefined ? ov.paddingPx : 14) * 0.45);
@@ -1954,6 +2156,22 @@
                 '<div class="ag-trans-stage">' +
                 '<div class="ag-trans-viewport" style="animation:agDynShutterJump ' + loopDurSec + ' steps(1) infinite;">' + dualSceneHtml + '</div>' +
                 '</div>';
+        } else if (id === 'chromaticRgbCut') {
+            const prSc = (1 + 0.20 * powerMult).toFixed(3);
+            const prRot = (3.5 * powerMult).toFixed(1);
+            const prSplit = Math.round(7 * blurMult);
+            const prBlur = (2.2 * blurMult).toFixed(1);
+            const dynStyle = '<style>' +
+                '@keyframes agDynPrismCut{' +
+                '0%,30%{transform:scale(1) rotate(0deg);filter:blur(0px);text-shadow:none;}' +
+                '48%{transform:scale(' + prSc + ') rotate(' + prRot + 'deg);filter:blur(' + prBlur + 'px) contrast(1.18);text-shadow:-' + prSplit + 'px 0 rgba(255,48,80,0.9),' + prSplit + 'px 0 rgba(48,220,255,0.9);}' +
+                '68%,100%{transform:scale(1) rotate(0deg);filter:blur(0px);text-shadow:none;}' +
+                '}' +
+                '</style>';
+            stage.innerHTML = dynStyle +
+                '<div class="ag-trans-stage">' +
+                '<div class="ag-trans-viewport" style="animation:agDynPrismCut ' + loopDurSec + ' ' + stepTiming + ' infinite;">' + dualSceneHtml + '</div>' +
+                '</div>';
         } else if (id === 'zineMasterLook') {
             const grainPct = ov.grainPct !== undefined ? ov.grainPct : 8;
             const grainOp = Math.min(0.85, (grainPct / 16)).toFixed(2);
@@ -2006,6 +2224,7 @@
             slider.addEventListener('input', function (e) {
                 const num = parseFloat(e.target.value);
                 valSpan.textContent = num + (unit || '');
+                if (typeof AG.syncSliderFill === 'function') AG.syncSliderFill(slider);
                 onChange(num);
                 updateFxCutPreview();
             });
@@ -2013,6 +2232,7 @@
             col.appendChild(row);
             col.appendChild(slider);
             grid.appendChild(col);
+            if (typeof AG.syncSliderFill === 'function') AG.syncSliderFill(slider);
         }
 
         if (preset.category === 'doodle') {
@@ -2171,7 +2391,7 @@
 
         if (shouldScroll) {
             try {
-                tweakCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                tweakCard.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
             } catch (e) {}
         }
     }
@@ -2268,12 +2488,16 @@
         grid.innerHTML = '';
 
         const subCat = AG.state.activeFxCutSubView || 'doodle';
+        const fxScope = 'studio_' + subCat;
         const list = window.FXCUT_PRESETS || [];
         const q = (currentFxCutSearch || '').toLowerCase().trim();
+        const isCustomFxCat = currentFxCutCategory.indexOf('custom:') === 0;
+        const customFxCatName = isCustomFxCat ? currentFxCutCategory.slice(7) : '';
 
         const filtered = list.filter(function (item) {
             if (item.category !== subCat) return false;
             if (currentFxCutCategory === 'fav' && !fxCutFavorites.includes(item.id)) return false;
+            if (isCustomFxCat && (!AG.customCats || !AG.customCats.hasItem(fxScope, customFxCatName, item.id))) return false;
             if (q && !item.title.toLowerCase().includes(q) && !item.desc.toLowerCase().includes(q) && !item.tag.toLowerCase().includes(q)) {
                 return false;
             }
@@ -2287,14 +2511,49 @@
             return 0;
         });
 
+        const fxCutCountBadge = document.getElementById('fxcut-count-badge');
+        if (fxCutCountBadge) fxCutCountBadge.textContent = String(filtered.length);
+
+        if (isCustomFxCat && AG.customCats) {
+            grid.appendChild(AG.customCats.buildCustomFilterBanner(
+                fxScope,
+                customFxCatName,
+                function () {
+                    return list.filter(function (p) { return p.category === subCat; }).map(function (p) {
+                        return { id: p.id, name: p.title, meta: p.tag };
+                    });
+                },
+                renderFxCutCards,
+                function () {
+                    currentFxCutCategory = 'all';
+                    document.querySelectorAll('#fxcut-category-tabs .cat-btn').forEach(function (b) {
+                        b.classList.toggle('active', b.dataset.fxcutFilter === 'all');
+                    });
+                    renderFxCutCards();
+                }
+            ));
+        }
+
         if (filtered.length === 0) {
             if (tweakCard) tweakCard.classList.add('hidden');
-            const empty = document.createElement('div');
-            empty.style.cssText = 'grid-column: 1 / -1; text-align: center; padding: 24px 12px; color: var(--text2); font-size: 9px;';
-            empty.textContent = (currentFxCutCategory === 'fav')
-                ? 'No favorite presets yet. Click ★ on any preset to save it here.'
-                : 'No matching presets found.';
-            grid.appendChild(empty);
+            const emptyTitle = currentFxCutCategory === 'fav'
+                ? 'No favorites yet'
+                : (isCustomFxCat ? 'Empty category' : 'No matching presets');
+            const emptyDesc = currentFxCutCategory === 'fav'
+                ? 'Click \u2605 on any preset to save it here.'
+                : (isCustomFxCat
+                    ? 'Click + Add Items above or right-click any item to add it here.'
+                    : 'Try another keyword or clear active filters.');
+            const emptyIcon = currentFxCutCategory === 'fav' ? 'star' : (isCustomFxCat ? 'folder' : 'search');
+            if (typeof AG.createEmptyState === 'function') {
+                grid.appendChild(AG.createEmptyState({ icon: emptyIcon, title: emptyTitle, description: emptyDesc }));
+            } else {
+                const empty = document.createElement('div');
+                empty.className = 'ag-empty-state';
+                empty.innerHTML = '<div class="ag-empty-title">' + emptyTitle + '</div><div class="ag-empty-desc">' + emptyDesc + '</div>';
+                grid.appendChild(empty);
+            }
+            if (typeof AG.syncCategoryLayoutCounts === 'function') AG.syncCategoryLayoutCounts();
             return;
         }
 
@@ -2370,9 +2629,21 @@
                 selectFxCutPreset(item.id, false);
                 handleApplyFxCut();
             });
+            card.addEventListener('contextmenu', function (e) {
+                if (AG.customCats) {
+                    AG.customCats.openCardContextMenu(e, fxScope, item.id, null, [], renderFxCutCards);
+                }
+            });
 
             grid.appendChild(card);
         });
+
+        if (typeof AG.observeGridCards === 'function') {
+            AG.observeGridCards(grid, '.preset-card');
+        }
+        if (typeof AG.syncCategoryLayoutCounts === 'function') {
+            AG.syncCategoryLayoutCounts();
+        }
 
         const selectedPreset = findFxCutPreset(AG.state.selectedFxCutId);
         if (activeCardEl && selectedPreset) {
@@ -2383,7 +2654,7 @@
     }
 
     function setFxCutSubView(subCat) {
-        const validSubs = ['doodle', 'cutout', 'transition', 'vault'];
+        const validSubs = ['doodle', 'cutout', 'transition'];
         if (!subCat || !validSubs.includes(subCat)) subCat = 'doodle';
         AG.state.activeFxCutSubView = subCat;
 
@@ -2392,37 +2663,31 @@
             t.classList.toggle('active', t.dataset.fxcutSub === subCat);
         });
 
-        const isVault = subCat === 'vault';
         const monitorEl = AG.dom.fxcutPreviewMonitor || document.getElementById('fxcut-preview-monitor');
         const fxSubEl = AG.dom.fxcutSubView || document.getElementById('fxcut-sub-view');
-        const vaultEl = AG.dom.vaultSubView || document.getElementById('studio-subview-vault');
 
-        if (monitorEl) monitorEl.classList.toggle('hidden', isVault);
-        if (fxSubEl) fxSubEl.classList.toggle('hidden', isVault);
-        if (vaultEl) vaultEl.classList.toggle('hidden', !isVault);
-
-        if (isVault) {
-            if (AG.vault && typeof AG.vault.onEnterView === 'function') {
-                AG.vault.onEnterView();
-            }
-            return;
-        }
+        if (monitorEl) monitorEl.classList.remove('hidden');
+        if (fxSubEl) fxSubEl.classList.remove('hidden');
+        currentFxCutCategory = 'all';
+        document.querySelectorAll('#fxcut-category-tabs .cat-btn').forEach(function (b) {
+            b.classList.toggle('active', b.dataset.fxcutFilter === 'all');
+        });
 
         const secLabel = document.getElementById('fxcut-section-label');
         const secMeta = document.getElementById('fxcut-section-meta');
         const gridHeader = document.getElementById('fxcut-grid-header-label');
         if (subCat === 'doodle') {
-            if (secLabel) secLabel.textContent = 'BRUSH_DOODLES';
-            if (secMeta) secMeta.textContent = 'SHAPE PATH + BOIL';
-            if (gridHeader) gridHeader.textContent = 'BRUSH_PRESETS';
+            if (secLabel) secLabel.textContent = 'Brush Doodles';
+            if (secMeta) secMeta.textContent = 'Shape Path + Boil';
+            if (gridHeader) gridHeader.textContent = 'Brush Presets';
         } else if (subCat === 'cutout') {
-            if (secLabel) secLabel.textContent = 'COLLAGE_CUTOUTS';
-            if (secMeta) secMeta.textContent = 'PAPER & ECHO';
-            if (gridHeader) gridHeader.textContent = 'CUTOUT_PRESETS';
+            if (secLabel) secLabel.textContent = 'Collage Cutouts';
+            if (secMeta) secMeta.textContent = 'Paper & Echo';
+            if (gridHeader) gridHeader.textContent = 'Cutout Presets';
         } else if (subCat === 'transition') {
-            if (secLabel) secLabel.textContent = 'CUT_TRANSITIONS';
-            if (secMeta) secMeta.textContent = 'PLAYHEAD ADJ LAYER';
-            if (gridHeader) gridHeader.textContent = 'TRANSITION_PRESETS';
+            if (secLabel) secLabel.textContent = 'Cut Transitions';
+            if (secMeta) secMeta.textContent = 'Playhead Adj Layer';
+            if (gridHeader) gridHeader.textContent = 'Transition Presets';
         }
 
         const curPreset = findFxCutPreset(AG.state.selectedFxCutId);
@@ -2478,21 +2743,25 @@
             });
         });
 
-        const catBtns = document.querySelectorAll('#fxcut-category-tabs .cat-btn');
+        const catBtns = document.querySelectorAll('#fxcut-category-tabs .cat-btn:not(.ag-custom-cat-btn):not(.ag-cat-add-btn)');
         catBtns.forEach(function (btn) {
             btn.addEventListener('click', function () {
-                catBtns.forEach(function (b) { b.classList.remove('active'); });
+                document.querySelectorAll('#fxcut-category-tabs .cat-btn').forEach(function (b) { b.classList.remove('active'); });
                 btn.classList.add('active');
                 currentFxCutCategory = btn.dataset.fxcutFilter || btn.dataset.fxcutCat || 'all';
                 renderFxCutCards();
             });
         });
 
-        if (AG.dom.fxcutSearchInput) {
-            AG.dom.fxcutSearchInput.addEventListener('input', function (e) {
-                currentFxCutSearch = e.target.value;
-                renderFxCutCards();
-            });
+        if (AG.dom.fxcutSearchInput && typeof AG.bindFilterSearch === 'function') {
+            AG.bindFilterSearch(
+                AG.dom.fxcutSearchInput,
+                document.getElementById('fxcut-search-clear'),
+                function (val) {
+                    currentFxCutSearch = val;
+                    renderFxCutCards();
+                }
+            );
         }
 
         function applyFxCutHex(hex) {
@@ -2593,9 +2862,456 @@
         setFxCutSubView(AG.state.activeFxCutSubView || 'doodle');
     }
 
+    let activeGraphDrawer = null;
+
+    function updateModifierBadge() {
+        const dot = document.getElementById('modifiers-active-dot');
+        if (!dot) return;
+        const loopActive = typeof AG.isLoopActive === 'function' ? AG.isLoopActive() : false;
+        const posterizeOn = Number(AG.state.posterizeFps || 0) > 0;
+        dot.classList.toggle('hidden', !(loopActive || posterizeOn));
+    }
+
+    function setGraphDrawer(drawerKey) {
+        const valid = ['tune', 'modifiers', 'anchor'];
+        const next = valid.indexOf(drawerKey) !== -1 && activeGraphDrawer !== drawerKey ? drawerKey : null;
+        activeGraphDrawer = next;
+
+        document.querySelectorAll('#graph-drawer-strip .drawer-pill').forEach(function (btn) {
+            const isMatch = btn.dataset.drawer === next;
+            btn.classList.toggle('active', isMatch);
+            btn.setAttribute('aria-expanded', String(isMatch));
+        });
+
+        const container = document.getElementById('graph-drawer-tray');
+        if (container) {
+            container.scrollTop = 0;
+            container.classList.toggle('hidden', !next);
+        }
+
+        valid.forEach(function (key) {
+            const pane = document.getElementById('drawer-pane-' + key);
+            if (pane) pane.classList.toggle('hidden', key !== next);
+        });
+
+        if (typeof AG.setAnchorDrawerOpen === 'function') {
+            AG.setAnchorDrawerOpen(next === 'anchor');
+        }
+        if (next && typeof AG.syncAllSliderFills === 'function' && container) {
+            AG.syncAllSliderFills(container);
+        }
+        if (next && container) {
+            const scroller = document.getElementById('graph-scroll-content');
+            if (scroller) {
+                scroller.scrollLeft = 0;
+                const targetBottom = container.offsetTop + container.offsetHeight + 10;
+                const visibleBottom = scroller.scrollTop + scroller.clientHeight;
+                if (targetBottom > visibleBottom) {
+                    scroller.scrollTop = Math.max(0, targetBottom - scroller.clientHeight);
+                }
+            }
+        }
+        return activeGraphDrawer;
+    }
+
+    function setGraphViewMode(mode) {
+        const targetMode = mode === 'speed' ? 'speed' : 'value';
+        if (AG.state.engine !== 'bezier') {
+            if (targetMode === 'value') {
+                if (typeof AG.syncBezierModeButtons === 'function') AG.syncBezierModeButtons();
+                return;
+            }
+            if (typeof AG.setEngine === 'function') {
+                AG.setEngine('bezier', { skipHistory: true });
+            } else {
+                AG.state.engine = 'bezier';
+            }
+            if (AG.presetManager) {
+                AG.presetManager.setEngine('bezier');
+                AG.presetManager.clearActivePreset();
+            }
+        }
+        AG.state.params.bezier.mode = targetMode;
+        AG.state.manualZoom = false;
+        if (typeof AG.syncBezierModeButtons === 'function') AG.syncBezierModeButtons();
+        if (typeof AG.notifyPresetDirty === 'function') AG.notifyPresetDirty();
+        if (typeof AG.draw === 'function') AG.draw();
+        if (AG.history) AG.history.push('Graph View: ' + targetMode, 'baseline');
+    }
+
+    function toggleGraphViewMode() {
+        const isSpeed = AG.state.engine === 'bezier' && AG.state.params.bezier.mode === 'speed';
+        setGraphViewMode(isSpeed ? 'value' : 'speed');
+    }
+
+    AG.setGraphDrawer = setGraphDrawer;
+    AG.getGraphDrawer = function () { return activeGraphDrawer; };
+    AG.updateModifierBadge = updateModifierBadge;
+    AG.setGraphViewMode = setGraphViewMode;
+    AG.toggleGraphViewMode = toggleGraphViewMode;
+
     function bindUiEvents() {
         injectDirectionStyles();
         buildDirectionPicker();
+
+        document.querySelectorAll('#graph-drawer-strip .drawer-pill').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                setGraphDrawer(btn.dataset.drawer);
+            });
+        });
+
+        function copyTextToClipboard(text, okMsg) {
+            if (!text) return;
+            let copied = false;
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.cssText = 'position: fixed; top: -9999px; left: -9999px; opacity: 0;';
+                document.body.appendChild(ta);
+                ta.select();
+                copied = document.execCommand('copy');
+                document.body.removeChild(ta);
+            } catch (e) {}
+            if (copied) {
+                AG.setStatus(okMsg || 'COPIED ✓', 'ok');
+                return;
+            }
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(text).then(function () {
+                    AG.setStatus(okMsg || 'COPIED ✓', 'ok');
+                }).catch(function () {
+                    AG.setStatus('Copy failed', 'err');
+                });
+            }
+        }
+
+        function commitBezierTune(historyLabel) {
+            if (typeof AG.syncCurrentInputs === 'function') AG.syncCurrentInputs();
+            if (typeof AG.notifyPresetDirty === 'function') AG.notifyPresetDirty();
+            if (typeof AG.draw === 'function') AG.draw();
+            if (AG.history && historyLabel) AG.history.push(historyLabel, 'baseline');
+        }
+
+        const btnBzSym = document.getElementById('btn-bz-sym');
+        if (btnBzSym) {
+            btnBzSym.addEventListener('click', function () {
+                const bz = AG.state.params.bezier;
+                const nextX2 = Math.max(0, Math.min(1, Number((1 - bz.x1).toFixed(3))));
+                const nextY2 = Number((1 - bz.y1).toFixed(3));
+                if (Math.abs(bz.x2 - nextX2) < 0.005 && Math.abs(bz.y2 - nextY2) < 0.005) {
+                    AG.setStatus('Already symmetric', '');
+                    return;
+                }
+                if (typeof AG.captureReferenceCurve === 'function') AG.captureReferenceCurve();
+                bz.x2 = nextX2;
+                bz.y2 = nextY2;
+                commitBezierTune('Symmetric Bézier');
+                AG.setStatus('Symmetry mirrored ✓', 'ok');
+            });
+        }
+
+        const btnBzFlat = document.getElementById('btn-bz-flat');
+        if (btnBzFlat) {
+            btnBzFlat.addEventListener('click', function () {
+                const bz = AG.state.params.bezier;
+                if (Math.abs(bz.y1) < 0.005 && Math.abs(bz.y2 - 1) < 0.005) {
+                    AG.setStatus('Tangents already flat', '');
+                    return;
+                }
+                if (typeof AG.captureReferenceCurve === 'function') AG.captureReferenceCurve();
+                bz.y1 = 0;
+                bz.y2 = 1;
+                commitBezierTune('Flatten Tangents');
+                AG.setStatus('Tangents flattened ✓', 'ok');
+            });
+        }
+
+        const btnBzSnap = document.getElementById('btn-bz-snap');
+        if (btnBzSnap) {
+            btnBzSnap.addEventListener('click', function () {
+                if (typeof AG.captureReferenceCurve === 'function') AG.captureReferenceCurve();
+                const bz = AG.state.params.bezier;
+                bz.x1 = 0.85;
+                bz.y1 = 0;
+                bz.x2 = 0.15;
+                bz.y2 = 1;
+                commitBezierTune('Snap Bézier');
+                AG.setStatus('Snap ease applied ✓', 'ok');
+            });
+        }
+
+        const bzCssInput = document.getElementById('bz-css-input');
+        if (bzCssInput) {
+            function applyCssBezierText() {
+                const nums = String(bzCssInput.value || '').match(/-?\d*\.?\d+/g);
+                if (!nums || nums.length < 4) {
+                    if (typeof AG.syncCurrentInputs === 'function') AG.syncCurrentInputs();
+                    return;
+                }
+                const vals = nums.slice(0, 4).map(Number);
+                if (!vals.every(Number.isFinite)) {
+                    if (typeof AG.syncCurrentInputs === 'function') AG.syncCurrentInputs();
+                    return;
+                }
+                if (typeof AG.captureReferenceCurve === 'function') AG.captureReferenceCurve();
+                const bz = AG.state.params.bezier;
+                bz.x1 = Math.max(0, Math.min(1, vals[0]));
+                bz.y1 = vals[1];
+                bz.x2 = Math.max(0, Math.min(1, vals[2]));
+                bz.y2 = vals[3];
+                commitBezierTune('CSS Bézier');
+            }
+            bzCssInput.addEventListener('change', applyCssBezierText);
+            bzCssInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    applyCssBezierText();
+                    bzCssInput.blur();
+                }
+            });
+        }
+
+        const btnBzCopy = document.getElementById('btn-bz-copy');
+        if (btnBzCopy) {
+            btnBzCopy.addEventListener('click', function () {
+                const bz = AG.state.params.bezier;
+                const css = 'cubic-bezier(' + Number(bz.x1).toFixed(2) + ', ' + Number(bz.y1).toFixed(2) + ', ' + Number(bz.x2).toFixed(2) + ', ' + Number(bz.y2).toFixed(2) + ')';
+                copyTextToClipboard(css, 'CSS COPIED ✓');
+            });
+        }
+
+        function commitCustomAnchors(anchors, historyLabel) {
+            AG.state.params.custom.anchors = anchors;
+            if (AG.dom.customAnchorCount) AG.dom.customAnchorCount.textContent = String(anchors.length);
+            if (typeof AG.notifyPresetDirty === 'function') AG.notifyPresetDirty();
+            if (typeof AG.draw === 'function') AG.draw();
+            if (AG.history && historyLabel) AG.history.push(historyLabel, 'curve');
+        }
+
+        const btnCustomAdd = document.getElementById('btn-custom-add-node');
+        if (btnCustomAdd) {
+            btnCustomAdd.addEventListener('click', function () {
+                const customEng = window.ArkaGraphEngine && window.ArkaGraphEngine.get('custom');
+                if (!customEng) return;
+                const pts = customEng.preparePoints(AG.state.params.custom);
+                let bestIdx = 0;
+                let bestGap = -1;
+                for (let i = 0; i < pts.length - 1; i++) {
+                    const gap = pts[i + 1].t - pts[i].t;
+                    if (gap > bestGap) {
+                        bestGap = gap;
+                        bestIdx = i;
+                    }
+                }
+                if (bestGap < 0.02) return;
+                if (typeof AG.captureReferenceCurve === 'function') AG.captureReferenceCurve();
+                const midT = (pts[bestIdx].t + pts[bestIdx + 1].t) * 0.5;
+                const midV = customEng.hermite(pts, midT);
+                pts.push({ t: midT, v: midV });
+                pts.sort(function (a, b) { return a.t - b.t; });
+                commitCustomAnchors(pts, 'Add Custom Node');
+            });
+        }
+
+        const btnCustomRem = document.getElementById('btn-custom-rem-node');
+        if (btnCustomRem) {
+            btnCustomRem.addEventListener('click', function () {
+                const anchors = AG.state.params.custom.anchors;
+                if (!Array.isArray(anchors) || anchors.length <= 3) return;
+                let bestIdx = -1;
+                let bestDist = Infinity;
+                for (let i = 0; i < anchors.length; i++) {
+                    if (anchors[i].t <= 0 || anchors[i].t >= 1) continue;
+                    const dist = Math.abs(anchors[i].t - 0.5);
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        bestIdx = i;
+                    }
+                }
+                if (bestIdx === -1) return;
+                if (typeof AG.captureReferenceCurve === 'function') AG.captureReferenceCurve();
+                const next = anchors.slice();
+                next.splice(bestIdx, 1);
+                commitCustomAnchors(next, 'Remove Custom Node');
+            });
+        }
+
+        const btnCustomEqual = document.getElementById('btn-custom-equalize');
+        if (btnCustomEqual) {
+            btnCustomEqual.addEventListener('click', function () {
+                const customEng = window.ArkaGraphEngine && window.ArkaGraphEngine.get('custom');
+                if (!customEng) return;
+                const count = Math.max(3, (AG.state.params.custom.anchors || []).length);
+                if (typeof AG.captureReferenceCurve === 'function') AG.captureReferenceCurve();
+                const even = customEng.sample(count, AG.state.params.custom);
+                commitCustomAnchors(even, 'Equalize Custom Nodes');
+            });
+        }
+
+        const btnCustomSmooth = document.getElementById('btn-custom-smooth');
+        if (btnCustomSmooth) {
+            btnCustomSmooth.addEventListener('click', function () {
+                const customEng = window.ArkaGraphEngine && window.ArkaGraphEngine.get('custom');
+                if (!customEng) return;
+                const pts = customEng.preparePoints(AG.state.params.custom);
+                if (pts.length < 3) return;
+                if (typeof AG.captureReferenceCurve === 'function') AG.captureReferenceCurve();
+                const next = pts.map(function (p, i) {
+                    if (i === 0 || i === pts.length - 1) return { t: p.t, v: p.v };
+                    return { t: p.t, v: 0.25 * pts[i - 1].v + 0.5 * p.v + 0.25 * pts[i + 1].v };
+                });
+                commitCustomAnchors(next, 'Smooth Custom Nodes');
+            });
+        }
+
+        const btnCustomScurve = document.getElementById('btn-custom-scurve');
+        if (btnCustomScurve) {
+            btnCustomScurve.addEventListener('click', function () {
+                const count = Math.max(3, (AG.state.params.custom.anchors || []).length);
+                if (typeof AG.captureReferenceCurve === 'function') AG.captureReferenceCurve();
+                const next = [];
+                for (let i = 0; i < count; i++) {
+                    const t = i / (count - 1);
+                    const v = t * t * (3 - 2 * t);
+                    next.push({ t: t, v: v });
+                }
+                commitCustomAnchors(next, 'S-Curve Custom');
+            });
+        }
+
+        const btnCustomReset = document.getElementById('btn-custom-reset');
+        if (btnCustomReset) {
+            btnCustomReset.addEventListener('click', function () {
+                if (typeof AG.resetCurrentEngine === 'function') AG.resetCurrentEngine();
+            });
+        }
+
+        const btnTuneCopyExpr = document.getElementById('btn-tune-copy-expr');
+        if (btnTuneCopyExpr) {
+            btnTuneCopyExpr.addEventListener('click', function () {
+                const engineKey = AG.state.engine;
+                const expr = window.ArkaGraphEngine && typeof window.ArkaGraphEngine.expression === 'function'
+                    ? window.ArkaGraphEngine.expression(engineKey, AG.state.params[engineKey])
+                    : '';
+                if (!expr) {
+                    AG.setStatus('No expression for this engine', 'err');
+                    return;
+                }
+                copyTextToClipboard(expr, 'EXPRESSION COPIED ✓');
+            });
+        }
+
+        const btnTuneReset = document.getElementById('btn-tune-reset');
+        if (btnTuneReset) {
+            btnTuneReset.addEventListener('click', function () {
+                if (typeof AG.resetCurrentEngine === 'function') AG.resetCurrentEngine();
+            });
+        }
+
+        let staggerUseCurve = false;
+        const btnStaggerCurve = document.getElementById('btn-stagger-curve');
+        if (btnStaggerCurve) {
+            btnStaggerCurve.addEventListener('click', function () {
+                staggerUseCurve = !staggerUseCurve;
+                btnStaggerCurve.classList.toggle('active', staggerUseCurve);
+            });
+        }
+
+        const btnStaggerApply = document.getElementById('btn-stagger-apply');
+        if (btnStaggerApply) {
+            btnStaggerApply.addEventListener('click', async function () {
+                if (!AG.host || typeof AG.host.staggerSelection !== 'function') return;
+                const stepEl = document.getElementById('stagger-step-frames');
+                const stepFrames = stepEl ? Number(stepEl.value) : 2;
+                let curveSamples = null;
+                if (staggerUseCurve && window.ArkaGraphEngine && typeof window.ArkaGraphEngine.sample === 'function') {
+                    const sampled = window.ArkaGraphEngine.sample(25, AG.state.engine, AG.state.params[AG.state.engine]);
+                    if (Array.isArray(sampled) && sampled.length >= 2) {
+                        curveSamples = sampled.map(function (pt) { return pt.v; });
+                    }
+                }
+                AG.setStatus('STAGGERING...', '');
+                const res = await AG.host.staggerSelection({
+                    stepFrames: Number.isFinite(stepFrames) ? stepFrames : 2,
+                    order: 'forward',
+                    curveSamples: curveSamples
+                });
+                if (res && res.indexOf('OK:') === 0) {
+                    AG.setStatus(res.substring(3).trim().toUpperCase() + ' ✓', 'ok');
+                } else {
+                    const errText = res === 'PREVIEW_MODE' ? 'Open panel in After Effects to stagger layers.' : String(res || 'Stagger failed').replace(/^ERROR:\s*/, '');
+                    AG.setStatus(errText.toUpperCase(), 'err');
+                }
+            });
+        }
+
+        const btnCenterNull = document.getElementById('btn-create-center-null');
+        if (btnCenterNull) {
+            btnCenterNull.addEventListener('click', async function () {
+                if (!AG.host || typeof AG.host.createCenterNull !== 'function') return;
+                AG.setStatus('CREATING PARENT NULL...', '');
+                const res = await AG.host.createCenterNull();
+                if (res && res.indexOf('OK:') === 0) {
+                    AG.setStatus(res.substring(3).trim().toUpperCase() + ' ✓', 'ok');
+                } else {
+                    const errText = res === 'PREVIEW_MODE' ? 'Open panel in After Effects to create Null.' : String(res || 'Create Null failed').replace(/^ERROR:\s*/, '');
+                    AG.setStatus(errText.toUpperCase(), 'err');
+                }
+            });
+        }
+
+        function bindMonitorCollapse(btnId, targetId) {
+            const btn = document.getElementById(btnId);
+            const target = document.getElementById(targetId);
+            if (!btn || !target) return;
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const collapsed = target.classList.toggle('monitor-collapsed');
+                btn.textContent = collapsed ? '▸' : '▾';
+                btn.setAttribute('aria-expanded', String(!collapsed));
+            });
+        }
+        bindMonitorCollapse('btn-toggle-text-monitor', 'text-preview-monitor');
+        bindMonitorCollapse('btn-toggle-shake-monitor', 'shake-monitor-wrap');
+        bindMonitorCollapse('btn-toggle-fxcut-monitor', 'fxcut-preview-monitor');
+
+        document.addEventListener('dblclick', function (event) {
+            const target = event.target;
+            if (!target || target.tagName !== 'INPUT' || target.type !== 'range') return;
+            const defVal = target.getAttribute('value');
+            if (defVal === null || defVal === '') return;
+            if (target.value === defVal) return;
+            target.value = defVal;
+            target.dispatchEvent(new Event('input', { bubbles: true }));
+            target.dispatchEvent(new Event('change', { bubbles: true }));
+            if (typeof AG.setStatus === 'function') AG.setStatus('Reset slider to default', '');
+        });
+
+        document.addEventListener('wheel', function (event) {
+            const target = event.target;
+            if (!target || target.tagName !== 'INPUT' || target.type !== 'range') return;
+            if (document.activeElement !== target) return;
+            event.preventDefault();
+            const stepAttr = Number(target.step);
+            const step = Number.isFinite(stepAttr) && stepAttr > 0 ? stepAttr : 1;
+            const mult = event.shiftKey ? 5 : 1;
+            const dir = event.deltaY < 0 ? 1 : -1;
+            const min = target.min !== '' ? Number(target.min) : -Infinity;
+            const max = target.max !== '' ? Number(target.max) : Infinity;
+            const next = Math.max(min, Math.min(max, Number(target.value) + dir * step * mult));
+            const fixedNext = Number(next.toFixed(4));
+            if (fixedNext === Number(target.value)) return;
+            target.value = String(fixedNext);
+            target.dispatchEvent(new Event('input', { bubbles: true }));
+            target.dispatchEvent(new Event('change', { bubbles: true }));
+        }, { passive: false });
+
+        document.addEventListener('input', function (event) {
+            if (event.target && event.target.type === 'range' && typeof AG.syncSliderFill === 'function') {
+                AG.syncSliderFill(event.target);
+            }
+        });
 
         AG.dom.mainViewTabs.forEach(function (tab) {
             tab.addEventListener('click', function () {
@@ -2619,14 +3335,9 @@
             });
         });
 
-        document.querySelectorAll('#bezier-mode .seg-btn').forEach(function (btn) {
+        document.querySelectorAll('#header-bezier-mode .seg-btn, #bezier-mode .seg-btn').forEach(function (btn) {
             btn.addEventListener('click', function () {
-                AG.state.params.bezier.mode = btn.dataset.bmode;
-                AG.state.manualZoom = false;
-                AG.syncBezierModeButtons();
-                AG.notifyPresetDirty();
-                AG.draw();
-                if (AG.history) AG.history.push('Bézier Mode: ' + btn.dataset.bmode, 'baseline');
+                setGraphViewMode(btn.dataset.bmode);
             });
         });
 
@@ -2713,37 +3424,61 @@
             });
         });
 
-        if (AG.dom.textSearchInput) {
-            AG.dom.textSearchInput.addEventListener('input', function(e) {
-                currentTextSearch = e.target.value;
-                AG.state.selectedTextPresetId = null;
-                const tweakCard = document.getElementById('text-preset-tweak-card');
-                if (tweakCard) tweakCard.classList.add('hidden');
-                updatePreview('slideFade');
-                renderTextPresetCards();
-            });
+        if (AG.dom.textSearchInput && typeof AG.bindFilterSearch === 'function') {
+            AG.bindFilterSearch(
+                AG.dom.textSearchInput,
+                document.getElementById('text-search-clear'),
+                function (val) {
+                    currentTextSearch = val;
+                    AG.state.selectedTextPresetId = null;
+                    const tweakCard = document.getElementById('text-preset-tweak-card');
+                    if (tweakCard) tweakCard.classList.add('hidden');
+                    updatePreview('slideFade');
+                    renderTextPresetCards();
+                }
+            );
         }
 
-        if (AG.dom.effectSearchInput) {
-            AG.dom.effectSearchInput.addEventListener('input', function(e) {
-                currentEffectSearch = e.target.value;
-                renderTextEffectCards();
-            });
+        if (AG.dom.effectSearchInput && typeof AG.bindFilterSearch === 'function') {
+            AG.bindFilterSearch(
+                AG.dom.effectSearchInput,
+                document.getElementById('effect-search-clear'),
+                function (val) {
+                    currentEffectSearch = val;
+                    renderTextEffectCards();
+                }
+            );
         }
 
-        if (AG.dom.layoutSearchInput) {
-            AG.dom.layoutSearchInput.addEventListener('input', function(e) {
-                currentLayoutSearch = e.target.value;
-                renderTextLayoutCards();
-            });
+        if (AG.dom.layoutSearchInput && typeof AG.bindFilterSearch === 'function') {
+            AG.bindFilterSearch(
+                AG.dom.layoutSearchInput,
+                document.getElementById('layout-search-clear'),
+                function (val) {
+                    currentLayoutSearch = val;
+                    renderTextLayoutCards();
+                }
+            );
         }
 
         if (AG.dom.textCategoryTabs) {
             AG.dom.textCategoryTabs.forEach(function(btn) {
                 btn.addEventListener('click', function() {
-                    AG.dom.textCategoryTabs.forEach(function(b) { b.classList.remove('active'); });
+                    document.querySelectorAll('#text-category-tabs .cat-btn').forEach(function(b) { b.classList.remove('active'); });
                     btn.classList.add('active');
                     currentTextCategory = btn.dataset.cat;
+                    renderTextPresetCards();
+                });
+            });
+        }
+
+        const granBtns = document.querySelectorAll('#text-granularity-tree .ag-sub-tree-btn');
+        if (granBtns.length) {
+            granBtns.forEach(function (gBtn) {
+                gBtn.addEventListener('click', function () {
+                    granBtns.forEach(function (b) { b.classList.remove('active'); });
+                    gBtn.classList.add('active');
+                    currentTextGranularity = gBtn.dataset.gran || 'all';
                     renderTextPresetCards();
                 });
             });
@@ -2798,7 +3533,7 @@
         if (AG.dom.effectCategoryTabs) {
             AG.dom.effectCategoryTabs.forEach(function(btn) {
                 btn.addEventListener('click', function() {
-                    AG.dom.effectCategoryTabs.forEach(function(b) { b.classList.remove('active'); });
+                    document.querySelectorAll('#effect-category-tabs .cat-btn').forEach(function(b) { b.classList.remove('active'); });
                     btn.classList.add('active');
                     currentEffectCategory = btn.dataset.effectCat;
                     renderTextEffectCards();
@@ -2809,7 +3544,7 @@
         if (AG.dom.layoutCategoryTabs) {
             AG.dom.layoutCategoryTabs.forEach(function(btn) {
                 btn.addEventListener('click', function() {
-                    AG.dom.layoutCategoryTabs.forEach(function(b) { b.classList.remove('active'); });
+                    document.querySelectorAll('#layout-category-tabs .cat-btn').forEach(function(b) { b.classList.remove('active'); });
                     btn.classList.add('active');
                     currentLayoutCategory = btn.dataset.layoutCat;
                     renderTextLayoutCards();
@@ -3176,6 +3911,93 @@
         // ─────────────────────────────────────────────────────────────────
         // TEXT SPLITTER / AUTO CUT CONTROLS
         // ─────────────────────────────────────────────────────────────────
+        function updateSplitPreview() {
+            const mode = AG.state.splitMode || 'word';
+            const alignment = AG.dom.splitAlignmentSelect ? AG.dom.splitAlignmentSelect.value : (AG.state.splitAlignment || 'original');
+            const origAction = AG.dom.splitOriginalAction ? AG.dom.splitOriginalAction.value : (AG.state.splitOriginalAction || 'hide');
+            const staggerOrder = AG.dom.splitStaggerOrderSelect ? AG.dom.splitStaggerOrderSelect.value : (AG.state.splitStaggerOrder || 'forward');
+            const staggerFrames = AG.dom.splitStaggerSlider ? (parseInt(AG.dom.splitStaggerSlider.value, 10) || 0) : (AG.state.splitStaggerFrames || 0);
+            const preserveVisual = AG.dom.splitPreserveVisual ? !!AG.dom.splitPreserveVisual.checked : (AG.state.splitPreserveVisual !== false);
+            const parentNull = AG.dom.splitParentNull ? !!AG.dom.splitParentNull.checked : (AG.state.splitParentNull !== false);
+
+            const stageEl = document.getElementById('split-stage');
+            const tokensEl = document.getElementById('split-stage-tokens');
+            const summaryEl = document.getElementById('split-preview-summary');
+            const metaTextEl = document.getElementById('split-preview-badges');
+
+            const modeLabel = mode === 'char' ? 'By Character' : (mode === 'line' ? 'By Line' : 'By Word');
+            if (summaryEl) summaryEl.textContent = modeLabel + (staggerFrames > 0 ? (' · ' + staggerFrames + 'f') : '');
+
+            const alignLabels = { original: 'Keep Orig', center: 'Center', left: 'Left', right: 'Right' };
+            if (metaTextEl) {
+                metaTextEl.textContent = (alignLabels[alignment] || 'Keep Orig') +
+                    (parentNull ? ' · +Null' : '') +
+                    (staggerFrames > 0 ? (' · ' + (staggerOrder === 'reverse' ? 'N→1' : '1→N')) : '');
+            }
+
+            if (stageEl) {
+                stageEl.dataset.mode = mode;
+                stageEl.dataset.align = alignment;
+                stageEl.dataset.null = parentNull ? '1' : '0';
+                stageEl.dataset.orig = origAction;
+                stageEl.dataset.preserve = preserveVisual ? '1' : '0';
+            }
+
+            if (tokensEl) {
+                tokensEl.innerHTML = '';
+                const stepMs = staggerFrames > 0 ? Math.min(70, 18 + staggerFrames * 4) : 0;
+                const pieces = [];
+                function createTokenChip(text, extraClass) {
+                    const chip = document.createElement('span');
+                    chip.className = 'split-token-chip' + (extraClass ? (' ' + extraClass) : '');
+                    const label = document.createElement('span');
+                    label.textContent = text;
+                    const pivot = document.createElement('span');
+                    pivot.className = 'split-token-pivot';
+                    pivot.setAttribute('aria-hidden', 'true');
+                    chip.appendChild(label);
+                    chip.appendChild(pivot);
+                    pieces.push(chip);
+                    return chip;
+                }
+                if (mode === 'char') {
+                    const rows = [['A', 'R', 'K', 'A'], ['M', 'O', 'T', 'I', 'O', 'N']];
+                    rows.forEach(function (letters) {
+                        const rowEl = document.createElement('div');
+                        rowEl.className = 'split-token-line';
+                        letters.forEach(function (ch) {
+                            rowEl.appendChild(createTokenChip(ch, 'is-char'));
+                        });
+                        tokensEl.appendChild(rowEl);
+                    });
+                } else if (mode === 'word') {
+                    const wordRows = [['ARKA', 'STUDIO'], ['MOTION', 'TEXT']];
+                    wordRows.forEach(function (words) {
+                        const rowEl = document.createElement('div');
+                        rowEl.className = 'split-token-line';
+                        words.forEach(function (w) {
+                            rowEl.appendChild(createTokenChip(w, ''));
+                        });
+                        tokensEl.appendChild(rowEl);
+                    });
+                } else {
+                    const lines = ['ARKA STUDIO', 'MOTION TEXT'];
+                    lines.forEach(function (ln) {
+                        const rowEl = document.createElement('div');
+                        rowEl.className = 'split-token-line';
+                        rowEl.appendChild(createTokenChip(ln, 'is-line'));
+                        tokensEl.appendChild(rowEl);
+                    });
+                }
+                const lastIdx = Math.max(0, pieces.length - 1);
+                pieces.forEach(function (chip, idx) {
+                    const orderIdx = staggerOrder === 'reverse' ? (lastIdx - idx) : idx;
+                    chip.style.animationDelay = (orderIdx * stepMs) + 'ms';
+                });
+            }
+        }
+        AG.updateSplitPreview = updateSplitPreview;
+
         if (AG.dom.splitModeBtns) {
             AG.dom.splitModeBtns.forEach(function (btn) {
                 btn.addEventListener('click', function () {
@@ -3184,6 +4006,7 @@
                     AG.dom.splitModeBtns.forEach(function (b) {
                         b.classList.toggle('active', b === btn);
                     });
+                    updateSplitPreview();
                 });
             });
         }
@@ -3191,12 +4014,14 @@
         if (AG.dom.splitPreserveVisual) {
             AG.dom.splitPreserveVisual.addEventListener('change', function (e) {
                 AG.state.splitPreserveVisual = e.target.checked;
+                updateSplitPreview();
             });
         }
 
         if (AG.dom.splitParentNull) {
             AG.dom.splitParentNull.addEventListener('change', function (e) {
                 AG.state.splitParentNull = e.target.checked;
+                updateSplitPreview();
             });
         }
 
@@ -3207,32 +4032,39 @@
                 if (AG.dom.splitStaggerVal) {
                     AG.dom.splitStaggerVal.textContent = val + 'f';
                 }
+                updateSplitPreview();
             });
         }
 
         if (AG.dom.splitOriginalAction) {
             AG.dom.splitOriginalAction.addEventListener('change', function (e) {
                 AG.state.splitOriginalAction = e.target.value;
+                updateSplitPreview();
             });
         }
 
         if (AG.dom.splitAlignmentSelect) {
             AG.dom.splitAlignmentSelect.addEventListener('change', function (e) {
                 AG.state.splitAlignment = e.target.value;
+                updateSplitPreview();
             });
         }
 
         if (AG.dom.splitStaggerOrderSelect) {
             AG.dom.splitStaggerOrderSelect.addEventListener('change', function (e) {
                 AG.state.splitStaggerOrder = e.target.value;
+                updateSplitPreview();
             });
         }
 
         if (AG.dom.splitLayerStackSelect) {
             AG.dom.splitLayerStackSelect.addEventListener('change', function (e) {
                 AG.state.splitLayerStack = e.target.value;
+                updateSplitPreview();
             });
         }
+
+        updateSplitPreview();
 
         function executeTextSplit(forcedMode) {
             const splitPayload = {
@@ -3289,6 +4121,274 @@
         setTextAnimMode(AG.state.textAnimMode);
         setMainView(AG.state.activeView);
         setTextSubView(AG.state.activeTextSubView || 'animation');
+        setGraphDrawer(null);
+        updateModifierBadge();
+        AG.syncCategoryLayoutCounts = function () {
+            function setCatCount(btn, count) {
+                if (!btn) return;
+                let badge = btn.querySelector('.cat-count');
+                if (!badge) {
+                    badge = document.createElement('span');
+                    badge.className = 'cat-count';
+                    btn.appendChild(badge);
+                }
+                badge.textContent = String(count);
+            }
+
+            const textList = Object.keys(window.TEXT_PRESETS || {}).map(function (k) { return window.TEXT_PRESETS[k]; });
+            document.querySelectorAll('#text-category-tabs .cat-btn:not(.ag-custom-cat-btn):not(.ag-cat-add-btn)').forEach(function (btn) {
+                const c = btn.dataset.cat;
+                if (c === 'all') setCatCount(btn, textList.length);
+                else if (c === 'fav') setCatCount(btn, textFavorites.length);
+                else setCatCount(btn, textList.filter(function (p) { return p.category === c; }).length);
+            });
+            if (AG.customCats) {
+                AG.customCats.renderCategoryButtons(document.getElementById('text-category-tabs'), 'text_anim', {
+                    insertBeforeSelector: '#text-granularity-tree',
+                    activeCategory: currentTextCategory,
+                    existingBuiltins: ['clean', 'kinetic', 'commercial', 'collage', 'amv'],
+                    onSelect: function (val) {
+                        document.querySelectorAll('#text-category-tabs .cat-btn').forEach(function (b) { b.classList.remove('active'); });
+                        currentTextCategory = val;
+                        renderTextPresetCards();
+                    },
+                    onCreated: function (val) {
+                        document.querySelectorAll('#text-category-tabs .cat-btn').forEach(function (b) { b.classList.remove('active'); });
+                        currentTextCategory = val;
+                        renderTextPresetCards();
+                    },
+                    onDelete: function (deletedName) {
+                        if (currentTextCategory === ('custom:' + deletedName)) {
+                            currentTextCategory = 'all';
+                            const allBtn = document.querySelector('#text-category-tabs .cat-btn[data-cat="all"]');
+                            if (allBtn) allBtn.classList.add('active');
+                        }
+                        renderTextPresetCards();
+                    }
+                });
+            }
+
+            const textCatFiltered = textList.filter(function (p) {
+                if (currentTextCategory === 'fav') return textFavorites.includes(p.id);
+                if (currentTextCategory.indexOf('custom:') === 0) {
+                    return AG.customCats ? AG.customCats.hasItem('text_anim', currentTextCategory.slice(7), p.id) : false;
+                }
+                if (currentTextCategory !== 'all') return p.category === currentTextCategory;
+                return true;
+            });
+            document.querySelectorAll('#text-granularity-tree .ag-sub-tree-btn').forEach(function (btn) {
+                const g = btn.dataset.gran;
+                if (g === 'all') setCatCount(btn, textCatFiltered.length);
+                else if (g === 'char') setCatCount(btn, textCatFiltered.filter(function (p) { const b = p.advanced && p.advanced.basedOn ? Number(p.advanced.basedOn) : 1; return b === 1 || b === 2; }).length);
+                else if (g === 'word') setCatCount(btn, textCatFiltered.filter(function (p) { return p.advanced && Number(p.advanced.basedOn) === 3; }).length);
+                else if (g === 'line') setCatCount(btn, textCatFiltered.filter(function (p) { return p.advanced && Number(p.advanced.basedOn) === 4; }).length);
+            });
+
+            const effList = Object.keys(window.TEXT_EFFECTS || {}).map(function (k) { return window.TEXT_EFFECTS[k]; });
+            document.querySelectorAll('#effect-category-tabs .cat-btn:not(.ag-custom-cat-btn):not(.ag-cat-add-btn)').forEach(function (btn) {
+                const c = btn.dataset.effectCat;
+                if (c === 'all') setCatCount(btn, effList.length);
+                else if (c === 'fav') setCatCount(btn, effectFavorites.length);
+                else setCatCount(btn, effList.filter(function (p) { return p.category === c; }).length);
+            });
+            if (AG.customCats) {
+                AG.customCats.renderCategoryButtons(document.getElementById('effect-category-tabs'), 'text_effect', {
+                    activeCategory: currentEffectCategory,
+                    existingBuiltins: ['glow', 'kinetic', 'glitch', 'audio'],
+                    onSelect: function (val) {
+                        document.querySelectorAll('#effect-category-tabs .cat-btn').forEach(function (b) { b.classList.remove('active'); });
+                        currentEffectCategory = val;
+                        renderTextEffectCards();
+                    },
+                    onCreated: function (val) {
+                        document.querySelectorAll('#effect-category-tabs .cat-btn').forEach(function (b) { b.classList.remove('active'); });
+                        currentEffectCategory = val;
+                        renderTextEffectCards();
+                    },
+                    onDelete: function (deletedName) {
+                        if (currentEffectCategory === ('custom:' + deletedName)) {
+                            currentEffectCategory = 'all';
+                            const allBtn = document.querySelector('#effect-category-tabs .cat-btn[data-effect-cat="all"]');
+                            if (allBtn) allBtn.classList.add('active');
+                        }
+                        renderTextEffectCards();
+                    }
+                });
+            }
+
+            const layList = Object.keys(window.TEXT_LAYOUTS || {}).map(function (k) { return window.TEXT_LAYOUTS[k]; });
+            document.querySelectorAll('#layout-category-tabs .cat-btn:not(.ag-custom-cat-btn):not(.ag-cat-add-btn)').forEach(function (btn) {
+                const c = btn.dataset.layoutCat;
+                if (c === 'all') setCatCount(btn, layList.length);
+                else if (c === 'fav') setCatCount(btn, layoutFavorites.length);
+                else setCatCount(btn, layList.filter(function (p) { return p.category === c; }).length);
+            });
+            if (AG.customCats) {
+                AG.customCats.renderCategoryButtons(document.getElementById('layout-category-tabs'), 'text_layout', {
+                    activeCategory: currentLayoutCategory,
+                    existingBuiltins: ['editorial', 'title', 'minimal', 'card', 'poster'],
+                    onSelect: function (val) {
+                        document.querySelectorAll('#layout-category-tabs .cat-btn').forEach(function (b) { b.classList.remove('active'); });
+                        currentLayoutCategory = val;
+                        renderTextLayoutCards();
+                    },
+                    onCreated: function (val) {
+                        document.querySelectorAll('#layout-category-tabs .cat-btn').forEach(function (b) { b.classList.remove('active'); });
+                        currentLayoutCategory = val;
+                        renderTextLayoutCards();
+                    },
+                    onDelete: function (deletedName) {
+                        if (currentLayoutCategory === ('custom:' + deletedName)) {
+                            currentLayoutCategory = 'all';
+                            const allBtn = document.querySelector('#layout-category-tabs .cat-btn[data-layout-cat="all"]');
+                            if (allBtn) allBtn.classList.add('active');
+                        }
+                        renderTextLayoutCards();
+                    }
+                });
+            }
+
+            if (window.ArkaGraphShakePresets && typeof window.ArkaGraphShakePresets.getAll === 'function') {
+                const skAll = window.ArkaGraphShakePresets.getAll();
+                const skFavs = typeof window.ArkaGraphShakePresets.getFavorites === 'function' ? window.ArkaGraphShakePresets.getFavorites() : [];
+                document.querySelectorAll('.shake-categories-bar .shake-cat-btn:not(.ag-custom-cat-btn):not(.ag-cat-add-btn)').forEach(function (btn) {
+                    const c = btn.dataset.shakeCat;
+                    if (c === 'ALL') setCatCount(btn, skAll.length);
+                    else if (c === 'FAV') setCatCount(btn, skFavs.length);
+                    else if (c === 'CUSTOM') setCatCount(btn, skAll.filter(function (s) { return s.isCustom === true || s.category === 'CUSTOM'; }).length);
+                    else setCatCount(btn, skAll.filter(function (s) { return s.category === c; }).length);
+                });
+                if (AG.customCats) {
+                    const activeSkBtn = document.querySelector('.shake-categories-bar .shake-cat-btn.active');
+                    const activeSkVal = activeSkBtn ? (activeSkBtn.dataset.shakeCat || 'ALL') : 'ALL';
+                    const shakeSearchEl = document.getElementById('shake-preset-search');
+                    AG.customCats.renderCategoryButtons(document.querySelector('.shake-categories-bar'), 'shake', {
+                        extraClass: 'shake-cat-btn',
+                        shakeDataset: true,
+                        activeCategory: activeSkVal,
+                        existingBuiltins: ['IMPACT', 'CAMERA', 'GLITCH', 'AMV', 'CUSTOM'],
+                        onSelect: function (val) {
+                            document.querySelectorAll('.shake-categories-bar .shake-cat-btn').forEach(function (b) {
+                                b.classList.toggle('active', b.dataset.shakeCat === val);
+                            });
+                            if (root.ArkaGraphShakeUi && typeof root.ArkaGraphShakeUi.renderPresetCards === 'function') {
+                                root.ArkaGraphShakeUi.renderPresetCards(val, shakeSearchEl ? shakeSearchEl.value : '');
+                            }
+                        },
+                        onCreated: function (val) {
+                            document.querySelectorAll('.shake-categories-bar .shake-cat-btn').forEach(function (b) {
+                                b.classList.toggle('active', b.dataset.shakeCat === val);
+                            });
+                            if (root.ArkaGraphShakeUi && typeof root.ArkaGraphShakeUi.renderPresetCards === 'function') {
+                                root.ArkaGraphShakeUi.renderPresetCards(val, shakeSearchEl ? shakeSearchEl.value : '');
+                            }
+                        },
+                        onDelete: function (deletedName) {
+                            if (activeSkVal === ('custom:' + deletedName)) {
+                                document.querySelectorAll('.shake-categories-bar .shake-cat-btn').forEach(function (b) {
+                                    b.classList.toggle('active', b.dataset.shakeCat === 'ALL');
+                                });
+                                if (root.ArkaGraphShakeUi && typeof root.ArkaGraphShakeUi.renderPresetCards === 'function') {
+                                    root.ArkaGraphShakeUi.renderPresetCards('ALL', shakeSearchEl ? shakeSearchEl.value : '');
+                                }
+                            } else {
+                                AG.syncCategoryLayoutCounts();
+                            }
+                        }
+                    });
+                }
+            }
+
+            const fxSub = AG.state.activeFxCutSubView || 'doodle';
+            const fxSubList = (window.FXCUT_PRESETS || []).filter(function (p) { return p.category === fxSub; });
+            document.querySelectorAll('#fxcut-category-tabs .cat-btn:not(.ag-custom-cat-btn):not(.ag-cat-add-btn)').forEach(function (btn) {
+                const c = btn.dataset.fxcutFilter;
+                if (c === 'all') setCatCount(btn, fxSubList.length);
+                else if (c === 'fav') setCatCount(btn, fxSubList.filter(function (p) { return fxCutFavorites.includes(p.id); }).length);
+            });
+            if (AG.customCats) {
+                AG.customCats.renderCategoryButtons(document.getElementById('fxcut-category-tabs'), 'studio_' + fxSub, {
+                    activeCategory: currentFxCutCategory,
+                    existingBuiltins: [],
+                    onSelect: function (val) {
+                        document.querySelectorAll('#fxcut-category-tabs .cat-btn').forEach(function (b) { b.classList.remove('active'); });
+                        currentFxCutCategory = val;
+                        renderFxCutCards();
+                    },
+                    onCreated: function (val) {
+                        document.querySelectorAll('#fxcut-category-tabs .cat-btn').forEach(function (b) { b.classList.remove('active'); });
+                        currentFxCutCategory = val;
+                        renderFxCutCards();
+                    },
+                    onDelete: function (deletedName) {
+                        if (currentFxCutCategory === ('custom:' + deletedName)) {
+                            currentFxCutCategory = 'all';
+                            const allBtn = document.querySelector('#fxcut-category-tabs .cat-btn[data-fxcut-filter="all"]');
+                            if (allBtn) allBtn.classList.add('active');
+                        }
+                        renderFxCutCards();
+                    }
+                });
+            }
+        };
+        AG.syncCategoryLayoutCounts();
+        function syncQuickCatButtons() {
+            const isSidebar = document.body.classList.contains('ag-sidebar-cats');
+            document.querySelectorAll('.icons-layout, .sfx-layout').forEach(function (el) {
+                el.classList.toggle('is-sidebar-open', isSidebar);
+            });
+            document.querySelectorAll('.ag-cat-layout-toggle').forEach(function (btn) {
+                btn.classList.toggle('active', isSidebar);
+                btn.title = isSidebar ? 'Switch to Top Chips categories' : 'Switch to Sidebar Folder categories';
+                btn.setAttribute('aria-pressed', isSidebar ? 'true' : 'false');
+                btn.innerHTML = isSidebar
+                    ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="11" width="8" height="9" rx="1.5"/><rect x="13" y="11" width="8" height="9" rx="1.5"/></svg>'
+                    : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="6" height="16" rx="1.5"/><rect x="11" y="4" width="10" height="7" rx="1.5"/><rect x="11" y="13" width="10" height="7" rx="1.5"/></svg>';
+            });
+        }
+        function attachCatLayoutToggle(bar) {
+            if (!bar) return;
+            const sw = bar.querySelector('.ag-search-wrap');
+            if (!sw || bar.querySelector('.ag-cat-layout-toggle')) return;
+            let row = sw.closest('.ag-search-bar-row');
+            if (!row) {
+                row = document.createElement('div');
+                row.className = 'ag-search-bar-row';
+                sw.parentNode.insertBefore(row, sw);
+                row.appendChild(sw);
+            }
+            const tBtn = document.createElement('button');
+            tBtn.type = 'button';
+            tBtn.className = 'icon-action-btn btn-icon ag-cat-layout-toggle';
+            tBtn.setAttribute('aria-label', 'Toggle category layout');
+            tBtn.addEventListener('click', function () {
+                const currentlySidebar = !!(AG.currentSettings && AG.currentSettings.features && AG.currentSettings.features.categoryLayout === 'sidebar');
+                const nextMode = currentlySidebar ? 'chips' : 'sidebar';
+                if (AG.settingsPanel && typeof AG.settingsPanel.updateFeatures === 'function') {
+                    AG.settingsPanel.updateFeatures({ categoryLayout: nextMode });
+                } else {
+                    document.body.classList.toggle('ag-sidebar-cats', nextMode === 'sidebar');
+                }
+                syncQuickCatButtons();
+                if (typeof AG.setStatus === 'function') {
+                    AG.setStatus(nextMode === 'sidebar' ? 'SIDEBAR VIEW ✓' : 'TOP CHIPS VIEW ✓', 'ok');
+                }
+            });
+            sw.parentNode.insertBefore(tBtn, sw.nextSibling);
+            syncQuickCatButtons();
+        }
+        AG.attachCatLayoutToggle = attachCatLayoutToggle;
+        AG.syncCatLayoutToggleButtons = syncQuickCatButtons;
+        document.querySelectorAll('.ag-filter-bar').forEach(attachCatLayoutToggle);
+        syncQuickCatButtons();
+        const prevOnTheme = AG.onThemeChange;
+        AG.onThemeChange = function () {
+            if (typeof prevOnTheme === 'function') prevOnTheme();
+            syncQuickCatButtons();
+        };
+        if (typeof AG.syncAllSliderFills === 'function') {
+            AG.syncAllSliderFills(document);
+        }
 
         const initId = AG.state.selectedTextPresetId;
         if (initId) {

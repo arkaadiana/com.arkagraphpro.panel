@@ -423,12 +423,124 @@
         updateUIFromHSB(skipHexInput);
     }
 
+    function createControl(options) {
+        const opts = options || {};
+        const wrap = document.createElement('div');
+        wrap.className = 'ag-color-control';
+
+        let currentHex = rgbToHex(255, 255, 255);
+        function normalizeHex(raw) {
+            const rgb = hexToRgb(raw);
+            return rgbToHex(rgb.r, rgb.g, rgb.b);
+        }
+        currentHex = normalizeHex(opts.color || getThemeAccentHex());
+
+        if (opts.label) {
+            const lbl = document.createElement('span');
+            lbl.className = 'deck-label ag-color-ctrl-label';
+            lbl.textContent = opts.label;
+            wrap.appendChild(lbl);
+        }
+
+        const swatch = document.createElement('div');
+        swatch.className = 'tweak-color-swatch ag-color-ctrl-swatch';
+        swatch.style.background = currentHex;
+        swatch.title = opts.pickerTitle || 'Open Color Picker';
+        wrap.appendChild(swatch);
+
+        let hexInput = null;
+        if (opts.showHex !== false) {
+            const hexWrap = document.createElement('div');
+            hexWrap.className = 'tweak-hex-wrap ag-color-ctrl-hex-wrap';
+            const hash = document.createElement('span');
+            hash.className = 'tweak-hex-hash';
+            hash.textContent = '#';
+            hexInput = document.createElement('input');
+            hexInput.type = 'text';
+            hexInput.className = 'tweak-hex-input ag-color-ctrl-hex';
+            hexInput.maxLength = 6;
+            hexInput.spellcheck = false;
+            hexInput.value = currentHex.replace('#', '');
+            hexWrap.appendChild(hash);
+            hexWrap.appendChild(hexInput);
+            wrap.appendChild(hexWrap);
+        }
+
+        let pickerBtn = null;
+        if (opts.showPaletteBtn) {
+            pickerBtn = document.createElement('button');
+            pickerBtn.type = 'button';
+            pickerBtn.className = 'tweak-picker-btn';
+            pickerBtn.textContent = opts.paletteLabel || 'Palette';
+            wrap.appendChild(pickerBtn);
+        }
+
+        function applyHex(nextRaw, notify) {
+            const clean = normalizeHex(nextRaw);
+            currentHex = clean;
+            swatch.style.background = clean;
+            if (hexInput && document.activeElement !== hexInput) {
+                hexInput.value = clean.replace('#', '');
+            }
+            if (notify && typeof opts.onChange === 'function') {
+                opts.onChange(clean);
+            }
+        }
+
+        function openModal() {
+            window.ArkaGraphColorPicker.open({
+                title: opts.pickerTitle || 'Color Picker',
+                initialColor: currentHex,
+                onSelect: function (pickedHex) {
+                    applyHex(pickedHex, true);
+                    if (hexInput) hexInput.value = currentHex.replace('#', '');
+                }
+            });
+        }
+
+        swatch.addEventListener('click', openModal);
+        if (pickerBtn) pickerBtn.addEventListener('click', openModal);
+
+        if (hexInput) {
+            hexInput.addEventListener('input', function () {
+                const cleaned = hexInput.value.replace(/[^0-9A-Fa-f]/g, '').slice(0, 6).toUpperCase();
+                hexInput.value = cleaned;
+                if (cleaned.length === 6) {
+                    applyHex('#' + cleaned, true);
+                }
+            });
+            hexInput.addEventListener('blur', function () {
+                const val = hexInput.value.trim();
+                if (val.length === 3 || val.length === 6) {
+                    applyHex('#' + val, true);
+                }
+                hexInput.value = currentHex.replace('#', '');
+            });
+            hexInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    hexInput.blur();
+                }
+            });
+        }
+
+        wrap.setColor = function (nextHex) {
+            applyHex(nextHex, false);
+            if (hexInput && document.activeElement !== hexInput) {
+                hexInput.value = currentHex.replace('#', '');
+            }
+        };
+        wrap.getColor = function () { return currentHex; };
+        return wrap;
+    }
+
     window.ArkaGraphColorPicker = {
         getThemeAccentHex: getThemeAccentHex,
         hexToRgb: hexToRgb,
         rgbToHex: rgbToHex,
         rgbToHsb: rgbToHsb,
         hsbToRgb: hsbToRgb,
+        createControl: createControl,
         open: function(options) {
             options = options || {};
             const modal = buildModalDOM();

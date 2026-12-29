@@ -384,4 +384,11 @@ checks += require('./graph-endpoints.cjs')();
 checks += require('./anchor-point.cjs')();
 checks += require('./typewriter.cjs')();
 checks += require('./vault.cjs')();
-console.log('PASS: ' + checks + ' numeric parity and compatibility checks');
+checks += require('./sfx.cjs')();
+Promise.resolve(require('./icons.cjs')()).then(function (iconChecks) {
+    checks += iconChecks;
+    console.log('PASS: ' + checks + ' numeric parity and compatibility checks');
+}).catch(function (err) {
+    console.error(err && err.stack ? err.stack : String(err));
+    process.exit(1);
+});

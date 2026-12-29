@@ -272,7 +272,7 @@
     }
 
     function updateAutoFit(samples) {
-        if (AG.state.manualZoom) return;
+        if (AG.state.manualZoom || AG.state.dragging) return;
         const mode = AG.getCanvasViewport().mode;
         const view = fitViewport(samples, AG.state.engine, AG.state.params[AG.state.engine], mode);
         AG.scaleY = view.scaleY;
@@ -306,7 +306,12 @@
         if (!w || !h || AG.state.activeView !== 'graph' || document.hidden) return;
         const padding = 24 * AG.dpr();
         const samples = AG.getSamples(240);
-        const refSamples = AG.isGhostEnabled() && AG.state.referenceCurve ? AG.getSnapshotSamples(AG.state.referenceCurve, 240) : [];
+        const hoverSnapshot = AG.state.hoverPreviewPreset ? {
+            engine: AG.state.hoverPreviewPreset.engine,
+            params: AG.state.hoverPreviewPreset.params || {}
+        } : null;
+        const ghostSnapshot = hoverSnapshot || (AG.isGhostEnabled() ? AG.state.referenceCurve : null);
+        const refSamples = ghostSnapshot ? AG.getSnapshotSamples(ghostSnapshot, 240) : [];
         updateAutoFit(samples);
         const speedTools = document.getElementById('canvas-speed-tools');
         if (speedTools) speedTools.classList.toggle('hidden', AG.getCanvasViewport().mode !== 'speed');
@@ -316,9 +321,9 @@
             ctx.fillRect(0, 0, w, h);
         }
         drawGrid(padding, w, h);
-        if (AG.isGhostEnabled() && refSamples.length) {
+        if (ghostSnapshot && refSamples.length) {
             ctx.save();
-            drawReferenceCurve(refSamples, getReferenceViewport(AG.state.referenceCurve, refSamples));
+            drawReferenceCurve(refSamples, getReferenceViewport(ghostSnapshot, refSamples));
             ctx.restore();
         }
         drawSamples(samples, padding, h, w);

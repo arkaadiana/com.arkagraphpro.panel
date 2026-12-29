@@ -872,6 +872,81 @@
                 decay: 0.35,
                 decayCurve: 'expo'
             }
+        },
+        {
+            id: 'subtle-breathing',
+            name: 'Subtle Breathing',
+            category: 'SUBTLE',
+            chips: ['ORGANIC', 'DRIFT'],
+            params: {
+                type: 'smooth',
+                octaves: 2,
+                frequency: 0.8,
+                speed: 0.9,
+                holdFps: 0,
+                turbulentBoil: false,
+                posX: 6,
+                posY: 8,
+                posZ: 0,
+                direction: 'both',
+                rotZ: 0.4,
+                scaleAmount: 1.2,
+                scaleMode: 'both',
+                skewAmount: 0,
+                opacityFlicker: 0,
+                envelopeMode: 'constant'
+            }
+        },
+        {
+            id: 'crash-zoom-hit',
+            name: 'Crash Zoom Hit',
+            category: 'IMPACT',
+            chips: ['PUNCH', 'Z-SCALE'],
+            params: {
+                type: 'directional',
+                octaves: 3,
+                frequency: 14.0,
+                speed: 1.4,
+                holdFps: 0,
+                turbulentBoil: false,
+                posX: 35,
+                posY: 22,
+                posZ: 0,
+                direction: 'both',
+                rotZ: 3.2,
+                scaleAmount: 24,
+                scaleMode: 'pulse',
+                skewAmount: 0,
+                opacityFlicker: 0,
+                trigger: 'markers',
+                envelopeMode: 'markerDecay',
+                decay: 0.28,
+                decayCurve: 'expo'
+            }
+        },
+        {
+            id: 'collage-stopmo',
+            name: 'Zine Stutter',
+            category: 'COLLAGE',
+            chips: ['8 FPS', 'PAPER'],
+            params: {
+                type: 'stepSnap',
+                octaves: 1,
+                frequency: 8.0,
+                speed: 1.0,
+                holdFps: 8,
+                turbulentBoil: true,
+                posX: 16,
+                posY: 14,
+                posZ: 0,
+                direction: 'both',
+                rotZ: 4.5,
+                scaleAmount: 3.5,
+                scaleMode: 'both',
+                skewAmount: 2,
+                opacityFlicker: 0,
+                envelopeMode: 'constant'
+            }
         }
     ];
 

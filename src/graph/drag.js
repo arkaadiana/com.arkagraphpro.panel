@@ -24,8 +24,9 @@
                     if (AG.state.dragStartV !== undefined && Math.abs(nextV - AG.state.dragStartV) < 0.15 / AG.scaleY) nextV = AG.state.dragStartV;
                     if (Math.abs(nextV) < 0.05 / AG.scaleY) nextV = 0;
                 }
-                AG.state.guidelineY = nextV;
-                const nextSpeed = nextV * 3.5;
+                AG.state.guidelineY = Math.max(-6, Math.min(12, nextV));
+                const safeV = AG.state.guidelineY;
+                const nextSpeed = safeV * 3.5;
                 if (dragging.index === 0) { params.bezier.x1 = nextX; params.bezier.y1 = nextSpeed * nextX; }
                 else { params.bezier.x2 = nextX; params.bezier.y2 = 1 - nextSpeed * (1 - nextX); }
             } else if (dragging.index === 0) {

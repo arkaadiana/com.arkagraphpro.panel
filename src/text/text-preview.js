@@ -1,8 +1,8 @@
 (function (root) {
     'use strict';
-    const springIds = ['swingingRotate', 'rubberBand'];
-    const popIds = ['overshootPop', 'chaoticRandom', 'shinobiStrike', 'spinPop', 'floatPop', 'scatterExplode', 'magneticSnap', 'spiralVortex', 'zoomDive3D', 'whipSwing', 'zoomRandom3D', 'zoomRotate3D', 'ransomSlap'];
-    const randomIds = ['chaoticRandom', 'cyberCoding', 'cyberDataGlitch', 'scatterExplode', 'neonPulse', 'datamoshTear', 'zoomRandom3D', 'ransomSlap'];
+    const springIds = ['swingingRotate', 'rubberBand', 'retailElasticPop', 'marqueeSnapBounce'];
+    const popIds = ['overshootPop', 'chaoticRandom', 'shinobiStrike', 'spinPop', 'floatPop', 'scatterExplode', 'magneticSnap', 'spiralVortex', 'zoomDive3D', 'whipSwing', 'zoomRandom3D', 'zoomRotate3D', 'ransomSlap', 'nikeWhipPunch', 'billboardFlip3D', 'squashAdStamp', 'kineticItalicRush', 'flashAdSnap'];
+    const randomIds = ['chaoticRandom', 'cyberCoding', 'cyberDataGlitch', 'scatterExplode', 'neonPulse', 'datamoshTear', 'zoomRandom3D', 'ransomSlap', 'cinemaFadeDrift'];
     const stepIds = ['cyberCoding', 'cyberDataGlitch', 'neonPulse', 'datamoshTear'];
     const visualScale = 0.35;
     let frameId = null, startedAt = 0, lastPaint = 0;
@@ -70,7 +70,7 @@
                 if (['shinobiStrike', 'whipSwing', 'datamoshTear'].indexOf(id) !== -1) { anim.position[0] *= -1; anim.position[1] *= -1; }
             }
             if (['chaoticRandom', 'scatterExplode', 'spiralVortex', 'whipSwing', 'zoomRotate3D', 'swingingRotate'].indexOf(id) !== -1) anim.rotation = -(anim.rotation || 0);
-            if (id === 'zoomRotate3D' || id === 'zoomDive3D') anim.rotationX = -(anim.rotationX || 0);
+            if (id === 'zoomRotate3D' || id === 'zoomDive3D' || id === 'billboardFlip3D') anim.rotationX = -(anim.rotationX || 0);
             if (id === 'zoomRotate3D') anim.rotationY = -(anim.rotationY || 0);
             if (anim.orientation) anim.orientation = anim.orientation.map(function (v) { return -v; });
             anim.skew = -(anim.skew || 0);
@@ -106,25 +106,33 @@
             (values[3] * 600 - 300) * power / 100 * v];
     }
 
-    function evaluate(payload, time, count) {
+    function getUnitMode(payload) {
+        const b = payload && payload.advanced && payload.advanced.basedOn ? Number(payload.advanced.basedOn) : 1;
+        if (b === 4) return 'line';
+        if (b === 3) return 'word';
+        return 'char';
+    }
+
+    function evaluate(payload, time, count, unitMode) {
         count = count || 4;
         const duration = Math.max(0.01, Number(payload.duration) || 0.6);
         const power = payload.power === undefined ? 100 : Number(payload.power);
         const delay = payload.delay === undefined ? 35 : Number(payload.delay);
         const mode = payload.animMode || 'both';
         const outStart = (mode === 'out' ? 0 : duration) + 0.8;
-        // Posterization happens on the layer clock, before phase/stagger offsets.
         const clock = payload.id === 'ransomSlap' ? Math.floor(time * 12) / 12 : time;
         const inAnim = phaseAnimator(payload, false), outAnim = phaseAnimator(payload, true);
         const chars = [], tracking = [];
+        const isMultiUnit = unitMode === 'word' || unitMode === 'line';
         for (let i = 1; i <= count; i++) {
-            const grouped = payload.advanced && (payload.advanced.basedOn === 3 || payload.advanced.basedOn === 4);
+            const grouped = !isMultiUnit && payload.advanced && (payload.advanced.basedOn === 3 || payload.advanced.basedOn === 4);
             const selectorIndex = grouped ? 1 : i, selectorTotal = grouped ? 1 : count;
             const a = mode === 'out' ? 0 : amount(payload.id, false, clock, duration, selectorIndex, selectorTotal, power, delay);
             const b = mode === 'in' ? 0 : amount(payload.id, true, clock - outStart, duration, selectorIndex, selectorTotal, power, delay);
             const p0 = inAnim.position || [0, 0, 0], p1 = outAnim.position || [0, 0, 0];
             const s0 = inAnim.scale || [100, 100, 100], s1 = outAnim.scale || [100, 100, 100];
             const o0 = inAnim.orientation || [0, 0, 0], o1 = outAnim.orientation || [0, 0, 0];
+            const b0 = inAnim.blur || [0, 0], b1 = outAnim.blur || [0, 0];
             const char = {
                 amountIn: a, amountOut: b,
                 x: p0[0] * a + p1[0] * b, y: p0[1] * a + p1[1] * b, z: (p0[2] || 0) * a + (p1[2] || 0) * b,
@@ -134,6 +142,8 @@
                 ry: ((inAnim.rotationY || 0) + o0[1]) * a + ((outAnim.rotationY || 0) + o1[1]) * b,
                 rz: ((inAnim.rotation || 0) + o0[2]) * a + ((outAnim.rotation || 0) + o1[2]) * b,
                 skew: (inAnim.skew || 0) * a + (outAnim.skew || 0) * b,
+                blurX: (b0[0] || 0) * a + (b1[0] || 0) * b,
+                blurY: (b0[1] || 0) * a + (b1[1] || 0) * b,
                 opacity: Math.max(0, Math.min(1, (1 + ((inAnim.opacity === undefined ? 100 : inAnim.opacity) / 100 - 1) * a) *
                     (1 + ((outAnim.opacity === undefined ? 100 : outAnim.opacity) / 100 - 1) * b)))
             };
@@ -146,19 +156,27 @@
             tracking.push((inAnim.tracking || 0) * a + (outAnim.tracking || 0) * b);
             chars.push(char);
         }
-        const offsets = trackingOffsets(tracking, visualScale);
+        const offsets = unitMode === 'line' ? tracking.map(function () { return 0; }) : trackingOffsets(tracking, visualScale);
         chars.forEach(function (char, i) { char.tracking = tracking[i]; char.trackingX = offsets[i]; });
         return chars;
     }
 
     function renderAt(time) {
         if (!current) return;
-        const chars = evaluate(current.payload, time, current.spans.length);
+        const unitMode = current.unitMode || 'char';
+        const chars = evaluate(current.payload, time, current.spans.length, unitMode);
         chars.forEach(function (c, i) {
             const span = current.spans[i];
-            span.style.transform = 'translate3d(' + (c.x * visualScale + c.trackingX).toFixed(3) + 'px,' + (c.y * visualScale).toFixed(3) + 'px,' + (c.z * visualScale).toFixed(3) + 'px) ' +
+            if (!span) return;
+            const tx = unitMode === 'line' ? c.x * visualScale : (c.x * visualScale + c.trackingX);
+            span.style.transform = 'translate3d(' + tx.toFixed(3) + 'px,' + (c.y * visualScale).toFixed(3) + 'px,' + (c.z * visualScale).toFixed(3) + 'px) ' +
                 'rotateZ(' + c.rz.toFixed(3) + 'deg) rotateY(' + c.ry.toFixed(3) + 'deg) rotateX(' + c.rx.toFixed(3) + 'deg) ' +
                 'skewX(' + c.skew.toFixed(3) + 'deg) scale(' + c.sx.toFixed(4) + ',' + c.sy.toFixed(4) + ')';
+            span.style.letterSpacing = (unitMode === 'word' || unitMode === 'line') && Math.abs(c.tracking) > 0.05
+                ? (c.tracking * 0.14).toFixed(2) + 'px'
+                : '';
+            const blurPx = ((c.blurX || 0) + (c.blurY || 0)) * 0.14;
+            span.style.filter = blurPx > 0.05 ? ('blur(' + blurPx.toFixed(2) + 'px)') : '';
             span.style.opacity = String(c.opacity);
         });
     }
@@ -177,17 +195,27 @@
         frameId = requestAnimationFrame(tick);
     }
     function stop() { if (frameId !== null) cancelAnimationFrame(frameId); frameId = null; }
+    function buildPreviewHtml(unitMode) {
+        if (unitMode === 'line') {
+            return '<span>ARKA STUDIO</span><span>CREATIVE MOTION</span><span>PRO EDITION</span>';
+        }
+        if (unitMode === 'word') {
+            return '<span>MAKE</span><span>IT</span><span>MOVE</span>';
+        }
+        return '<span>A</span><span>R</span><span>K</span><span>A</span>';
+    }
     function start(container, payload) {
+        const unitMode = getUnitMode(payload);
         const previousTime = current && frameId !== null ? (performance.now() - startedAt) / 1000 : 0;
-        const same = current && current.container === container && current.payload.id === payload.id && container.classList.contains('ag-text-motion-preview');
+        const same = current && current.container === container && current.payload.id === payload.id && current.unitMode === unitMode && container.classList.contains('ag-text-motion-preview');
         stop();
-        container.className = 'ag-text-motion-preview';
+        container.className = 'ag-text-motion-preview' + (unitMode === 'word' ? ' ag-pv-word' : (unitMode === 'line' ? ' ag-pv-line' : ''));
         container.style.letterSpacing = '';
         container.style.perspective = '800px';
-        if (!same) container.innerHTML = '<span>A</span><span>R</span><span>K</span><span>A</span>';
+        if (!same) container.innerHTML = buildPreviewHtml(unitMode);
         const duration = Math.max(0.01, Number(payload.duration) || 0.6);
         const cycle = duration * (payload.animMode === 'both' ? 2 : 1) + 1.2;
-        current = { container: container, payload: payload, spans: Array.from(container.children), cycle: cycle };
+        current = { container: container, payload: payload, unitMode: unitMode, spans: Array.from(container.children), cycle: cycle };
         startedAt = performance.now() - (same ? previousTime % cycle * 1000 : 0);
         lastPaint = 0;
         renderAt(same ? previousTime % cycle : 0);

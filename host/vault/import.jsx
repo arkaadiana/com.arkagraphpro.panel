@@ -51,6 +51,7 @@ function arkaVaultImportAsset(payloadJSON) {
         var assetName = String(payload.assetName || "VaultAsset");
         var insertToTimeline = payload.insertToTimeline === true;
         var consolidateFootage = payload.consolidateFootage === true;
+        var autoFit = payload.autoFit === true;
 
         var aepFile = new File(aepPath);
         if (!aepPath || !aepFile.exists) {
@@ -62,36 +63,51 @@ function arkaVaultImportAsset(payloadJSON) {
             ? activeComp.selectedLayers[0]
             : null;
 
-        app.beginUndoGroup("ArkaVault: Import " + assetName);
-        undoStarted = true;
-
         var io = new ImportOptions(aepFile);
         io.importAs = ImportAsType.PROJECT;
         var importedFolder = app.project.importFile(io);
 
-        if (importedFolder && (importedFolder instanceof FolderItem)) {
-            var vaultBin = arkaVaultFindOrCreateBin("_ARKAVAULT_ASSETS");
-            importedFolder.parentFolder = vaultBin;
-            importedFolder.name = assetName;
-        }
-
         var mainComp = null;
-        if (importedFolder instanceof FolderItem) {
-            mainComp = arkaVaultFindCompInFolder(importedFolder, compName);
-        } else if (importedFolder instanceof CompItem) {
-            mainComp = importedFolder;
-        }
-
         var insertedToTimeline = false;
-        if (insertToTimeline && activeComp !== null && mainComp !== null) {
-            var addedLayer = activeComp.layers.add(mainComp);
-            addedLayer.startTime = activeComp.time;
-            if (topSelectedLayer !== null) {
-                try {
-                    addedLayer.moveBefore(topSelectedLayer);
-                } catch (eMove) {}
+
+        try {
+            app.beginUndoGroup("ArkaVault: Insert " + assetName);
+            undoStarted = true;
+
+            if (importedFolder && (importedFolder instanceof FolderItem)) {
+                var vaultBin = arkaVaultFindOrCreateBin("_ARKAVAULT_ASSETS");
+                importedFolder.parentFolder = vaultBin;
+                importedFolder.name = assetName;
             }
-            insertedToTimeline = true;
+
+            if (importedFolder instanceof FolderItem) {
+                mainComp = arkaVaultFindCompInFolder(importedFolder, compName);
+            } else if (importedFolder instanceof CompItem) {
+                mainComp = importedFolder;
+            }
+
+            if (insertToTimeline && activeComp !== null && mainComp !== null) {
+                var addedLayer = activeComp.layers.add(mainComp);
+                addedLayer.startTime = activeComp.time;
+                if (autoFit && mainComp.width > 0 && mainComp.height > 0 && (mainComp.width !== activeComp.width || mainComp.height !== activeComp.height)) {
+                    try {
+                        var fitScale = Math.min(activeComp.width / mainComp.width, activeComp.height / mainComp.height) * 100;
+                        addedLayer.transform.scale.setValue([fitScale, fitScale]);
+                        addedLayer.transform.position.setValue([activeComp.width * 0.5, activeComp.height * 0.5]);
+                    } catch (eFit) {}
+                }
+                if (topSelectedLayer !== null) {
+                    try {
+                        addedLayer.moveBefore(topSelectedLayer);
+                    } catch (eMove) {}
+                }
+                insertedToTimeline = true;
+            }
+        } finally {
+            if (undoStarted) {
+                try { app.endUndoGroup(); } catch (eEnd) {}
+                undoStarted = false;
+            }
         }
 
         var consolidated = 0;
@@ -100,9 +116,6 @@ function arkaVaultImportAsset(payloadJSON) {
                 consolidated = app.project.consolidateFootage() || 0;
             } catch (eCons) {}
         }
-
-        app.endUndoGroup();
-        undoStarted = false;
 
         return JSON.stringify({
             ok: true,

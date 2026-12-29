@@ -3,23 +3,28 @@ function arkaGraphApplyTextEffect(absoluteFfxPath) {
 
     try {
         var comp = app.project.activeItem;
-        var layer;
         var ffxFile;
 
         if (!comp) return "ERROR: No active composition found. Please open a composition in After Effects.";
 
-        layer = comp.selectedLayers[0];
-        if (!layer) return "ERROR: No layer selected. Please select a layer in After Effects.";
+        var sel = comp.selectedLayers;
+        if (!sel || sel.length === 0) return "ERROR: No layer selected. Please select a layer in After Effects.";
 
-        ffxFile = File(absoluteFfxPath);
+        var targetLayers = [];
+        for (var i = 0; i < sel.length; i++) {
+            if (!sel[i].locked) targetLayers.push(sel[i]);
+        }
+        if (!targetLayers.length) return "ERROR: All selected layers are locked.";
+
+        ffxFile = new File(absoluteFfxPath);
         if (!ffxFile.exists) {
             var altDist = absoluteFfxPath.replace("/src/assets/", "/dist/assets/");
-            if (File(altDist).exists) {
-                ffxFile = File(altDist);
+            if ((new File(altDist)).exists) {
+                ffxFile = new File(altDist);
             } else {
                 var altAssets = absoluteFfxPath.replace("/src/assets/", "/assets/");
-                if (File(altAssets).exists) {
-                    ffxFile = File(altAssets);
+                if ((new File(altAssets)).exists) {
+                    ffxFile = new File(altAssets);
                 }
             }
         }
@@ -28,11 +33,35 @@ function arkaGraphApplyTextEffect(absoluteFfxPath) {
         app.beginUndoGroup("ArkaGraph: Apply FFX Effect");
         undoStarted = true;
 
-        layer.applyPreset(ffxFile);
+        var appliedCount = 0;
+        var failures = [];
+        for (var t = 0; t < targetLayers.length; t++) {
+            var tLayer = targetLayers[t];
+            try {
+                for (var c = 1; c <= comp.numLayers; c++) {
+                    comp.layer(c).selected = false;
+                }
+                tLayer.selected = true;
+                tLayer.applyPreset(ffxFile);
+                appliedCount++;
+            } catch (layerErr) {
+                failures.push(tLayer.name + ": " + layerErr.toString());
+            }
+        }
+
+        for (var d = 1; d <= comp.numLayers; d++) {
+            comp.layer(d).selected = false;
+        }
+        for (var r = 0; r < targetLayers.length; r++) {
+            try { targetLayers[r].selected = true; } catch (eSel) {}
+        }
 
         app.endUndoGroup();
         undoStarted = false;
-        return "OK";
+        if (!appliedCount) {
+            return "ERROR: " + (failures.length ? failures.join(" | ") : "Failed to apply FFX preset.");
+        }
+        return "OK: Applied to " + appliedCount + " layer(s)";
     } catch (e) {
         arkaGraphCloseUndoGroup(undoStarted);
         return "ERROR: Failed to apply FFX preset: " + e.toString();

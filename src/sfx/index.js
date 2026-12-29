@@ -1,0 +1,635 @@
+(function (root) {
+    'use strict';
+
+    const AG = root.AG = root.AG || {};
+
+    const sfxState = {
+        initialized: false,
+        loadedOnce: false,
+        source: 'local',
+        category: 'all',
+        search: '',
+        loading: false,
+        offlineNotice: false,
+        rateLimited: false,
+        fallbackNotice: false,
+        apiError: '',
+        localItems: [],
+        localCategories: [],
+        localSourceKind: 'none',
+        packInstalling: false,
+        packProgressText: '',
+        packError: '',
+        cachedItems: [],
+        onlinePool: [],
+        onlineByTag: {},
+        onlineItems: [],
+        items: [],
+        playingId: '',
+        playProgress: 0,
+        importingId: '',
+        searchTimer: null,
+        onlineReqSeq: 0
+    };
+
+    function getModules() {
+        return {
+            store: root.ArkaGraphSfxStore,
+            api: root.ArkaGraphSfxApi,
+            player: root.ArkaGraphSfxPlayer,
+            ui: root.ArkaGraphSfxRender
+        };
+    }
+
+    function getContainer() {
+        return (AG.dom && AG.dom.vaultSfxPane) || document.getElementById('vault-pane-sfx');
+    }
+
+    function collectLocalCategories(items) {
+        const seen = {};
+        const out = [];
+        for (let i = 0; i < items.length; i++) {
+            const cat = items[i].category || 'General';
+            if (!seen[cat]) {
+                seen[cat] = true;
+                out.push(cat);
+            }
+        }
+        out.sort(function (a, b) {
+            if (a === 'General') return -1;
+            if (b === 'General') return 1;
+            return a.localeCompare(b);
+        });
+        return out;
+    }
+
+    function filterText(list, qStr) {
+        const q = String(qStr || '').trim().toLowerCase();
+        if (!q) return list;
+        const tokens = q.split(/\s+/).filter(Boolean);
+        return list.filter(function (item) {
+            const hay = (item.name + ' ' + item.category + ' ' + item.ext + ' ' + (item.creator || '')).toLowerCase();
+            for (let i = 0; i < tokens.length; i++) {
+                if (hay.indexOf(tokens[i]) === -1) return false;
+            }
+            return true;
+        });
+    }
+
+    function mergeIntoOnlinePool(newItems, tagLabel) {
+        if (!Array.isArray(newItems) || newItems.length === 0) return;
+        const seen = {};
+        const merged = [];
+        for (let i = 0; i < newItems.length; i++) {
+            const it = newItems[i];
+            if (!it || !it.id || seen[it.id]) continue;
+            seen[it.id] = true;
+            merged.push(it);
+        }
+        for (let j = 0; j < sfxState.onlinePool.length; j++) {
+            const prev = sfxState.onlinePool[j];
+            if (!prev || !prev.id || seen[prev.id]) continue;
+            seen[prev.id] = true;
+            merged.push(prev);
+        }
+        sfxState.onlinePool = merged;
+        if (tagLabel) {
+            sfxState.onlineByTag[tagLabel] = newItems.slice();
+        }
+    }
+
+    function seedOnlinePoolFromDisk(m) {
+        if (!m.api || typeof m.api.loadSavedOnlinePool !== 'function' || !m.store) return;
+        if (sfxState.onlinePool.length > 0) return;
+        const saved = m.api.loadSavedOnlinePool(m.store.getCacheDir());
+        if (saved.length > 0) {
+            sfxState.onlinePool = saved;
+            for (let i = 0; i < saved.length; i++) {
+                const cat = saved[i].category;
+                if (cat && cat !== 'CC0') {
+                    if (!sfxState.onlineByTag[cat]) sfxState.onlineByTag[cat] = [];
+                    sfxState.onlineByTag[cat].push(saved[i]);
+                }
+            }
+        }
+    }
+
+    function computeCounts(prefs) {
+        const m = getModules();
+        const cached = m.store ? m.store.scanCachedSfx() : [];
+        sfxState.cachedItems = cached;
+
+        const out = {
+            all: sfxState.source === 'local' ? sfxState.localItems.length : sfxState.onlinePool.length,
+            fav: (prefs.favorites || []).length,
+            recent: (prefs.recent || []).length,
+            cached: cached.length,
+            byCategory: {},
+            byOnlineTag: {}
+        };
+        if (sfxState.source === 'local') {
+            for (let i = 0; i < sfxState.localItems.length; i++) {
+                const c = sfxState.localItems[i].category || 'General';
+                out.byCategory[c] = (out.byCategory[c] || 0) + 1;
+            }
+        } else {
+            Object.keys(sfxState.onlineByTag).forEach(function (tag) {
+                if (Array.isArray(sfxState.onlineByTag[tag]) && sfxState.onlineByTag[tag].length > 0) {
+                    out.byOnlineTag[tag] = sfxState.onlineByTag[tag].length;
+                }
+            });
+        }
+        return out;
+    }
+
+    function renderView() {
+        const m = getModules();
+        const container = getContainer();
+        if (!container || !m.store || !m.ui) return;
+        const prefs = m.store.loadPrefs();
+        const counts = computeCounts(prefs);
+        m.ui.render(container, sfxState, prefs, counts, sfxState.localCategories, handlers);
+    }
+
+    function scanLocal(prefs) {
+        const m = getModules();
+        if (!m.store) return;
+        const active = prefs || m.store.loadPrefs();
+        if (active.localFolder) {
+            const customItems = m.store.scanLocalSfx(active.localFolder);
+            if (customItems.length > 0) {
+                sfxState.localItems = customItems;
+                sfxState.localSourceKind = 'custom';
+                sfxState.localCategories = collectLocalCategories(customItems);
+                sfxState.loadedOnce = true;
+                return;
+            }
+        }
+        const packDir = typeof m.store.getDefaultPackInstallDir === 'function' ? m.store.getDefaultPackInstallDir() : '';
+        if (packDir) {
+            const packItems = m.store.scanLocalSfx(packDir);
+            if (packItems.length > 0) {
+                sfxState.localItems = packItems;
+                sfxState.localSourceKind = 'pack';
+                sfxState.localCategories = collectLocalCategories(packItems);
+                sfxState.loadedOnce = true;
+                return;
+            }
+        }
+        const starterDir = typeof m.store.getStarterPackDir === 'function' ? m.store.getStarterPackDir() : '';
+        if (starterDir) {
+            const starterItems = m.store.scanLocalSfx(starterDir);
+            if (starterItems.length > 0) {
+                sfxState.localItems = starterItems;
+                sfxState.localSourceKind = 'starter';
+                sfxState.localCategories = collectLocalCategories(starterItems);
+                sfxState.loadedOnce = true;
+                return;
+            }
+        }
+        sfxState.localItems = [];
+        sfxState.localSourceKind = 'none';
+        sfxState.localCategories = [];
+        sfxState.loadedOnce = true;
+    }
+
+    async function computeItems() {
+        const m = getModules();
+        if (!m.store) return;
+        const prefs = m.store.loadPrefs();
+        sfxState.offlineNotice = false;
+        sfxState.rateLimited = false;
+        sfxState.fallbackNotice = false;
+        sfxState.apiError = '';
+
+        if (sfxState.category && sfxState.category.indexOf('custom:') === 0) {
+            const catName = sfxState.category.slice(7);
+            const customList = (AG.customCats && typeof AG.customCats.getCustomItems === 'function')
+                ? AG.customCats.getCustomItems('sfx', catName)
+                : [];
+            sfxState.items = filterText(customList, sfxState.search);
+            renderView();
+            return;
+        }
+
+        if (sfxState.category === 'fav') {
+            sfxState.items = filterText(prefs.favorites || [], sfxState.search);
+            renderView();
+            return;
+        }
+        if (sfxState.category === 'recent') {
+            sfxState.items = filterText(prefs.recent || [], sfxState.search);
+            renderView();
+            return;
+        }
+        if (sfxState.category === 'cached') {
+            sfxState.cachedItems = m.store.scanCachedSfx();
+            sfxState.items = filterText(sfxState.cachedItems, sfxState.search);
+            renderView();
+            return;
+        }
+
+        if (sfxState.source === 'local') {
+            if (!sfxState.loadedOnce) {
+                scanLocal(prefs);
+            }
+            let base = sfxState.localItems;
+            if (sfxState.category !== 'all') {
+                const target = sfxState.category;
+                base = base.filter(function (it) { return it.category === target; });
+            }
+            sfxState.items = filterText(base, sfxState.search);
+            renderView();
+            return;
+        }
+
+        seedOnlinePoolFromDisk(m);
+        const isTagView = sfxState.category.indexOf('tag:') === 0;
+        const activeTag = isTagView ? sfxState.category.slice(4) : '';
+        const typedSearch = String(sfxState.search || '').trim();
+
+        if (!isTagView && !typedSearch) {
+            sfxState.onlineItems = sfxState.onlinePool;
+            sfxState.items = sfxState.onlinePool;
+            sfxState.loading = false;
+            renderView();
+            return;
+        }
+
+        if (!isTagView && typedSearch && sfxState.category === 'all' && sfxState.onlinePool.length > 0 && !sfxState.forceOnlineQuery) {
+            const localMatches = filterText(sfxState.onlinePool, typedSearch);
+            if (localMatches.length > 0) {
+                sfxState.items = localMatches;
+                sfxState.loading = false;
+                renderView();
+                return;
+            }
+        }
+        sfxState.forceOnlineQuery = false;
+
+        const queryText = isTagView ? activeTag : typedSearch;
+        const seq = ++sfxState.onlineReqSeq;
+        sfxState.loading = true;
+        renderView();
+        const res = m.api
+            ? await m.api.searchOpenverse(queryText, isTagView ? activeTag : 'CC0', m.store)
+            : { ok: false, offline: true, items: [] };
+        if (seq !== sfxState.onlineReqSeq) return;
+        sfxState.loading = false;
+        sfxState.offlineNotice = !!res.offline;
+        sfxState.rateLimited = !!res.rateLimited;
+        sfxState.fallbackNotice = !!res.fallbackUsed;
+        sfxState.apiError = (!res.ok && !res.offline && !res.rateLimited && res.error) ? String(res.error) : '';
+        const fetched = Array.isArray(res.items) ? res.items : [];
+        if (fetched.length > 0) {
+            mergeIntoOnlinePool(fetched, isTagView ? activeTag : '');
+        }
+        sfxState.onlineItems = fetched;
+        sfxState.items = isTagView && typedSearch ? filterText(fetched, typedSearch) : fetched;
+        renderView();
+    }
+
+    function stopPlayback() {
+        const m = getModules();
+        if (m.player) m.player.stop();
+        sfxState.playingId = '';
+        sfxState.playProgress = 0;
+        if (m.ui) m.ui.updatePlaybackProgress(getContainer(), '', 0);
+    }
+
+    async function onEnterView() {
+        const m = getModules();
+        if (!m.store) return;
+        const prefs = m.store.loadPrefs();
+        sfxState.source = prefs.source || 'local';
+        if (m.player) {
+            m.player.setVolume(prefs.volume);
+            m.player.setListener(function (info) {
+                sfxState.playingId = info.activeId;
+                sfxState.playProgress = info.progress;
+                if (m.ui) m.ui.updatePlaybackProgress(getContainer(), info.activeId, info.progress);
+            });
+        }
+        if (!sfxState.loadedOnce) {
+            scanLocal(prefs);
+        }
+        await computeItems();
+    }
+
+    async function importSfx(item) {
+        const m = getModules();
+        if (!item || !m.store || sfxState.importingId) return;
+        const prefs = m.store.loadPrefs();
+        let resolvedPath = item.filePath || '';
+
+        const hasLocalFile = !!(resolvedPath && (!m.store.fileExistsNonEmpty || m.store.fileExistsNonEmpty(resolvedPath)));
+        if (!hasLocalFile) {
+            if (!item.previewUrl) {
+                if (typeof AG.setStatus === 'function') AG.setStatus('AUDIO FILE MISSING ON DISK', 'err');
+                return;
+            }
+            const cacheDir = m.store.getCacheDir();
+            sfxState.importingId = item.id;
+            renderView();
+            if (typeof AG.setStatus === 'function') AG.setStatus('CACHING AUDIO...', '');
+            try {
+                resolvedPath = m.api ? await m.api.downloadToCache(Object.assign({}, item, { filePath: '' }), cacheDir, m.store) : '';
+            } catch (errDl) {
+                sfxState.importingId = '';
+                renderView();
+                if (typeof AG.setStatus === 'function') {
+                    AG.setStatus(('DOWNLOAD ERROR: ' + (errDl.message || errDl)).toUpperCase(), 'err');
+                }
+                return;
+            }
+        }
+
+        if (!resolvedPath) {
+            sfxState.importingId = '';
+            renderView();
+            if (typeof AG.setStatus === 'function') AG.setStatus('AUDIO FILE MISSING', 'err');
+            return;
+        }
+
+        const cachedItem = Object.assign({}, item, { filePath: resolvedPath });
+        m.store.recordRecent(cachedItem);
+
+        const payload = {
+            filePath: resolvedPath.replace(/\\/g, '/'),
+            displayName: item.name,
+            dropMode: prefs.dropMode || 'cti',
+            consolidateFootage: prefs.consolidateFootage !== false
+        };
+
+        if (!AG.csInterface) {
+            sfxState.importingId = '';
+            renderView();
+            if (typeof AG.setStatus === 'function') {
+                AG.setStatus('PREVIEW: SFX "' + item.name.toUpperCase() + '" (' + payload.dropMode.toUpperCase() + ') \u2713', 'ok');
+            }
+            return;
+        }
+
+        if (typeof AG.setStatus === 'function') AG.setStatus('IMPORTING SFX...', '');
+        try {
+            const raw = await AG.host.importSfxAudio(payload);
+            const res = JSON.parse(raw);
+            if (res && res.ok) {
+                const countNote = res.count > 1 ? (' (' + res.count + ' LAYERS)') : '';
+                if (typeof AG.setStatus === 'function') {
+                    AG.setStatus('SFX IMPORTED' + countNote + ' \u2713', 'ok');
+                }
+            } else if (typeof AG.setStatus === 'function') {
+                AG.setStatus((res && res.error ? res.error : 'SFX IMPORT FAILED').toUpperCase(), 'err');
+            }
+        } catch (errHost) {
+            if (typeof AG.setStatus === 'function') {
+                AG.setStatus(('SFX ERROR: ' + (errHost.message || errHost)).toUpperCase(), 'err');
+            }
+        } finally {
+            sfxState.importingId = '';
+            renderView();
+        }
+    }
+
+    const handlers = {
+        onSearchInput: function (val) {
+            sfxState.search = val;
+            if (sfxState.category.indexOf('tag:') === 0 && String(val || '').trim()) {
+                sfxState.category = 'all';
+            }
+            sfxState.forceOnlineQuery = true;
+            if (sfxState.searchTimer) clearTimeout(sfxState.searchTimer);
+            const delay = sfxState.source === 'online' ? 320 : 80;
+            sfxState.searchTimer = setTimeout(function () {
+                sfxState.searchTimer = null;
+                computeItems();
+            }, delay);
+        },
+        onSourceChange: function (src) {
+            const nextSrc = src === 'online' ? 'online' : 'local';
+            if (sfxState.source === nextSrc) return;
+            stopPlayback();
+            sfxState.source = nextSrc;
+            sfxState.category = 'all';
+            sfxState.forceOnlineQuery = false;
+            sfxState.onlineReqSeq++;
+            const m = getModules();
+            if (m.store) m.store.savePrefs({ source: nextSrc });
+            computeItems();
+        },
+        onCategoryChange: function (cat) {
+            sfxState.category = cat || 'all';
+            sfxState.forceOnlineQuery = false;
+            computeItems();
+        },
+        onOnlineQuickTag: function (tag) {
+            sfxState.category = 'tag:' + tag;
+            sfxState.forceOnlineQuery = false;
+            computeItems();
+        },
+        onResetFilters: function () {
+            sfxState.search = '';
+            sfxState.category = 'all';
+            const searchEl = document.getElementById('sfx-search-input');
+            if (searchEl) searchEl.value = '';
+            computeItems();
+        },
+        onDropModeChange: function (mode) {
+            const next = (mode === 'markers' || mode === 'project') ? mode : 'cti';
+            const m = getModules();
+            if (m.store) m.store.savePrefs({ dropMode: next });
+            renderView();
+        },
+        onToggleConsolidate: function (checked) {
+            const m = getModules();
+            if (m.store) m.store.savePrefs({ consolidateFootage: checked });
+        },
+        onVolumeChange: function (vol) {
+            const m = getModules();
+            if (m.player) m.player.setVolume(vol);
+            if (m.store) m.store.savePrefs({ volume: vol });
+            const slider = document.getElementById('sfx-vol-slider');
+            if (slider) slider.style.setProperty('--slider-pct', Math.round(vol * 100) + '%');
+        },
+        onPickLocalFolder: async function () {
+            const m = getModules();
+            if (!m.store) return;
+            const prefs = m.store.loadPrefs();
+            const picked = await m.store.pickSfxFolder(prefs.localFolder, AG.host && AG.host.selectVaultFolder);
+            if (picked) {
+                const updated = m.store.savePrefs({ localFolder: picked });
+                sfxState.category = 'all';
+                scanLocal(updated);
+                await computeItems();
+                if (typeof AG.setStatus === 'function') AG.setStatus('SFX FOLDER UPDATED \u2713', 'ok');
+            }
+        },
+        onFolderButtonClick: async function () {
+            const m = getModules();
+            if (!m.store) return;
+            if (sfxState.source === 'online') {
+                m.store.revealFolder(m.store.getCacheDir());
+                return;
+            }
+            await handlers.onPickLocalFolder();
+        },
+        onRefresh: async function () {
+            const m = getModules();
+            if (!m.store) return;
+            scanLocal(m.store.loadPrefs());
+            await computeItems();
+            if (typeof AG.setStatus === 'function') AG.setStatus('SFX REFRESHED \u2713', 'ok');
+        },
+        onSavePackUrl: function (urlVal) {
+            const m = getModules();
+            if (!m.store) return;
+            m.store.savePrefs({ packUrl: String(urlVal || '').trim() });
+        },
+        onOpenPackLink: function () {
+            const m = getModules();
+            const cfg = m.store && m.store.SFX_PACK_CONFIG;
+            const url = (cfg && cfg.releasePageUrl) || 'https://github.com/arkaadiana';
+            if (typeof AG.openExternalLink === 'function') {
+                AG.openExternalLink(url);
+            } else if (typeof root.open === 'function') {
+                root.open(url, '_blank');
+            }
+        },
+        onInstallFullPack: async function () {
+            const m = getModules();
+            if (!m.store || !m.api || typeof m.api.downloadAndExtractPack !== 'function' || sfxState.packInstalling) return;
+            const prefs = m.store.loadPrefs();
+            const cfg = m.store.SFX_PACK_CONFIG || {};
+            const zipUrl = (prefs.packUrl && prefs.packUrl.trim()) || cfg.downloadUrl;
+            const destDir = typeof m.store.getDefaultPackInstallDir === 'function' ? m.store.getDefaultPackInstallDir() : '';
+            if (!zipUrl || !destDir) return;
+
+            sfxState.packInstalling = true;
+            sfxState.packError = '';
+            sfxState.packProgressText = 'Starting download...';
+            sfxState.source = 'local';
+            sfxState.category = 'all';
+            renderView();
+            if (typeof AG.setStatus === 'function') AG.setStatus('DOWNLOADING SFX PACK...', '');
+
+            try {
+                await m.api.downloadAndExtractPack(zipUrl, destDir, function (prog) {
+                    if (!prog) return;
+                    if (prog.extracting) {
+                        sfxState.packProgressText = 'Extracting ZIP...';
+                    } else if (typeof prog.pct === 'number') {
+                        sfxState.packProgressText = 'Downloading ' + prog.pct + '%';
+                    } else if (prog.receivedBytes) {
+                        const mb = (prog.receivedBytes / (1024 * 1024)).toFixed(1);
+                        sfxState.packProgressText = 'Downloading ' + mb + ' MB';
+                    }
+                    const progLabel = document.getElementById('sfx-pack-status-text');
+                    if (progLabel) progLabel.textContent = sfxState.packProgressText;
+                });
+                const updated = m.store.savePrefs({ localFolder: destDir });
+                sfxState.packInstalling = false;
+                sfxState.packProgressText = '';
+                sfxState.packError = '';
+                scanLocal(updated);
+                await computeItems();
+                if (typeof AG.setStatus === 'function') {
+                    AG.setStatus('FULL SFX PACK INSTALLED (' + sfxState.localItems.length + ') \u2713', 'ok');
+                }
+            } catch (errPack) {
+                sfxState.packInstalling = false;
+                sfxState.packProgressText = '';
+                sfxState.packError = errPack && errPack.message ? errPack.message : 'Download failed';
+                renderView();
+                if (typeof AG.setStatus === 'function') {
+                    AG.setStatus(('PACK ERROR: ' + sfxState.packError).toUpperCase(), 'err');
+                }
+            }
+        },
+        onTogglePlay: function (item) {
+            const m = getModules();
+            if (!m.player) return;
+            m.player.toggle(item, function (info) {
+                sfxState.playingId = info.activeId;
+                sfxState.playProgress = info.progress;
+                if (m.ui) m.ui.updatePlaybackProgress(getContainer(), info.activeId, info.progress);
+            });
+        },
+        onToggleFavorite: function (item) {
+            const m = getModules();
+            if (!m.store) return;
+            m.store.toggleFavorite(item);
+            if (sfxState.category === 'fav') {
+                computeItems();
+            } else {
+                renderView();
+            }
+        },
+        onSelectCustomCategory: function (customVal) {
+            sfxState.category = customVal;
+            sfxState.forceOnlineQuery = false;
+            computeItems();
+        },
+        onDeleteCustomCategory: function (deletedName) {
+            if (sfxState.category === ('custom:' + deletedName)) {
+                sfxState.category = 'all';
+                computeItems();
+            } else {
+                renderView();
+            }
+        },
+        onCustomAssignChanged: function () {
+            if (sfxState.category && sfxState.category.indexOf('custom:') === 0) {
+                computeItems();
+            } else {
+                renderView();
+            }
+        },
+        getCustomPool: function () {
+            const pool = [];
+            const seen = {};
+            const add = function (it) {
+                if (!it || !it.id || seen[it.id]) return;
+                seen[it.id] = true;
+                pool.push({
+                    id: it.id,
+                    name: it.name,
+                    meta: it.ext ? it.ext.toUpperCase() : (it.category || 'SFX'),
+                    snapshot: {
+                        id: it.id,
+                        name: it.name,
+                        category: it.category,
+                        ext: it.ext,
+                        sizeBytes: it.sizeBytes,
+                        durationMs: it.durationMs,
+                        durationLabel: it.durationLabel,
+                        filePath: it.filePath,
+                        previewUrl: it.previewUrl,
+                        source: it.source,
+                        creator: it.creator
+                    }
+                });
+            };
+            (sfxState.localItems || []).forEach(add);
+            (sfxState.onlinePool || []).forEach(add);
+            (sfxState.cachedItems || []).forEach(add);
+            return pool;
+        },
+        onImportSfx: importSfx
+    };
+
+    function init() {
+        if (sfxState.initialized) return;
+        sfxState.initialized = true;
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+            window.addEventListener('beforeunload', stopPlayback);
+        }
+    }
+
+    AG.sfx = {
+        init: init,
+        onEnterView: onEnterView,
+        stopPlayback: stopPlayback,
+        importSfx: importSfx
+    };
+})(typeof window !== 'undefined' ? window : globalThis);

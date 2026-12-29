@@ -59,7 +59,7 @@ function arkaGraphClearShake() {
                 if (effects) {
                     for (var k = effects.numProperties; k >= 1; k--) {
                         var eff = effects.property(k);
-                        if (eff && (eff.name === "ArkaGraph Shake Transform" || eff.name === "ArkaGraph Shake Master" || eff.name === "ArkaGraph Scribble Boil")) {
+                        if (eff && (eff.name === "ArkaGraph Shake Transform" || eff.name === "ArkaGraph Shake Master" || eff.name === "ArkaGraph Scribble Boil" || eff.name === "ArkaGraph Hide Edges")) {
                             eff.remove();
                             changed = true;
                         }

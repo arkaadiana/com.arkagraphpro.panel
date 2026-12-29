@@ -11,6 +11,7 @@
         activeView: 'graph',
         activeTextSubView: 'animation',
         activeFxCutSubView: 'doodle',
+        activeVaultHub: 'precomps',
         selectedFxCutId: 'streetCrown',
         fxCutColorHex: '#F5C82E',
         fxCutColor2Hex: '#1E2026',

@@ -16,7 +16,7 @@
         if (zoomHint) {
             clearTimeout(zoomHint._fadeTimer);
             zoomHint.classList.remove('active');
-            zoomHint.textContent = 'Ctrl + Scroll to Zoom';
+            zoomHint.textContent = 'Ctrl + Scroll to zoom';
         }
         document.querySelectorAll('.eng-tab').forEach(function (tab) {
             tab.classList.toggle('active', tab.dataset.engine === engineKey);
@@ -24,7 +24,15 @@
         document.querySelectorAll('.engine-params').forEach(function (panel) {
             panel.classList.toggle('active', panel.id === 'params-' + engineKey);
         });
-        AG.dom.presetEngineLabel.textContent = 'MODULE: ' + engineKey.toUpperCase();
+        const engineLabels = {
+            bezier: 'Bézier',
+            elastic: 'Elastic',
+            bounce: 'Bounce',
+            steps: 'Steps',
+            wave: 'Wave',
+            custom: 'Custom'
+        };
+        AG.dom.presetEngineLabel.textContent = engineLabels[engineKey] || engineKey;
         AG.syncCurrentInputs();
         AG.draw();
         if (AG.history && (!options || !options.skipHistory)) {

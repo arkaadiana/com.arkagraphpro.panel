@@ -1,0 +1,416 @@
+(function (root) {
+    'use strict';
+
+    const SUPPORTED_EXTS = ['.wav', '.mp3', '.aif', '.aiff', '.m4a'];
+    const SFX_PACK_CONFIG = {
+        id: '4rrka-motion-supply',
+        name: '4Rrka Motion Supply SFX',
+        folderName: '4Rrka-Motion-Supply',
+        downloadUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/sfx-v1.0.0/4Rrka-Motion-Supply.zip',
+        releasePageUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/sfx-v1.0.0'
+    };
+    const DEFAULT_PREFS = {
+        source: 'local',
+        localFolder: '',
+        packUrl: '',
+        dropMode: 'cti',
+        consolidateFootage: true,
+        volume: 0.8,
+        favorites: [],
+        recent: []
+    };
+    const MAX_RECENT = 60;
+
+    function clone(val) {
+        return JSON.parse(JSON.stringify(val));
+    }
+
+    function getNodeModules() {
+        try {
+            const nodeRequire = typeof root.require === 'function' ? root.require : (typeof require === 'function' ? require : null);
+            if (!nodeRequire) return null;
+            return {
+                fs: nodeRequire('fs'),
+                path: nodeRequire('path'),
+                os: nodeRequire('os'),
+                cp: nodeRequire('child_process')
+            };
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function ensureDir(fs, path, dirPath) {
+        if (!dirPath || fs.existsSync(dirPath)) return;
+        const parent = path.dirname(dirPath);
+        if (parent && parent !== dirPath && !fs.existsSync(parent)) {
+            ensureDir(fs, path, parent);
+        }
+        if (!fs.existsSync(dirPath)) {
+            fs.mkdirSync(dirPath);
+        }
+    }
+
+    function getCacheDir() {
+        const node = getNodeModules();
+        if (!node) return '';
+        if (root.ArkaGraphVaultConfig && typeof root.ArkaGraphVaultConfig.resolveRootPath === 'function') {
+            const vaultRoot = root.ArkaGraphVaultConfig.resolveRootPath();
+            if (vaultRoot) {
+                return node.path.join(vaultRoot, '_sfx_cache');
+            }
+        }
+        let userData = '';
+        try {
+            if (root.AG && root.AG.csInterface && typeof root.SystemPath !== 'undefined') {
+                userData = root.AG.csInterface.getSystemPath(root.SystemPath.USER_DATA);
+            } else if (typeof root.CSInterface === 'function' && typeof root.SystemPath !== 'undefined') {
+                userData = (new root.CSInterface()).getSystemPath(root.SystemPath.USER_DATA);
+            }
+        } catch (e) {}
+        if (!userData && node.os && typeof node.os.homedir === 'function') {
+            userData = node.os.homedir();
+        }
+        return userData ? node.path.join(userData, 'ArkaGraph', 'sfx-cache') : '';
+    }
+
+    function isSupportedAudioExt(filePathOrExt) {
+        const str = String(filePathOrExt || '').trim().toLowerCase();
+        if (!str) return false;
+        const dotIdx = str.lastIndexOf('.');
+        const ext = dotIdx !== -1 ? str.slice(dotIdx) : ('.' + str);
+        return SUPPORTED_EXTS.indexOf(ext) !== -1;
+    }
+
+    function normalizeEntry(item) {
+        if (!item || typeof item !== 'object' || !item.id) return null;
+        return {
+            id: String(item.id),
+            name: String(item.name || item.id),
+            category: String(item.category || 'General'),
+            ext: String(item.ext || 'mp3').toLowerCase(),
+            sizeBytes: Number(item.sizeBytes) || 0,
+            durationMs: Number(item.durationMs) || 0,
+            durationLabel: String(item.durationLabel || ''),
+            filePath: String(item.filePath || ''),
+            previewUrl: String(item.previewUrl || ''),
+            source: item.source === 'online' ? 'online' : 'local',
+            creator: String(item.creator || '')
+        };
+    }
+
+    function mergePrefs(raw) {
+        const merged = clone(DEFAULT_PREFS);
+        if (!raw || typeof raw !== 'object') return merged;
+        if (raw.source === 'local' || raw.source === 'online') merged.source = raw.source;
+        if (typeof raw.localFolder === 'string') merged.localFolder = raw.localFolder.trim();
+        if (typeof raw.packUrl === 'string') merged.packUrl = raw.packUrl.trim();
+        if (raw.dropMode === 'cti' || raw.dropMode === 'markers' || raw.dropMode === 'project') {
+            merged.dropMode = raw.dropMode;
+        }
+        if (typeof raw.consolidateFootage === 'boolean') merged.consolidateFootage = raw.consolidateFootage;
+        const vol = Number(raw.volume);
+        if (Number.isFinite(vol) && vol >= 0 && vol <= 1) merged.volume = vol;
+        if (Array.isArray(raw.favorites)) {
+            merged.favorites = raw.favorites.map(normalizeEntry).filter(Boolean);
+        }
+        if (Array.isArray(raw.recent)) {
+            merged.recent = raw.recent.map(normalizeEntry).filter(Boolean).slice(0, MAX_RECENT);
+        }
+        return merged;
+    }
+
+    function loadPrefs() {
+        const storage = root.ArkaGraphStorageHelper;
+        if (!storage || typeof storage.read !== 'function') {
+            return clone(DEFAULT_PREFS);
+        }
+        return mergePrefs(storage.read(['sfx'], DEFAULT_PREFS));
+    }
+
+    function savePrefs(patch) {
+        const current = loadPrefs();
+        const next = mergePrefs(Object.assign({}, current, patch || {}));
+        const storage = root.ArkaGraphStorageHelper;
+        if (storage && typeof storage.write === 'function') {
+            storage.write(['sfx'], next);
+        }
+        return next;
+    }
+
+    function scanLocalSfx(folderPath) {
+        const node = getNodeModules();
+        if (!node || !folderPath || !node.fs.existsSync(folderPath)) return [];
+        const results = [];
+        const fs = node.fs;
+        const path = node.path;
+
+        function walk(dir, depth) {
+            if (depth > 8) return;
+            let entries = [];
+            try {
+                entries = fs.readdirSync(dir, { withFileTypes: true });
+            } catch (e) {
+                return;
+            }
+            for (let i = 0; i < entries.length; i++) {
+                const ent = entries[i];
+                if (!ent || !ent.name || ent.name.charAt(0) === '.' || ent.name === '_sfx_cache') continue;
+                const fullPath = path.join(dir, ent.name);
+                if (ent.isDirectory()) {
+                    walk(fullPath, depth + 1);
+                } else if (ent.isFile() && isSupportedAudioExt(ent.name)) {
+                    let sizeBytes = 0;
+                    try { sizeBytes = fs.statSync(fullPath).size; } catch (eStat) {}
+                    const extDot = ent.name.lastIndexOf('.');
+                    const ext = extDot !== -1 ? ent.name.slice(extDot + 1).toLowerCase() : '';
+                    const baseName = extDot !== -1 ? ent.name.slice(0, extDot) : ent.name;
+                    const parentDir = path.dirname(fullPath);
+                    const rawCat = path.resolve(parentDir) === path.resolve(folderPath)
+                        ? 'General'
+                        : path.basename(parentDir);
+                    const category = formatCategoryName(rawCat);
+                    results.push({
+                        id: 'local:' + fullPath.replace(/\\/g, '/').toLowerCase(),
+                        name: baseName,
+                        category: category || 'General',
+                        ext: ext,
+                        sizeBytes: sizeBytes,
+                        durationMs: 0,
+                        durationLabel: '',
+                        filePath: fullPath,
+                        previewUrl: '',
+                        source: 'local',
+                        creator: ''
+                    });
+                }
+            }
+        }
+
+        walk(folderPath, 0);
+        results.sort(function (a, b) {
+            return a.name.localeCompare(b.name);
+        });
+        return results;
+    }
+
+    function readCacheMetaMap(cacheDir) {
+        const node = getNodeModules();
+        if (!node || !cacheDir) return {};
+        const metaPath = node.path.join(cacheDir, 'sfx-cache-meta.json');
+        try {
+            if (!node.fs.existsSync(metaPath)) return {};
+            const parsed = JSON.parse(node.fs.readFileSync(metaPath, 'utf8'));
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function fileExistsNonEmpty(filePath) {
+        const node = getNodeModules();
+        if (!node || !filePath) return false;
+        try {
+            return node.fs.existsSync(filePath) && node.fs.statSync(filePath).size > 0;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function saveCacheMetaEntry(cacheDir, cachedItem) {
+        const node = getNodeModules();
+        if (!node || !cacheDir || !cachedItem || !cachedItem.filePath) return;
+        try {
+            ensureDir(node.fs, node.path, cacheDir);
+            const map = readCacheMetaMap(cacheDir);
+            const key = node.path.basename(cachedItem.filePath);
+            map[key] = {
+                id: cachedItem.id,
+                name: cachedItem.name,
+                category: cachedItem.category || 'Cached',
+                ext: cachedItem.ext,
+                durationMs: cachedItem.durationMs || 0,
+                durationLabel: cachedItem.durationLabel || '',
+                previewUrl: cachedItem.previewUrl || '',
+                creator: cachedItem.creator || ''
+            };
+            node.fs.writeFileSync(node.path.join(cacheDir, 'sfx-cache-meta.json'), JSON.stringify(map), 'utf8');
+        } catch (e) {}
+    }
+
+    function scanCachedSfx(cacheDirOverride) {
+        const node = getNodeModules();
+        const dir = cacheDirOverride || getCacheDir();
+        if (!node || !dir || !node.fs.existsSync(dir)) return [];
+        const metaMap = readCacheMetaMap(dir);
+        let entries = [];
+        try {
+            entries = node.fs.readdirSync(dir, { withFileTypes: true });
+        } catch (e) {
+            return [];
+        }
+        const out = [];
+        for (let i = 0; i < entries.length; i++) {
+            const ent = entries[i];
+            if (!ent || !ent.isFile() || !isSupportedAudioExt(ent.name)) continue;
+            const fullPath = node.path.join(dir, ent.name);
+            let sizeBytes = 0;
+            try { sizeBytes = node.fs.statSync(fullPath).size; } catch (eS) {}
+            if (sizeBytes <= 0) continue;
+            const extDot = ent.name.lastIndexOf('.');
+            const ext = extDot !== -1 ? ent.name.slice(extDot + 1).toLowerCase() : '';
+            const baseName = extDot !== -1 ? ent.name.slice(0, extDot) : ent.name;
+            const meta = metaMap[ent.name] || {};
+            out.push({
+                id: meta.id || ('cached:' + ent.name.toLowerCase()),
+                name: meta.name || baseName,
+                category: meta.category || 'Cached',
+                ext: meta.ext || ext,
+                sizeBytes: sizeBytes,
+                durationMs: Number(meta.durationMs) || 0,
+                durationLabel: String(meta.durationLabel || ''),
+                filePath: fullPath,
+                previewUrl: String(meta.previewUrl || ''),
+                source: 'online',
+                creator: String(meta.creator || '')
+            });
+        }
+        out.sort(function (a, b) {
+            return a.name.localeCompare(b.name);
+        });
+        return out;
+    }
+
+    function toggleFavorite(item) {
+        const normalized = normalizeEntry(item);
+        if (!normalized) return loadPrefs();
+        const prefs = loadPrefs();
+        const favs = (prefs.favorites || []).slice();
+        const idx = favs.findIndex(function (f) { return f.id === normalized.id; });
+        if (idx !== -1) {
+            favs.splice(idx, 1);
+        } else {
+            favs.unshift(normalized);
+        }
+        return savePrefs({ favorites: favs });
+    }
+
+    function recordRecent(item) {
+        const normalized = normalizeEntry(item);
+        if (!normalized) return loadPrefs();
+        const prefs = loadPrefs();
+        const recent = (prefs.recent || []).filter(function (r) { return r.id !== normalized.id; });
+        recent.unshift(normalized);
+        return savePrefs({ recent: recent.slice(0, MAX_RECENT) });
+    }
+
+    async function pickSfxFolder(currentPath, fallbackSelectFn) {
+        try {
+            if (root.cep && root.cep.fs && typeof root.cep.fs.showOpenDialogEx === 'function') {
+                const res = root.cep.fs.showOpenDialogEx(false, true, 'Select Local SFX Folder', currentPath || '', []);
+                if (res && res.err === 0 && Array.isArray(res.data) && res.data[0]) {
+                    return res.data[0];
+                }
+                if (res && res.err === 0) return null;
+            }
+        } catch (eCep) {}
+        if (typeof fallbackSelectFn === 'function') {
+            const picked = await fallbackSelectFn('Select Local SFX Folder');
+            if (picked && picked !== 'PREVIEW_MODE') return picked;
+        }
+        return null;
+    }
+
+    function formatCategoryName(rawName) {
+        const str = String(rawName || '').trim();
+        if (!str) return 'General';
+        const cleaned = str.replace(/^\d+[_-]+/, '').replace(/_/g, ' ').trim();
+        return cleaned || str;
+    }
+
+    function getExtensionRoot() {
+        try {
+            if (root.AG && root.AG.csInterface && typeof root.SystemPath !== 'undefined') {
+                return root.AG.csInterface.getSystemPath(root.SystemPath.EXTENSION);
+            }
+            if (typeof root.CSInterface === 'function' && typeof root.SystemPath !== 'undefined') {
+                return (new root.CSInterface()).getSystemPath(root.SystemPath.EXTENSION);
+            }
+        } catch (e) {}
+        return '';
+    }
+
+    function getStarterPackDir() {
+        const node = getNodeModules();
+        if (!node) return '';
+        const extRoot = getExtensionRoot();
+        const candidates = [];
+        if (extRoot) {
+            candidates.push(node.path.join(extRoot, 'assets', 'sfx'));
+            candidates.push(node.path.join(extRoot, 'src', 'assets', 'sfx'));
+        }
+        if (typeof process !== 'undefined' && typeof process.cwd === 'function') {
+            candidates.push(node.path.join(process.cwd(), 'src', 'assets', 'sfx'));
+            candidates.push(node.path.join(process.cwd(), 'dist', 'assets', 'sfx'));
+        }
+        for (let i = 0; i < candidates.length; i++) {
+            if (candidates[i] && node.fs.existsSync(candidates[i])) {
+                return candidates[i];
+            }
+        }
+        return '';
+    }
+
+    function getDefaultPackInstallDir() {
+        const node = getNodeModules();
+        if (!node) return '';
+        if (root.ArkaGraphVaultConfig && typeof root.ArkaGraphVaultConfig.resolveRootPath === 'function') {
+            const vaultRoot = root.ArkaGraphVaultConfig.resolveRootPath();
+            if (vaultRoot) {
+                return node.path.join(vaultRoot, 'SFX', SFX_PACK_CONFIG.folderName);
+            }
+        }
+        const home = (node.os && typeof node.os.homedir === 'function') ? node.os.homedir() : '';
+        return home ? node.path.join(home, 'Documents', 'ArkaVault', 'SFX', SFX_PACK_CONFIG.folderName) : '';
+    }
+
+    function revealFolder(targetPath) {
+        const node = getNodeModules();
+        if (!node || !targetPath) return false;
+        try {
+            ensureDir(node.fs, node.path, targetPath);
+            const platform = node.os.platform();
+            if (platform === 'win32') {
+                node.cp.spawn('explorer.exe', [node.path.normalize(targetPath)], { detached: true, stdio: 'ignore' });
+            } else if (platform === 'darwin') {
+                node.cp.spawn('open', [targetPath], { detached: true, stdio: 'ignore' });
+            } else {
+                node.cp.spawn('xdg-open', [targetPath], { detached: true, stdio: 'ignore' });
+            }
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    root.ArkaGraphSfxStore = {
+        SUPPORTED_EXTS: SUPPORTED_EXTS.slice(),
+        SFX_PACK_CONFIG: clone(SFX_PACK_CONFIG),
+        DEFAULT_PREFS: clone(DEFAULT_PREFS),
+        loadPrefs: loadPrefs,
+        savePrefs: savePrefs,
+        getCacheDir: getCacheDir,
+        getStarterPackDir: getStarterPackDir,
+        getDefaultPackInstallDir: getDefaultPackInstallDir,
+        formatCategoryName: formatCategoryName,
+        isSupportedAudioExt: isSupportedAudioExt,
+        scanLocalSfx: scanLocalSfx,
+        scanCachedSfx: scanCachedSfx,
+        saveCacheMetaEntry: saveCacheMetaEntry,
+        fileExistsNonEmpty: fileExistsNonEmpty,
+        toggleFavorite: toggleFavorite,
+        recordRecent: recordRecent,
+        pickSfxFolder: pickSfxFolder,
+        revealFolder: revealFolder
+    };
+})(typeof window !== 'undefined' ? window : globalThis);

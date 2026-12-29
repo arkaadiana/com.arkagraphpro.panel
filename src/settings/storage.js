@@ -7,7 +7,11 @@
         features: {
             mirrorEnabled: true,
             ghostEnabled: true,
-            undoMode: 'step' // 'step' (Per Point) or 'full' (Full Curve)
+            reducedMotion: false,
+            undoMode: 'step',
+            categoryLayout: 'sidebar',
+            language: 'en',
+            tutorialSeen: false
         },
         appearance: {
             theme: 'carbon',
@@ -19,6 +23,9 @@
             undo: 'Ctrl+Z',
             redo: 'Ctrl+Y',
             mirror: 'Ctrl+M',
+            toggleGraphView: 'G',
+            commandPalette: 'Ctrl+K',
+            reloadExtension: 'Ctrl+R',
             resetGraph: 'Ctrl+Alt+R',
             clearExpr: 'Ctrl+Alt+C',
             engine1: '1',
@@ -29,7 +36,9 @@
             engine6: '6',
             addBeatMarker: '*',
             applyShake: 'Alt+S',
-            bakeShake: 'Alt+B'
+            bakeShake: 'Alt+B',
+            vaultSavePrecomp: 'Alt+V',
+            vaultOpenView: 'Alt+Shift+V'
         },
         background: {
             enabled: false,
@@ -53,7 +62,11 @@
         if (partial && partial.features) {
             next.features.mirrorEnabled = partial.features.mirrorEnabled !== false;
             next.features.ghostEnabled = partial.features.ghostEnabled !== false;
+            next.features.reducedMotion = partial.features.reducedMotion === true;
             next.features.undoMode = (partial.features.undoMode === 'full') ? 'full' : 'step';
+            next.features.categoryLayout = (partial.features.categoryLayout === 'chips') ? 'chips' : 'sidebar';
+            next.features.language = partial.features.language === 'id' ? 'id' : 'en';
+            next.features.tutorialSeen = partial.features.tutorialSeen === true;
         }
 
         if (partial && partial.appearance) {

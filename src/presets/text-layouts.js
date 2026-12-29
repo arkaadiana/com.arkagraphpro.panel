@@ -1337,6 +1337,102 @@
                     offsetY: 14
                 }
             ]
+        },
+
+        minimalLowerThird: {
+            id: 'minimalLowerThird',
+            name: 'Minimal Lower Third',
+            category: 'minimal',
+            hint: 'Clean broadcast-ready title + role line with crisp left accent bar',
+            defaultMood: 'clean',
+            elements: [
+                {
+                    id: 'TXT_Name',
+                    defaultText: 'AKIRA TANAKA',
+                    fontSize: 48,
+                    tracking: 40,
+                    fillColor: [1, 1, 1],
+                    justification: 'left',
+                    role: 'hero',
+                    posOffset: [-340, 250]
+                },
+                {
+                    id: 'TXT_Role',
+                    defaultText: 'MOTION DIRECTOR · TOKYO',
+                    fontSize: 18,
+                    tracking: 220,
+                    fillColor: [0.7, 0.75, 0.8],
+                    justification: 'left',
+                    role: 'sub',
+                    posOffset: [-340, 292]
+                }
+            ],
+            accents: [
+                {
+                    layerName: 'BAR_Lower_Accent',
+                    targetLayer: 'TXT_Name',
+                    matchWidth: false,
+                    fixedWidth: 4,
+                    thickness: 66,
+                    color: [0, 0.85, 0.65],
+                    opacity: 100,
+                    offsetX: -20,
+                    offsetY: 14
+                }
+            ]
+        },
+
+        posterHeroSplit: {
+            id: 'posterHeroSplit',
+            name: 'Poster Hero Split',
+            category: 'magazine',
+            hint: 'Bold stacked cover headline with top-right issue tag and thin rule',
+            defaultMood: 'cinematic',
+            elements: [
+                {
+                    id: 'TXT_Issue',
+                    defaultText: 'VOL. 04 / EDITION',
+                    fontSize: 16,
+                    tracking: 260,
+                    fillColor: [0.85, 0.85, 0.85],
+                    justification: 'right',
+                    role: 'tag',
+                    posOffset: [360, -170]
+                },
+                {
+                    id: 'TXT_Display_Top',
+                    defaultText: 'FUTURE',
+                    fontSize: 112,
+                    tracking: -20,
+                    fillColor: [1, 1, 1],
+                    justification: 'left',
+                    role: 'hero',
+                    posOffset: [-360, -45]
+                },
+                {
+                    id: 'TXT_Display_Bot',
+                    defaultText: 'ARCHIVE',
+                    fontSize: 112,
+                    tracking: -20,
+                    fillColor: [0.88, 0.9, 0.94],
+                    justification: 'left',
+                    role: 'hero',
+                    posOffset: [-360, 65]
+                }
+            ],
+            accents: [
+                {
+                    layerName: 'RULE_Poster_Header',
+                    targetLayer: 'TXT_Issue',
+                    matchWidth: false,
+                    fixedWidth: 720,
+                    thickness: 2,
+                    color: [1, 1, 1],
+                    opacity: 35,
+                    offsetX: -360,
+                    offsetY: 22
+                }
+            ]
         }
     };
 })();

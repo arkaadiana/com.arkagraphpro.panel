@@ -6,7 +6,11 @@ function arkaGraphBakeShake(bundleJSON) {
         if (!comp) return "ERROR: No active composition found. Please open a composition in After Effects.";
 
         var selectedLayers = comp.selectedLayers;
-        if (!selectedLayers || selectedLayers.length === 0) {
+        var parsedBundle = null;
+        if (bundleJSON) {
+            try { parsedBundle = JSON.parse(bundleJSON); } catch (eB) {}
+        }
+        if ((!selectedLayers || selectedLayers.length === 0) && (!parsedBundle || parsedBundle.target !== "adjustment")) {
             return "ERROR: No layer selected. Please select at least one layer to bake keyframes.";
         }
 

@@ -4,6 +4,10 @@
 //@include "core/ae-properties.jsx"
 //@include "core/color-picker.jsx"
 //@include "core/anchor-point.jsx"
+//@include "core/anchor-align.jsx"
+//@include "core/paragraph.jsx"
+//@include "core/layer-tools.jsx"
+//@include "core/layer-inspector.jsx"
 //@include "keyframes/native-ease.jsx"
 //@include "keyframes/expressions.jsx"
 //@include "keyframes/bake.jsx"
@@ -23,6 +27,8 @@
 //@include "vault/inspect.jsx"
 //@include "vault/save.jsx"
 //@include "vault/import.jsx"
+//@include "icons/create.jsx"
+//@include "sfx/import.jsx"
 
 (function() {
     try {
@@ -35,6 +41,10 @@
                 "core/ae-properties.jsx",
                 "core/color-picker.jsx",
                 "core/anchor-point.jsx",
+                "core/anchor-align.jsx",
+                "core/paragraph.jsx",
+                "core/layer-tools.jsx",
+                "core/layer-inspector.jsx",
                 "keyframes/native-ease.jsx",
                 "keyframes/expressions.jsx",
                 "keyframes/bake.jsx",
@@ -53,7 +63,9 @@
                 "fxcut/fxcut-apply.jsx",
                 "vault/inspect.jsx",
                 "vault/save.jsx",
-                "vault/import.jsx"
+                "vault/import.jsx",
+                "icons/create.jsx",
+                "sfx/import.jsx"
             ];
             for (var i = 0; i < files.length; i++) {
                 var f = new File(hostDir.fsName + "/" + files[i]);

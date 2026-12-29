@@ -19,7 +19,10 @@
             favorites: [],
             directions: {}
         },
-        vault: {}
+        vault: {},
+        icons: {},
+        sfx: {},
+        customCategories: {}
     };
 
     let fs = null;
@@ -138,6 +141,18 @@
 
         if (store.vault && typeof store.vault === 'object') {
             next.vault = clone(store.vault);
+        }
+
+        if (store.icons && typeof store.icons === 'object') {
+            next.icons = clone(store.icons);
+        }
+
+        if (store.sfx && typeof store.sfx === 'object') {
+            next.sfx = clone(store.sfx);
+        }
+
+        if (store.customCategories && typeof store.customCategories === 'object') {
+            next.customCategories = clone(store.customCategories);
         }
         return next;
     }

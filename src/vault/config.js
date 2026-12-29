@@ -7,8 +7,11 @@
         collectFootage: false,
         insertAtCti: true,
         autoConsolidate: true,
+        autoFit: false,
         captureMode: 'current',
-        favorites: []
+        lastHub: 'precomps',
+        favorites: [],
+        customCategories: []
     };
 
     function clone(value) {
@@ -43,9 +46,23 @@
         if (typeof raw.collectFootage === 'boolean') merged.collectFootage = raw.collectFootage;
         if (typeof raw.insertAtCti === 'boolean') merged.insertAtCti = raw.insertAtCti;
         if (typeof raw.autoConsolidate === 'boolean') merged.autoConsolidate = raw.autoConsolidate;
+        if (typeof raw.autoFit === 'boolean') merged.autoFit = raw.autoFit;
         if (raw.captureMode === 'midpoint' || raw.captureMode === 'current') merged.captureMode = raw.captureMode;
+        if (raw.lastHub === 'precomps' || raw.lastHub === 'icons' || raw.lastHub === 'sfx') merged.lastHub = raw.lastHub;
         if (Array.isArray(raw.favorites)) {
             merged.favorites = raw.favorites.filter(function (id) { return typeof id === 'string' && id; });
+        }
+        if (Array.isArray(raw.customCategories)) {
+            const seenCat = {};
+            merged.customCategories = raw.customCategories
+                .map(function (c) { return typeof c === 'string' ? c.trim() : ''; })
+                .filter(function (c) {
+                    if (!c) return false;
+                    const k = c.toLowerCase();
+                    if (seenCat[k]) return false;
+                    seenCat[k] = true;
+                    return true;
+                });
         }
         return merged;
     }

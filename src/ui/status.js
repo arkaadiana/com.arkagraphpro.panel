@@ -12,7 +12,8 @@
         AG.statusTimer = null;
         if (!type && /\.\.\.$/.test(message)) return;
         AG.statusTimer = window.setTimeout(function () {
-            AG.dom.status.textContent = 'READY';
+            const readyText = (AG.i18n && typeof AG.i18n.t === 'function') ? AG.i18n.t('status.ready') : 'Ready';
+            AG.dom.status.textContent = readyText;
             AG.dom.status.title = '';
             AG.dom.status.className = '';
         }, 3000);

@@ -8,6 +8,7 @@
         loadedOnce: false,
         rootPath: '',
         assets: [],
+        diskCategories: [],
         category: 'all',
         search: '',
         selectedId: ''
@@ -23,7 +24,47 @@
     }
 
     function getContainer() {
-        return (AG.dom && AG.dom.vaultSubView) || document.getElementById('studio-subview-vault');
+        return (AG.dom && AG.dom.vaultPrecompsPane)
+            || document.getElementById('vault-pane-precomps')
+            || (AG.dom && AG.dom.vaultSubView)
+            || document.getElementById('studio-subview-vault');
+    }
+
+    function setHub(hubName, skipSave) {
+        const nextHub = (hubName === 'icons' || hubName === 'sfx') ? hubName : 'precomps';
+        if (AG.state) AG.state.activeVaultHub = nextHub;
+
+        if (!skipSave) {
+            const cfg = root.ArkaGraphVaultConfig;
+            if (cfg && typeof cfg.savePrefs === 'function') {
+                cfg.savePrefs({ lastHub: nextHub });
+            }
+        }
+
+        const tabs = (AG.dom && AG.dom.vaultHubTabs) || document.querySelectorAll('#vault-hub-tabs .seg-btn');
+        tabs.forEach(function (btn) {
+            btn.classList.toggle('active', btn.dataset.vaultHub === nextHub);
+        });
+
+        const prePane = (AG.dom && AG.dom.vaultPrecompsPane) || document.getElementById('vault-pane-precomps');
+        const iconsPane = (AG.dom && AG.dom.vaultIconsPane) || document.getElementById('vault-pane-icons');
+        const sfxPane = (AG.dom && AG.dom.vaultSfxPane) || document.getElementById('vault-pane-sfx');
+        if (prePane) prePane.classList.toggle('hidden', nextHub !== 'precomps');
+        if (iconsPane) iconsPane.classList.toggle('hidden', nextHub !== 'icons');
+        if (sfxPane) sfxPane.classList.toggle('hidden', nextHub !== 'sfx');
+
+        if (nextHub !== 'sfx' && AG.sfx && typeof AG.sfx.stopPlayback === 'function') {
+            AG.sfx.stopPlayback();
+        }
+
+        if (nextHub === 'icons') {
+            if (AG.icons && typeof AG.icons.onEnterView === 'function') AG.icons.onEnterView();
+        } else if (nextHub === 'sfx') {
+            if (AG.sfx && typeof AG.sfx.onEnterView === 'function') AG.sfx.onEnterView();
+        } else {
+            if (!vaultState.loadedOnce) refresh();
+            else renderView();
+        }
     }
 
     function renderView() {
@@ -36,6 +77,7 @@
             rootPath: vaultState.rootPath,
             assets: vaultState.assets,
             defaultCategories: m.cfg.DEFAULT_CATEGORIES,
+            diskCategories: vaultState.diskCategories,
             category: vaultState.category,
             search: vaultState.search,
             selectedId: vaultState.selectedId
@@ -49,16 +91,33 @@
         vaultState.rootPath = m.cfg.resolveRootPath(prefs);
         m.fs.ensureRoot(vaultState.rootPath);
         vaultState.assets = m.fs.scanLibrary(vaultState.rootPath);
+        vaultState.diskCategories = typeof m.fs.scanCategoryFolders === 'function'
+            ? m.fs.scanCategoryFolders(vaultState.rootPath)
+            : [];
         vaultState.loadedOnce = true;
         renderView();
     }
 
-    function onEnterView() {
-        if (!vaultState.loadedOnce) {
-            refresh();
-        } else {
-            renderView();
+    function persistCustomCategory(catName) {
+        const m = getModules();
+        if (!m.cfg || !catName) return;
+        const clean = String(catName).trim();
+        if (!clean) return;
+        const prefs = m.cfg.loadPrefs();
+        const isDefault = m.cfg.DEFAULT_CATEGORIES.some(function (d) { return d.toLowerCase() === clean.toLowerCase(); });
+        if (isDefault) return;
+        const list = (prefs.customCategories || []).slice();
+        if (!list.some(function (c) { return c.toLowerCase() === clean.toLowerCase(); })) {
+            list.push(clean);
+            m.cfg.savePrefs({ customCategories: list });
         }
+    }
+
+    function onEnterView() {
+        const cfg = root.ArkaGraphVaultConfig;
+        const prefs = cfg && typeof cfg.loadPrefs === 'function' ? cfg.loadPrefs() : null;
+        const savedHub = (prefs && prefs.lastHub) || (AG.state && AG.state.activeVaultHub) || 'precomps';
+        setHub(savedHub, true);
     }
 
     function parseHostResponse(raw) {
@@ -88,7 +147,7 @@
 
         const prefs = m.cfg.loadPrefs();
         const existingCats = m.ui
-            ? m.ui.collectCategories(vaultState.assets, m.cfg.DEFAULT_CATEGORIES)
+            ? m.ui.collectCategories(vaultState.assets, m.cfg.DEFAULT_CATEGORIES, prefs.customCategories, vaultState.diskCategories)
             : m.cfg.DEFAULT_CATEGORIES;
 
         m.modal.openSaveModal(info, prefs, existingCats, async function (formData) {
@@ -146,6 +205,7 @@
             });
 
             vaultState.selectedId = relId;
+            persistCustomCategory(resolved.category);
             refresh();
 
             const warnCount = Array.isArray(result.warnings) ? result.warnings.length : 0;
@@ -171,7 +231,8 @@
             compName: asset.compName || asset.name,
             assetName: asset.name,
             insertToTimeline: prefs.insertAtCti !== false,
-            consolidateFootage: prefs.autoConsolidate !== false
+            consolidateFootage: prefs.autoConsolidate !== false,
+            autoFit: prefs.autoFit === true
         };
 
         AG.state.isProjectBusy = true;
@@ -221,6 +282,123 @@
             vaultState.category = cat;
             renderView();
         },
+        onCreateCategory: function () {
+            const m = getModules();
+            if (!m.modal || !m.cfg || !m.fs) return;
+            const prefs = m.cfg.loadPrefs();
+            vaultState.rootPath = m.cfg.resolveRootPath(prefs);
+            const existing = m.ui
+                ? m.ui.collectCategories(vaultState.assets, m.cfg.DEFAULT_CATEGORIES, prefs.customCategories, vaultState.diskCategories)
+                : m.cfg.DEFAULT_CATEGORIES;
+            m.modal.openCategoryModal(existing, function (newName) {
+                const res = typeof m.fs.createCategoryFolder === 'function'
+                    ? m.fs.createCategoryFolder(vaultState.rootPath, newName)
+                    : { category: newName };
+                const createdCat = res.category || newName;
+                persistCustomCategory(createdCat);
+                vaultState.category = createdCat;
+                refresh();
+                AG.setStatus('CATEGORY CREATED: ' + createdCat.toUpperCase() + ' \u2713', 'ok');
+            });
+        },
+        onDeleteCategory: function (catName) {
+            const m = getModules();
+            if (!m.cfg || !m.fs || !catName) return;
+            try {
+                const prefs = m.cfg.loadPrefs();
+                const res = typeof m.fs.deleteCategoryFolder === 'function'
+                    ? m.fs.deleteCategoryFolder(vaultState.rootPath, catName, vaultState.assets, 'Motion')
+                    : { movedCount: 0, remappedIds: {} };
+                const nextCustom = (prefs.customCategories || []).filter(function (c) {
+                    return String(c || '').toLowerCase() !== String(catName).toLowerCase();
+                });
+                const remapped = res.remappedIds || {};
+                const nextFavs = (prefs.favorites || []).map(function (id) {
+                    return remapped[id] || id;
+                });
+                m.cfg.savePrefs({ customCategories: nextCustom, favorites: nextFavs });
+                if (remapped[vaultState.selectedId]) vaultState.selectedId = remapped[vaultState.selectedId];
+                if (String(vaultState.category || '').toLowerCase() === String(catName).toLowerCase()) {
+                    vaultState.category = 'all';
+                }
+                refresh();
+                AG.setStatus('CATEGORY DELETED' + (res.movedCount ? (' (' + res.movedCount + ' MOVED TO MOTION)') : ''), 'ok');
+            } catch (err) {
+                AG.setStatus(('DELETE CATEGORY ERROR: ' + (err.message || err)).toUpperCase(), 'err');
+            }
+        },
+        onAddItemsToCategory: function (catName) {
+            const m = getModules();
+            if (!m.modal || !m.fs || !m.cfg || !catName) return;
+            if (typeof m.modal.openAssignCategoryModal !== 'function') return;
+            m.modal.openAssignCategoryModal(catName, vaultState.assets, function (selectedIds) {
+                try {
+                    const selectedSet = {};
+                    (selectedIds || []).forEach(function (id) { selectedSet[id] = true; });
+                    const prefs = m.cfg.loadPrefs();
+                    const remapped = {};
+                    vaultState.assets.forEach(function (asset) {
+                        const inTarget = String(asset.category || '').toLowerCase() === String(catName).toLowerCase();
+                        const shouldBeIn = !!selectedSet[asset.id];
+                        if (shouldBeIn && !inTarget) {
+                            const updated = m.fs.updateAssetMetadata(vaultState.rootPath, asset, { category: catName });
+                            remapped[asset.id] = updated.id;
+                        } else if (!shouldBeIn && inTarget) {
+                            const movedBack = m.fs.updateAssetMetadata(vaultState.rootPath, asset, { category: 'Motion' });
+                            remapped[asset.id] = movedBack.id;
+                        }
+                    });
+                    persistCustomCategory(catName);
+                    const nextFavs = (prefs.favorites || []).map(function (id) {
+                        return remapped[id] || id;
+                    });
+                    m.cfg.savePrefs({ favorites: nextFavs });
+                    if (remapped[vaultState.selectedId]) vaultState.selectedId = remapped[vaultState.selectedId];
+                    refresh();
+                    AG.setStatus('CATEGORY UPDATED \u2713', 'ok');
+                } catch (err) {
+                    AG.setStatus(('CATEGORY UPDATE ERROR: ' + (err.message || err)).toUpperCase(), 'err');
+                }
+            });
+        },
+        onAssignAssetCategory: function (asset, targetCat) {
+            const m = getModules();
+            if (!m.fs || !m.cfg || !asset || !targetCat) return;
+            if (String(asset.category || '').toLowerCase() === String(targetCat).toLowerCase()) return;
+            try {
+                const oldId = asset.id;
+                const updated = m.fs.updateAssetMetadata(vaultState.rootPath, asset, { category: targetCat });
+                persistCustomCategory(updated.category);
+                const prefs = m.cfg.loadPrefs();
+                const nextFavs = (prefs.favorites || []).map(function (id) { return id === oldId ? updated.id : id; });
+                m.cfg.savePrefs({ favorites: nextFavs });
+                if (vaultState.selectedId === oldId) vaultState.selectedId = updated.id;
+                refresh();
+                AG.setStatus('MOVED TO ' + updated.category.toUpperCase() + ' \u2713', 'ok');
+            } catch (err) {
+                AG.setStatus(('MOVE ERROR: ' + (err.message || err)).toUpperCase(), 'err');
+            }
+        },
+        onCreateCategoryForAsset: function (asset) {
+            const m = getModules();
+            if (!m.modal || !m.fs || !m.cfg || !asset) return;
+            const prefs = m.cfg.loadPrefs();
+            const existing = m.ui
+                ? m.ui.collectCategories(vaultState.assets, m.cfg.DEFAULT_CATEGORIES, prefs.customCategories, vaultState.diskCategories)
+                : m.cfg.DEFAULT_CATEGORIES;
+            m.modal.openCategoryModal(existing, function (newName) {
+                try {
+                    const res = typeof m.fs.createCategoryFolder === 'function'
+                        ? m.fs.createCategoryFolder(vaultState.rootPath, newName)
+                        : { category: newName };
+                    const createdCat = res.category || newName;
+                    persistCustomCategory(createdCat);
+                    handlers.onAssignAssetCategory(asset, createdCat);
+                } catch (err) {
+                    AG.setStatus(('CATEGORY ERROR: ' + (err.message || err)).toUpperCase(), 'err');
+                }
+            });
+        },
         onClearFilters: function () {
             vaultState.search = '';
             vaultState.category = 'all';
@@ -233,6 +411,10 @@
         onToggleConsolidate: function (checked) {
             const m = getModules();
             if (m.cfg) m.cfg.savePrefs({ autoConsolidate: checked });
+        },
+        onToggleAutoFit: function (checked) {
+            const m = getModules();
+            if (m.cfg) m.cfg.savePrefs({ autoFit: checked });
         },
         onToggleFavorite: function (asset) {
             const m = getModules();
@@ -257,8 +439,9 @@
         onEditAsset: function (asset) {
             const m = getModules();
             if (!m.modal || !m.fs || !m.cfg || !asset) return;
+            const prefs = m.cfg.loadPrefs();
             const cats = m.ui
-                ? m.ui.collectCategories(vaultState.assets, m.cfg.DEFAULT_CATEGORIES)
+                ? m.ui.collectCategories(vaultState.assets, m.cfg.DEFAULT_CATEGORIES, prefs.customCategories, vaultState.diskCategories)
                 : m.cfg.DEFAULT_CATEGORIES;
 
             m.modal.openEditModal(asset, cats, function (updates) {
@@ -268,6 +451,7 @@
                     if (updates.newThumbPath) {
                         updated = m.fs.replaceThumbnail(vaultState.rootPath, updated, updates.newThumbPath);
                     }
+                    persistCustomCategory(updated.category);
                     if (oldId !== updated.id) {
                         const prefs = m.cfg.loadPrefs();
                         const favs = (prefs.favorites || []).map(function (id) {
@@ -311,11 +495,23 @@
     function init() {
         if (vaultState.initialized) return;
         vaultState.initialized = true;
+        const hubTabs = (AG.dom && AG.dom.vaultHubTabs) || document.querySelectorAll('#vault-hub-tabs .seg-btn');
+        hubTabs.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                setHub(btn.dataset.vaultHub);
+            });
+        });
+        if (AG.csInterface && typeof AG.csInterface.addEventListener === 'function') {
+            AG.csInterface.addEventListener('com.arkagraph.vault.quicksave', function () {
+                openSaveModal();
+            });
+        }
     }
 
     AG.vault = {
         init: init,
         onEnterView: onEnterView,
+        setHub: setHub,
         refresh: refresh,
         openSaveModal: openSaveModal,
         importAsset: importAsset

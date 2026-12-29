@@ -19,11 +19,9 @@
         const logoContent = `${agLogoSvg}<span class="logo-brand">ARKA<span>GRAPH</span></span><span class="ag-pro-badge" style="margin-left:6px;font-size:9px;padding:2px 4px;border-radius:3px;border:1px solid;vertical-align:middle;font-weight:bold;letter-spacing:0.5px;">PRO</span>`;
         
         wrap.innerHTML = `
-            <div style="display: flex; align-items: center; width: 100%;">
-                <div>
-                    <div id="logo" data-sig="${signature}">${logoContent}</div>
-                    <div id="version">V3.0.0 // MOTION ARCHITECTURE</div>
-                </div>
+            <div style="display: flex; align-items: center; gap: 6px; width: 100%;">
+                <div id="logo" data-sig="${signature}">${logoContent}</div>
+                <span id="version">v3.0</span>
             </div>
         `;
 

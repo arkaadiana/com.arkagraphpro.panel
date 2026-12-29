@@ -369,6 +369,66 @@
         return null;
     }
 
+    function scanCategoryFolders(rootPath) {
+        const node = getNodeModules();
+        if (!node || !rootPath || !node.fs.existsSync(rootPath)) return [];
+        const out = [];
+        try {
+            const entries = node.fs.readdirSync(rootPath, { withFileTypes: true });
+            for (let i = 0; i < entries.length; i++) {
+                const ent = entries[i];
+                const isDir = typeof ent.isDirectory === 'function'
+                    ? ent.isDirectory()
+                    : node.fs.statSync(node.path.join(rootPath, ent.name)).isDirectory();
+                if (!isDir) continue;
+                const first = ent.name.charAt(0);
+                if (first === '.' || first === '_') continue;
+                out.push(sanitizeCategoryName(ent.name));
+            }
+        } catch (e) {}
+        return out;
+    }
+
+    function createCategoryFolder(rootPath, rawName) {
+        const node = getNodeModules();
+        const safeCategory = sanitizeCategoryName(rawName);
+        if (!node || !rootPath) return { category: safeCategory, dir: '' };
+        ensureRoot(rootPath);
+        const catDir = node.path.join(rootPath, safeCategory);
+        ensureDirRecursive(node.fs, node.path, catDir);
+        return { category: safeCategory, dir: catDir };
+    }
+
+    function deleteCategoryFolder(rootPath, rawName, assets, fallbackCategory) {
+        const node = getNodeModules();
+        const safeCategory = sanitizeCategoryName(rawName);
+        const fallback = sanitizeCategoryName(fallbackCategory || 'Motion');
+        let movedCount = 0;
+        const remappedIds = {};
+
+        (assets || []).forEach(function (asset) {
+            if (String(asset.category || '').toLowerCase() === safeCategory.toLowerCase()) {
+                const updated = updateAssetMetadata(rootPath, asset, { category: fallback });
+                remappedIds[asset.id] = updated.id;
+                movedCount++;
+            }
+        });
+
+        if (node && rootPath) {
+            const fs = node.fs;
+            const path = node.path;
+            const targetDir = path.join(rootPath, safeCategory);
+            if (fs.existsSync(targetDir)) {
+                try {
+                    const remaining = fs.readdirSync(targetDir);
+                    if (!remaining.length) fs.rmdirSync(targetDir);
+                } catch (eRm) {}
+            }
+        }
+
+        return { movedCount: movedCount, remappedIds: remappedIds, fallbackCategory: fallback };
+    }
+
     root.ArkaGraphVaultFS = {
         ensureRoot: ensureRoot,
         slugify: slugify,
@@ -376,6 +436,9 @@
         normalizePathForAE: normalizePathForAE,
         resolveUniqueAssetDir: resolveUniqueAssetDir,
         scanLibrary: scanLibrary,
+        scanCategoryFolders: scanCategoryFolders,
+        createCategoryFolder: createCategoryFolder,
+        deleteCategoryFolder: deleteCategoryFolder,
         writeMeta: writeMeta,
         updateAssetMetadata: updateAssetMetadata,
         replaceThumbnail: replaceThumbnail,

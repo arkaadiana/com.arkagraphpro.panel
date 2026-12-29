@@ -19,6 +19,33 @@
                             arkaGraphSplitText: [path.join(extRoot, 'host', 'text', 'text-split.jsx')],
                             arkaGraphReadAnchor: [path.join(extRoot, 'host', 'core', 'anchor-point.jsx')],
                             arkaGraphApplyAnchor: [path.join(extRoot, 'host', 'core', 'anchor-point.jsx')],
+                            arkaGraphAlignLayers: [
+                                path.join(extRoot, 'host', 'core', 'composition.jsx'),
+                                path.join(extRoot, 'host', 'core', 'anchor-point.jsx'),
+                                path.join(extRoot, 'host', 'core', 'anchor-align.jsx')
+                            ],
+                            arkaGraphReadParagraph: [
+                                path.join(extRoot, 'host', 'core', 'composition.jsx'),
+                                path.join(extRoot, 'host', 'core', 'anchor-point.jsx'),
+                                path.join(extRoot, 'host', 'core', 'paragraph.jsx')
+                            ],
+                            arkaGraphApplyParagraph: [
+                                path.join(extRoot, 'host', 'core', 'composition.jsx'),
+                                path.join(extRoot, 'host', 'core', 'anchor-point.jsx'),
+                                path.join(extRoot, 'host', 'core', 'anchor-align.jsx'),
+                                path.join(extRoot, 'host', 'core', 'paragraph.jsx')
+                            ],
+                            arkaGraphStaggerSelection: [
+                                path.join(extRoot, 'host', 'core', 'composition.jsx'),
+                                path.join(extRoot, 'host', 'core', 'ae-properties.jsx'),
+                                path.join(extRoot, 'host', 'core', 'undo.jsx'),
+                                path.join(extRoot, 'host', 'core', 'layer-tools.jsx')
+                            ],
+                            arkaGraphCreateCenterNull: [
+                                path.join(extRoot, 'host', 'core', 'composition.jsx'),
+                                path.join(extRoot, 'host', 'core', 'undo.jsx'),
+                                path.join(extRoot, 'host', 'core', 'layer-tools.jsx')
+                            ],
                             arkaGraphApplyTextAnimation: [
                                 path.join(extRoot, 'host', 'text', 'text-expression-builders.jsx'),
                                 path.join(extRoot, 'host', 'text', 'text-animation.jsx')
@@ -49,6 +76,22 @@
                             arkaVaultImportAsset: [
                                 path.join(extRoot, 'host', 'core', 'json.jsx'),
                                 path.join(extRoot, 'host', 'vault', 'import.jsx')
+                            ],
+                            arkaIconsCreateShapeLayer: [
+                                path.join(extRoot, 'host', 'core', 'json.jsx'),
+                                path.join(extRoot, 'host', 'icons', 'create.jsx')
+                            ],
+                            arkaSfxImportAudio: [
+                                path.join(extRoot, 'host', 'core', 'json.jsx'),
+                                path.join(extRoot, 'host', 'sfx', 'import.jsx')
+                            ],
+                            arkaGraphInspectSelectedLayer: [
+                                path.join(extRoot, 'host', 'core', 'json.jsx'),
+                                path.join(extRoot, 'host', 'core', 'layer-inspector.jsx')
+                            ],
+                            arkaGraphInspectAction: [
+                                path.join(extRoot, 'host', 'core', 'json.jsx'),
+                                path.join(extRoot, 'host', 'core', 'layer-inspector.jsx')
                             ]
                         };
                         const targetFiles = fileMap[methodName];
@@ -209,6 +252,7 @@
                 if (typeof customOverrides.scale !== 'undefined') payload.animator.scale = customOverrides.scale;
                 if (typeof customOverrides.position !== 'undefined') payload.animator.position = customOverrides.position;
                 if (typeof customOverrides.positionZ !== 'undefined') payload.animator.positionZ = Number(customOverrides.positionZ);
+                if (typeof customOverrides.blur !== 'undefined') payload.animator.blur = customOverrides.blur;
             }
         }
 
@@ -259,7 +303,16 @@
         AG.setStatus('APPLYING TEXT...', '');
         const result = await evalHostScript(AG.hostMethods.applyTextAnimation, JSON.stringify(payload));
         const ok = result && result.indexOf('OK') === 0;
-        AG.setStatus(ok ? 'TEXT ANIMATION APPLIED ✓' : 'ERROR', ok ? 'ok' : 'err');
+        if (ok) {
+            const countMatch = String(result).match(/(\d+)\s+layer/i);
+            const suffix = (countMatch && Number(countMatch[1]) > 1) ? (' (' + countMatch[1] + ' LAYERS)') : '';
+            AG.setStatus('TEXT ANIMATION APPLIED' + suffix + ' \u2713', 'ok');
+        } else {
+            const msg = (result && result.indexOf('ERROR: ') === 0)
+                ? result.replace('ERROR: ', '')
+                : (result || 'ERROR');
+            AG.setStatus(msg.substring(0, 32).toUpperCase(), 'err');
+        }
     }
 
     async function applyTextEffect(effectId) {
@@ -292,7 +345,9 @@
         const result = await evalHostScript('arkaGraphApplyTextEffect', absoluteFfxPath);
         const ok = result && result.indexOf('OK') === 0;
         if (ok) {
-            AG.setStatus('EFFECT APPLIED ✓', 'ok');
+            const countMatch = String(result).match(/(\d+)\s+layer/i);
+            const suffix = (countMatch && Number(countMatch[1]) > 1) ? (' (' + countMatch[1] + ' LAYERS)') : '';
+            AG.setStatus('EFFECT APPLIED' + suffix + ' \u2713', 'ok');
         } else {
             const msg = (result && result.indexOf('ERROR: ') === 0)
                 ? result.replace('ERROR: ', '')
@@ -546,6 +601,11 @@
     AG.host = AG.host || {};
     AG.host.readAnchor = function (options) { return evalHostScript(AG.hostMethods.readAnchor, JSON.stringify(options || {})); };
     AG.host.applyAnchor = function (options) { return evalHostScript(AG.hostMethods.applyAnchor, JSON.stringify(options || {})); };
+    AG.host.alignLayers = function (options) { return evalHostScript(AG.hostMethods.alignLayers, JSON.stringify(options || {})); };
+    AG.host.readParagraph = function () { return evalHostScript(AG.hostMethods.readParagraph); };
+    AG.host.applyParagraph = function (options) { return evalHostScript(AG.hostMethods.applyParagraph, JSON.stringify(options || {})); };
+    AG.host.staggerSelection = function (options) { return evalHostScript(AG.hostMethods.staggerSelection, JSON.stringify(options || {})); };
+    AG.host.createCenterNull = function () { return evalHostScript(AG.hostMethods.createCenterNull); };
     AG.host.applyTextLayout = applyTextLayout;
     AG.host.splitText = splitText;
     AG.host.getSystemFonts = getSystemFonts;
@@ -560,4 +620,6 @@
     AG.host.saveVaultComp = function (payload) { return evalHostScript(AG.hostMethods.saveVaultComp, JSON.stringify(payload || {})); };
     AG.host.importVaultAsset = function (payload) { return evalHostScript(AG.hostMethods.importVaultAsset, JSON.stringify(payload || {})); };
     AG.host.selectVaultFolder = function (promptText) { return evalHostScript(AG.hostMethods.selectVaultFolder, promptText || ''); };
+    AG.host.createIconLayer = function (payload) { return evalHostScript(AG.hostMethods.createIconLayer, JSON.stringify(payload || {})); };
+    AG.host.importSfxAudio = function (payload) { return evalHostScript(AG.hostMethods.importSfxAudio, JSON.stringify(payload || {})); };
 })();

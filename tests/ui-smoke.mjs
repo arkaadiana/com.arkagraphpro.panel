@@ -132,7 +132,7 @@ try {
                 const restored=toggle.getAttribute('aria-expanded')==='true' && Math.abs(rect('params-section').height-expanded)<0.5;
                 AG.state.params.bezier.mode='speed';AG.syncCurrentInputs();
                 document.querySelector('[data-engine="wave"]').click();
-                const label=document.querySelector('#canvas-header .section-label').textContent==='VALUE_GRAPH';
+                const label=document.querySelector('#canvas-header .section-label').textContent==='Value Graph';
                 return {stable,pinned,collapsed,collapsedStable,restored,label,rows};
             })()`);
             if(['stable','pinned','collapsed','collapsedStable','restored','label'].some(k=>!engineLayout[k])) throw new Error(entry+' '+width+'x'+height+' engine layout: '+JSON.stringify(engineLayout));

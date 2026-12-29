@@ -12,8 +12,19 @@
 
     function refreshApplyButton() {
         const loopActive = isLoopActive();
-        AG.dom.applyButton.textContent = loopActive ? 'APPLY LOOP' : 'APPLY';
+        const labelEl = document.getElementById('btn-apply-label');
+        const text = (AG.i18n && typeof AG.i18n.t === 'function')
+            ? AG.i18n.t(loopActive ? 'graph.applyCurveLoop' : 'graph.applyCurve')
+            : (loopActive ? 'Apply Curve + Loop' : 'Apply Curve');
+        if (labelEl) {
+            labelEl.textContent = text;
+        } else {
+            AG.dom.applyButton.textContent = text;
+        }
         AG.dom.applyButton.classList.toggle('loop-active', loopActive);
+        if (typeof AG.updateModifierBadge === 'function') {
+            AG.updateModifierBadge();
+        }
     }
 
     function syncLoopInputs() {
