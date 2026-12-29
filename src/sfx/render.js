@@ -420,12 +420,21 @@
             const activeGroup = state.groupScope || 'all';
             const activeScope = state.packScope || 'all';
 
-            function renderNodeList(nodes, groupLabel, showAddFolder) {
+            function renderNodeList(nodes, groupLabel, showAddFolder, showPackPickerBtn) {
                 const grpHead = document.createElement('div');
                 grpHead.className = 'sfx-cat-group-label';
                 const grpText = document.createElement('span');
                 grpText.textContent = groupLabel;
                 grpHead.appendChild(grpText);
+                if (showPackPickerBtn && typeof handlers.onOpenPackPicker === 'function') {
+                    const dlBtn = document.createElement('button');
+                    dlBtn.type = 'button';
+                    dlBtn.className = 'sfx-group-add-btn';
+                    dlBtn.textContent = '\u2193';
+                    dlBtn.title = 'Install / Select ArkaSFX Volumes';
+                    dlBtn.addEventListener('click', handlers.onOpenPackPicker);
+                    grpHead.appendChild(dlBtn);
+                }
                 if (showAddFolder && typeof handlers.onPickLocalFolder === 'function') {
                     const addF = document.createElement('button');
                     addF.type = 'button';
@@ -559,11 +568,11 @@
             const arkasfxNodes = tree.filter(function (n) { return n.group === 'arkasfx'; });
             const localNodes = tree.filter(function (n) { return n.group === 'local'; });
 
-            if (activeGroup !== 'local' && arkasfxNodes.length > 0) {
-                renderNodeList(arkasfxNodes, 'ArkaSFX', false);
+            if (activeGroup !== 'local' && (arkasfxNodes.length > 0 || localNodes.length > 0)) {
+                renderNodeList(arkasfxNodes, 'ArkaSFX', false, true);
             }
             if (activeGroup !== 'arkasfx' && (localNodes.length > 0 || arkasfxNodes.length > 0)) {
-                renderNodeList(localNodes, 'Local', true);
+                renderNodeList(localNodes, 'Local', true, false);
             }
         } else if (state.source === 'online') {
             ONLINE_QUICK_CATS.forEach(function (tag) {
@@ -575,6 +584,13 @@
         }
 
         if (root.AG && root.AG.customCats) {
+            const customHead = document.createElement('div');
+            customHead.className = 'sfx-cat-group-label sfx-cat-group-custom';
+            const customLbl = document.createElement('span');
+            customLbl.textContent = 'Custom';
+            customHead.appendChild(customLbl);
+            chipsEl.appendChild(customHead);
+
             root.AG.customCats.renderCategoryButtons(chipsEl, 'sfx', {
                 activeCategory: state.category,
                 existingBuiltins: ['cached', 'whoosh', 'impact', 'glitch', 'click', 'riser', 'transition'],
@@ -915,8 +931,8 @@
                     batchBtn.type = 'button';
                     batchBtn.className = 'btn-primary sfx-pack-mini-btn';
                     batchBtn.disabled = !!state.packInstalling;
-                    batchBtn.title = 'Choose multiple SFX volumes to download';
-                    batchBtn.textContent = state.packInstalling ? '...' : ('Install All (' + uninstalledPacks.length + ')');
+                    batchBtn.title = 'Choose volumes to download (all checked by default)';
+                    batchBtn.textContent = state.packInstalling ? '...' : ('Download Full (' + uninstalledPacks.length + ')');
                     batchBtn.addEventListener('click', handlers.onOpenPackPicker);
                     actsDiv.appendChild(batchBtn);
                 }
