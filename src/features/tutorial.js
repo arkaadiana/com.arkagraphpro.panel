@@ -68,10 +68,10 @@
                     view: 'graph',
                     drawer: 'anchor',
                     target: '#graph-drawer-tray',
-                    title: 'Anchor Point Pivot',
-                    desc: 'Snap pivot via 3×3 grid or X/Y sliders. Auto bounds detects Text/Shape Content vs Layer frame cleanly.',
-                    tags: ['3×3 Grid', 'Auto Bounds', 'Lock Z', 'Preserve'],
-                    keywords: ['anchor point', 'pivot', 'poros', '3x3 grid', 'bounds', 'extents', 'preserve position', 'lock z', 'content vs layer', 'titik tengah']
+                    title: 'Anchor, Align & Paragraph Suite',
+                    desc: 'Switch Pivot (3×3 grid & Auto Content bounds), Align Layers (Comp vs Selection), or Text Paragraph justification cleanly.',
+                    tags: ['3×3 Pivot', 'Align Layers', 'Paragraph', 'Auto Bounds'],
+                    keywords: ['anchor point', 'pivot', 'poros', '3x3 grid', 'bounds', 'align', 'center', 'selection', 'paragraph', 'justify', 'preserve position', 'lock z', 'rata kiri kanan tengah']
                 },
                 {
                     id: 'presetsActions',
@@ -79,7 +79,7 @@
                     drawer: null,
                     target: '#actions',
                     title: 'Presets & Apply Dock',
-                    desc: 'Pick or Save custom curves above, then Apply (Ctrl+Enter), Bake to real keys (Ctrl+B), Clear Expr, or Reset.',
+                    desc: 'Pick or Save custom curves (or + New categories), then Apply (Ctrl+Enter), Bake (Ctrl+B), Clear Expr (confirm), or Reset.',
                     tags: ['Save Preset', 'Ctrl+↵ Apply', 'Bake', 'Clear Expr'],
                     keywords: ['curve preset', 'save preset', 'apply curve', 'ctrl+enter', 'bake keys', 'ctrl+b', 'clear expr', 'reset', 'simpan kurva', 'terapkan']
                 },
@@ -140,10 +140,10 @@
                     shakeSub: 'presets',
                     selectSampleShakePreset: true,
                     target: '#shake-monitor-wrap',
-                    title: 'Shake Presets, Tuning & Monitor',
-                    desc: 'Pick camera/impact presets with live HUD & oscilloscope. Click any card to tune Frequency, Amplitude, Rotation & Scale.',
-                    tags: ['Oscilloscope', 'HUD', 'Quick Tuning'],
-                    keywords: ['shake', 'getar', 'oscilloscope', 'frequency', 'amplitude', 'camera bump', 'handheld', 'impact', 'tuning shake', 'amv']
+                    title: 'Shake Presets, Tuning & Multi-Layer',
+                    desc: 'Pick presets with live HUD & oscilloscope. Click any card to tune Frequency/Amplitude and apply across multiple selected layers.',
+                    tags: ['Oscilloscope', 'HUD', 'Quick Tuning', 'Multi-Layer'],
+                    keywords: ['shake', 'getar', 'oscilloscope', 'frequency', 'amplitude', 'camera bump', 'handheld', 'impact', 'tuning shake', 'multilayer', 'amv']
                 },
                 {
                     id: 'shakeCustom',
@@ -161,9 +161,9 @@
                     shakeSub: 'presets',
                     target: '#shake-actions',
                     title: 'Shake Target & Beat Markers',
-                    desc: 'Set Master % & Seed, drop + Marker (*) for beat hits, and apply directly to Layer, Adj Layer (global), or Null.',
-                    tags: ['Master %', '+ Marker (*)', 'Layer / Adj / Null'],
-                    keywords: ['master', 'seed', 'beat marker', 'marker', 'adj layer', 'adjustment layer', 'null', 'bake shake', 'target shake']
+                    desc: 'Set Master % & Seed, drop + Marker (*) for beat hits, and apply to Layer, Adj Transform (global), or Null.',
+                    tags: ['Master %', '+ Marker (*)', 'Adj Transform / Null'],
+                    keywords: ['master', 'seed', 'beat marker', 'marker', 'adj layer', 'adjustment layer', 'transform effect', 'null', 'bake shake', 'target shake']
                 },
                 {
                     id: 'studio',
@@ -200,11 +200,31 @@
                     id: 'sfx',
                     view: 'vault',
                     vaultHub: 'sfx',
-                    target: '#vault-pane-sfx',
+                    target: '#vault-pane-sfx .sfx-list-wrap',
                     title: 'Audio SFX Browser & Marker Drop',
-                    desc: 'Preview local audio folders or search Openverse CC0 SFX online. Drop sound effects 1-click at CTI or batch-place on beat Markers.',
-                    tags: ['Local Folder', 'Openverse CC0', 'At CTI', 'Markers'],
-                    keywords: ['sfx', 'audio', 'sound effect', 'openverse', 'cc0', 'wav', 'mp3', 'markers', 'beat', 'whoosh', 'suara', 'efek suara']
+                    desc: 'Preview ArkaSFX, Local folders, Cached audio, or Openverse CC0 online. Drop 1-click at CTI, batch on beat Markers, or into Bin.',
+                    tags: ['ArkaSFX & Local', 'Openverse CC0', 'CTI / Markers'],
+                    keywords: ['sfx', 'audio', 'sound effect', 'openverse', 'cc0', 'wav', 'mp3', 'markers', 'beat', 'whoosh', 'cached', 'suara', 'efek suara']
+                },
+                {
+                    id: 'sfxPacks',
+                    view: 'vault',
+                    vaultHub: 'sfx',
+                    target: '#vault-pane-sfx .sfx-controls-card',
+                    title: 'ArkaSFX Packs (Vol 1–4) & Local Folders',
+                    desc: 'Click Download Full for multi-volume checklist, add + custom Local folders side-by-side, Reset Dir view, or Delete packs cleanly.',
+                    tags: ['Download Full', 'Vol 1–4', '+ Local Folder', 'Reset / Delete'],
+                    keywords: ['arkasfx', 'vol 1', 'vol 2', 'vol 3', 'vol 4', 'download full', 'pack', 'local folder', 'reset dir', 'remove folder', 'delete pack', 'sub-group']
+                },
+                {
+                    id: 'customCats',
+                    view: 'text',
+                    textSub: 'animation',
+                    target: '#text-category-tabs .ag-cat-add-btn',
+                    title: 'Custom Categories (+ New)',
+                    desc: 'Create custom folders via + New in any tab, or right-click any card, icon, or SFX item to assign it into your Custom section.',
+                    tags: ['+ New', 'Right-Click Assign', 'Custom Section'],
+                    keywords: ['custom category', 'new category', 'folder buatan', 'right click', 'assign', 'organize', 'kategori baru', '+ new']
                 },
                 {
                     id: 'inspector',
@@ -213,19 +233,30 @@
                     openInspector: true,
                     target: '#inspector-dialog',
                     title: 'Layer Inspector (Live Modal)',
-                    desc: 'Inspect all Text, Graph, Shake & Studio items on a layer right here. Drag ↕ numbers live, Panel/Edit, Toggle, Delete or Clear All.',
-                    tags: ['Drag ↕ Scrub', 'Panel / Toggle', 'Delete / Clear All'],
-                    keywords: ['layer inspector', 'inspektur layer', 'scan', 'drag', 'scrub', 'edit', 'remove', 'delete', 'clear all', 'copy stack', 'toggle', 'hapus preset', 'cek layer', 'geser angka']
+                    desc: 'Inspect all Text, Graph, Shake & Studio items on a layer. Drag ↕ numbers live, jump to Panel, Toggle, or Confirm Delete / Clear All.',
+                    tags: ['Drag ↕ Scrub', 'Panel / Toggle', 'Confirm Delete'],
+                    keywords: ['layer inspector', 'inspektur layer', 'scan', 'drag', 'scrub', 'edit', 'remove', 'delete', 'clear all', 'copy stack', 'toggle', 'hapus preset', 'cek layer']
+                },
+                {
+                    id: 'updater',
+                    view: 'graph',
+                    drawer: null,
+                    openSettingsUpdates: true,
+                    target: '#settings-update-row',
+                    title: 'Auto-Updater, Rollback & Bug Report',
+                    desc: 'Check for new releases, Update or Rollback to any version cleanly (assets stay intact), or send diagnostics via Report Bug.',
+                    tags: ['Auto-Update', 'Rollback', 'Report Bug (@4rrka)'],
+                    keywords: ['update', 'updater', 'auto update', 'rollback', 'version history', 'downgrade', 'report bug', 'contact', '4rrka', 'github issue', 'pembaruan']
                 },
                 {
                     id: 'headerTools',
                     view: 'graph',
                     drawer: null,
                     target: '.header-actions',
-                    title: 'Search (Ctrl+K), Guide & Settings',
-                    desc: 'Press Ctrl+K to search any feature or preset, click ? for this tour, or Gear for Theme, Language, Category View & Reload.',
-                    tags: ['Ctrl+K Search', 'EN / ID', 'Themes & Reload'],
-                    keywords: ['ctrl+k', 'command palette', 'search', 'guide', 'settings', 'theme', 'accent', 'background', 'gif', 'language', 'en id', 'reload', 'refresh', 'shortcut', 'pengaturan', 'tema', 'bahasa', 'muat ulang']
+                    title: 'Search (Ctrl+K), Reload (Ctrl+R) & Settings',
+                    desc: 'Press Ctrl+K to search commands, Ctrl+R to quick-reload, ? for this tour, or Gear for Themes, EN/ID Language, Shortcuts & Guides.',
+                    tags: ['Ctrl+K', 'Ctrl+R', 'Confirm Modals', 'Settings'],
+                    keywords: ['ctrl+k', 'ctrl+r', 'command palette', 'search', 'guide', 'settings', 'theme', 'accent', 'background', 'gif', 'language', 'en id', 'reload', 'refresh', 'shortcut', 'confirm modal']
                 }
             ]
         },
@@ -293,10 +324,10 @@
                     view: 'graph',
                     drawer: 'anchor',
                     target: '#graph-drawer-tray',
-                    title: 'Titik Poros (Anchor Point)',
-                    desc: 'Pindahkan poros lewat grid 3×3 atau slider X/Y. Auto Bounds otomatis deteksi Teks/Shape dan Jaga posisi visual.',
-                    tags: ['Grid 3×3', 'Auto Bounds', 'Kunci Z', 'Jaga Posisi'],
-                    keywords: ['anchor point', 'pivot', 'poros', '3x3 grid', 'bounds', 'extents', 'preserve position', 'lock z', 'content vs layer', 'titik tengah']
+                    title: 'Poros Anchor, Align & Paragraf',
+                    desc: 'Atur titik poros (Grid 3×3 & Auto Bounds), sejajarkan banyak layer (Align), atau atur perataan Paragraf Teks secara instan.',
+                    tags: ['Grid 3×3', 'Align Layer', 'Paragraf', 'Auto Bounds'],
+                    keywords: ['anchor point', 'pivot', 'poros', '3x3 grid', 'bounds', 'align', 'center', 'selection', 'paragraph', 'justify', 'preserve position', 'lock z', 'rata kiri kanan tengah']
                 },
                 {
                     id: 'presetsActions',
@@ -304,7 +335,7 @@
                     drawer: null,
                     target: '#actions',
                     title: 'Preset Kurva & Dock Aksi',
-                    desc: 'Pilih atau Simpan kurva kustom di atas, lalu Terapkan (Ctrl+Enter), Bake keyframe (Ctrl+B), Hapus Expr, atau Reset.',
+                    desc: 'Pilih atau Simpan kurva kustom (atau kategori + New), lalu Terapkan (Ctrl+Enter), Bake (Ctrl+B), Hapus Expr, atau Reset.',
                     tags: ['Simpan Preset', 'Ctrl+↵ Terapkan', 'Bake', 'Hapus Expr'],
                     keywords: ['curve preset', 'save preset', 'apply curve', 'ctrl+enter', 'bake keys', 'ctrl+b', 'clear expr', 'reset', 'simpan kurva', 'terapkan']
                 },
@@ -365,10 +396,10 @@
                     shakeSub: 'presets',
                     selectSampleShakePreset: true,
                     target: '#shake-monitor-wrap',
-                    title: 'Preset Shake, Tuning & Monitor',
-                    desc: 'Pilih preset kamera/impact dengan HUD & osiloskop live. Klik kartu preset untuk atur Frequency, Amplitude, Rotasi & Skala.',
-                    tags: ['Osiloskop', 'HUD', 'Quick Tuning'],
-                    keywords: ['shake', 'getar', 'oscilloscope', 'frequency', 'amplitude', 'camera bump', 'handheld', 'impact', 'tuning shake', 'amv']
+                    title: 'Preset Shake, Tuning & Multi-Layer',
+                    desc: 'Pilih preset dengan HUD & osiloskop live. Klik kartu preset untuk atur Frequency/Amplitude dan terapkan ke banyak layer sekaligus.',
+                    tags: ['Osiloskop', 'HUD', 'Quick Tuning', 'Multi-Layer'],
+                    keywords: ['shake', 'getar', 'oscilloscope', 'frequency', 'amplitude', 'camera bump', 'handheld', 'impact', 'tuning shake', 'multilayer', 'amv']
                 },
                 {
                     id: 'shakeCustom',
@@ -386,9 +417,9 @@
                     shakeSub: 'presets',
                     target: '#shake-actions',
                     title: 'Target Shake & Beat Marker',
-                    desc: 'Atur Kekuatan % & Seed, tambah + Marker (*) untuk beat, lalu terapkan ke Layer, Adj Layer (global), atau Null.',
-                    tags: ['Kekuatan %', '+ Marker (*)', 'Layer / Adj / Null'],
-                    keywords: ['master', 'seed', 'beat marker', 'marker', 'adj layer', 'adjustment layer', 'null', 'bake shake', 'target shake']
+                    desc: 'Atur Kekuatan % & Seed, tambah + Marker (*) untuk beat, lalu terapkan ke Layer, Adj Transform (global), atau Null.',
+                    tags: ['Kekuatan %', '+ Marker (*)', 'Adj Transform / Null'],
+                    keywords: ['master', 'seed', 'beat marker', 'marker', 'adj layer', 'adjustment layer', 'transform effect', 'null', 'bake shake', 'target shake']
                 },
                 {
                     id: 'studio',
@@ -425,11 +456,31 @@
                     id: 'sfx',
                     view: 'vault',
                     vaultHub: 'sfx',
-                    target: '#vault-pane-sfx',
+                    target: '#vault-pane-sfx .sfx-list-wrap',
                     title: 'Browser SFX Audio & Drop Marker',
-                    desc: 'Dengar folder audio lokal atau cari SFX CC0 gratis Openverse. Masukkan efek suara 1-klik di Playhead atau ke seluruh Marker beat.',
-                    tags: ['Folder Lokal', 'Openverse CC0', 'Di Playhead', 'Marker'],
-                    keywords: ['sfx', 'audio', 'sound effect', 'openverse', 'cc0', 'wav', 'mp3', 'markers', 'beat', 'whoosh', 'suara', 'efek suara']
+                    desc: 'Dengar ArkaSFX, folder Lokal, audio Cached, atau Openverse CC0. Drop 1-klik di Playhead (CTI), batch ke Marker beat, atau ke Bin.',
+                    tags: ['ArkaSFX & Lokal', 'Openverse CC0', 'CTI / Marker'],
+                    keywords: ['sfx', 'audio', 'sound effect', 'openverse', 'cc0', 'wav', 'mp3', 'markers', 'beat', 'whoosh', 'cached', 'suara', 'efek suara']
+                },
+                {
+                    id: 'sfxPacks',
+                    view: 'vault',
+                    vaultHub: 'sfx',
+                    target: '#vault-pane-sfx .sfx-controls-card',
+                    title: 'Pack ArkaSFX (Vol 1–4) & Folder Lokal',
+                    desc: 'Klik Download Full untuk modal centang Vol 1–4, tambah folder + Lokal pribadi berdampingan, Reset Dir, atau hapus pack permanen.',
+                    tags: ['Download Full', 'Vol 1–4', '+ Folder Lokal', 'Reset / Hapus'],
+                    keywords: ['arkasfx', 'vol 1', 'vol 2', 'vol 3', 'vol 4', 'download full', 'pack', 'local folder', 'reset dir', 'remove folder', 'delete pack', 'sub-group']
+                },
+                {
+                    id: 'customCats',
+                    view: 'text',
+                    textSub: 'animation',
+                    target: '#text-category-tabs .ag-cat-add-btn',
+                    title: 'Kategori Custom (+ New)',
+                    desc: 'Buat kategori pribadi lewat + New di tab mana saja, atau klik kanan kartu preset, ikon, maupun SFX untuk memasukkannya ke grup CUSTOM.',
+                    tags: ['+ New', 'Klik Kanan Assign', 'Grup Custom'],
+                    keywords: ['custom category', 'new category', 'folder buatan', 'right click', 'assign', 'organize', 'kategori baru', '+ new']
                 },
                 {
                     id: 'inspector',
@@ -438,19 +489,30 @@
                     openInspector: true,
                     target: '#inspector-dialog',
                     title: 'Layer Inspector (Modal Live)',
-                    desc: 'Cek seluruh preset Text, Graph, Shake & Studio di layer terpilih langsung di modal ini. Drag ↕ angka live, Panel, On/Off, atau Hapus.',
-                    tags: ['Drag ↕ Angka', 'Panel / Toggle', 'Hapus / Clear All'],
-                    keywords: ['layer inspector', 'inspektur layer', 'scan', 'drag', 'scrub', 'edit', 'remove', 'delete', 'clear all', 'copy stack', 'toggle', 'hapus preset', 'cek layer', 'geser angka']
+                    desc: 'Cek seluruh preset Text, Graph, Shake & Studio di layer. Drag ↕ angka live, Panel, On/Off, atau Hapus / Clear All dengan modal konfirmasi.',
+                    tags: ['Drag ↕ Angka', 'Panel / Toggle', 'Konfirmasi Hapus'],
+                    keywords: ['layer inspector', 'inspektur layer', 'scan', 'drag', 'scrub', 'edit', 'remove', 'delete', 'clear all', 'copy stack', 'toggle', 'hapus preset', 'cek layer']
+                },
+                {
+                    id: 'updater',
+                    view: 'graph',
+                    drawer: null,
+                    openSettingsUpdates: true,
+                    target: '#settings-update-row',
+                    title: 'Auto-Updater, Rollback & Lapor Bug',
+                    desc: 'Cek rilis terbaru, Update atau Rollback versi kapan saja tanpa menumpuk cache (aset tetap aman), atau kirim laporan lewat Report Bug.',
+                    tags: ['Auto-Update', 'Rollback', 'Report Bug (@4rrka)'],
+                    keywords: ['update', 'updater', 'auto update', 'rollback', 'version history', 'downgrade', 'report bug', 'contact', '4rrka', 'github issue', 'pembaruan']
                 },
                 {
                     id: 'headerTools',
                     view: 'graph',
                     drawer: null,
                     target: '.header-actions',
-                    title: 'Cari Cepat (Ctrl+K), Tur & Pengaturan',
-                    desc: 'Tekan Ctrl+K mencari semua fitur & preset, klik ? buka panduan ini, atau ikon Gear untuk Tema, Bahasa, Kategori & Refresh.',
-                    tags: ['Cari Ctrl+K', 'EN / ID', 'Tema & Refresh'],
-                    keywords: ['ctrl+k', 'command palette', 'search', 'guide', 'settings', 'theme', 'accent', 'background', 'gif', 'language', 'en id', 'reload', 'refresh', 'shortcut', 'pengaturan', 'tema', 'bahasa', 'muat ulang']
+                    title: 'Cari (Ctrl+K), Refresh (Ctrl+R) & Pengaturan',
+                    desc: 'Tekan Ctrl+K mencari fitur, Ctrl+R refresh cepat, ? buka tur ini, atau Gear untuk Tema, Bahasa EN/ID, Pintasan & Panduan.',
+                    tags: ['Ctrl+K', 'Ctrl+R', 'Modal Konfirmasi', 'Pengaturan'],
+                    keywords: ['ctrl+k', 'ctrl+r', 'command palette', 'search', 'guide', 'settings', 'theme', 'accent', 'background', 'gif', 'language', 'en id', 'reload', 'refresh', 'shortcut']
                 }
             ]
         }
@@ -477,6 +539,12 @@
         if (!step) return;
         if (!step.openInspector && AG.inspector && typeof AG.inspector.isOpen === 'function' && AG.inspector.isOpen()) {
             AG.inspector.close();
+        }
+        if (!step.openSettingsUpdates && AG.settingsPanel && typeof AG.settingsPanel.close === 'function') {
+            const sb = document.getElementById('settings-dialog-backdrop');
+            if (sb && !sb.classList.contains('hidden')) {
+                AG.settingsPanel.close();
+            }
         }
         if (step.view) {
             const tab = document.querySelector('.main-view-tab[data-view="' + step.view + '"]');
@@ -543,6 +611,21 @@
         if (step.openInspector && AG.inspector && typeof AG.inspector.open === 'function') {
             AG.inspector.open({ tutorialDemo: true });
         }
+        if (step.openSettingsUpdates) {
+            const sb = document.getElementById('settings-dialog-backdrop');
+            if (sb && sb.classList.contains('hidden') && AG.settingsPanel && typeof AG.settingsPanel.open === 'function') {
+                AG.settingsPanel.open();
+            } else if (sb && sb.classList.contains('hidden')) {
+                const openBtn = document.getElementById('btn-open-settings');
+                if (openBtn) openBtn.click();
+            }
+            const toolsTab = document.querySelector('#settings-tab-bar .seg-btn[data-settings-tab="tools"]');
+            if (toolsTab) toolsTab.click();
+            const updRow = document.getElementById('settings-update-row');
+            if (updRow && typeof updRow.scrollIntoView === 'function') {
+                updRow.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            }
+        }
     }
 
     function positionSpotlightAndArrow(targetSelector) {
@@ -565,7 +648,7 @@
             return;
         }
 
-        if (targetSelector !== '#inspector-dialog' && typeof target.scrollIntoView === 'function') {
+        if (targetSelector !== '#inspector-dialog' && targetSelector !== '#settings-update-row' && typeof target.scrollIntoView === 'function') {
             target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         }
 
@@ -719,6 +802,12 @@
         if (layer) layer.classList.add('hidden');
         if (AG.inspector && typeof AG.inspector.isOpen === 'function' && AG.inspector.isOpen()) {
             AG.inspector.close();
+        }
+        if (AG.settingsPanel && typeof AG.settingsPanel.close === 'function') {
+            const sb = document.getElementById('settings-dialog-backdrop');
+            if (sb && !sb.classList.contains('hidden')) {
+                AG.settingsPanel.close();
+            }
         }
         markSeen();
         const lang = getLang();
