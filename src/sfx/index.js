@@ -210,7 +210,11 @@
             sfxState.loadedOnce = true;
             return;
         }
-        if (active.localFolder) {
+        const packsRoot = typeof m.store.getPacksRootDir === 'function'
+            ? m.store.getPacksRootDir()
+            : (typeof m.store.getDefaultPackInstallDir === 'function' ? m.store.getDefaultPackInstallDir() : '');
+        const normFolder = function (p) { return String(p || '').replace(/[\\/]+$/, '').replace(/\\/g, '/').toLowerCase(); };
+        if (active.localFolder && (!packsRoot || normFolder(active.localFolder) !== normFolder(packsRoot))) {
             const customItems = m.store.scanLocalSfx(active.localFolder);
             if (customItems.length > 0) {
                 sfxState.localItems = customItems;
@@ -221,10 +225,10 @@
                 return;
             }
         }
-        const packsRoot = typeof m.store.getPacksRootDir === 'function'
-            ? m.store.getPacksRootDir()
-            : (typeof m.store.getDefaultPackInstallDir === 'function' ? m.store.getDefaultPackInstallDir() : '');
         if (packsRoot) {
+            if (active.localFolder && normFolder(active.localFolder) === normFolder(packsRoot)) {
+                m.store.savePrefs({ localFolder: '' });
+            }
             const packItems = m.store.scanLocalSfx(packsRoot);
             if (packItems.length > 0) {
                 sfxState.localItems = packItems;
@@ -581,6 +585,38 @@
                 doReset();
             }
         },
+        onDeleteAllDownloadedPacks: function () {
+            const m = getModules();
+            if (!m.store || typeof m.store.listInstalledPackDirs !== 'function') return;
+            const dirs = m.store.listInstalledPackDirs();
+            if (dirs.length === 0) return;
+            async function doDeleteAll() {
+                stopPlayback();
+                const count = typeof m.store.removeAllPacksFromRoot === 'function'
+                    ? m.store.removeAllPacksFromRoot()
+                    : 0;
+                const updated = m.store.savePrefs({ localFolder: '', directoryCleared: false });
+                sfxState.category = 'all';
+                sfxState.packScope = 'all';
+                sfxState.confirmRemove = null;
+                scanLocal(updated);
+                await computeItems();
+                if (typeof AG.setStatus === 'function') {
+                    AG.setStatus('DELETED ' + count + ' PACK(S) FROM DISK \u2713', 'ok');
+                }
+            }
+            if (typeof AG.confirmModal === 'function') {
+                AG.confirmModal({
+                    title: 'Delete Downloaded Packs?',
+                    description: 'Permanently delete ' + dirs.length + ' downloaded pack folder(s) from ArkaVault/SFX on disk?',
+                    confirmLabel: 'Delete All (' + dirs.length + ')',
+                    tone: 'danger',
+                    onConfirm: doDeleteAll
+                });
+            } else {
+                doDeleteAll();
+            }
+        },
         onRequestRemoveFolder: function (optTarget) {
             const m = getModules();
             if (!m.store || sfxState.source !== 'local') return;
@@ -594,7 +630,10 @@
                 };
             } else {
                 const prefs = m.store.loadPrefs();
-                if (sfxState.localSourceKind === 'custom' && prefs.localFolder) {
+                const packsRoot = m.store.getPacksRootDir();
+                const normFolder = function (p) { return String(p || '').replace(/[\\/]+$/, '').replace(/\\/g, '/').toLowerCase(); };
+                const isCustomExternal = !!(sfxState.localSourceKind === 'custom' && prefs.localFolder && (!packsRoot || normFolder(prefs.localFolder) !== normFolder(packsRoot)));
+                if (isCustomExternal) {
                     const folderBase = prefs.localFolder.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || prefs.localFolder;
                     req = {
                         label: folderBase,
@@ -602,34 +641,34 @@
                         isManagedPack: !!(m.store.isInsidePacksRoot && m.store.isInsidePacksRoot(prefs.localFolder)),
                         kind: 'custom'
                     };
-                } else if (sfxState.localSourceKind === 'pack') {
-                    const packsRoot = m.store.getPacksRootDir();
+                } else {
                     let selectedTop = '';
                     if (sfxState.category.indexOf('dir:') === 0) {
                         selectedTop = sfxState.category.slice(4).split('/')[0];
                     } else if (sfxState.packScope && sfxState.packScope !== 'all') {
                         selectedTop = sfxState.packScope;
-                    } else if (sfxState.localItems.length > 0) {
-                        const fp = sfxState.localItems[0].folderPath || '';
-                        selectedTop = fp.indexOf('/') !== -1 ? fp.split('/')[0] : '';
                     }
-                    const targetPath = selectedTop ? m.store.getDefaultPackInstallDir(selectedTop) : packsRoot;
-                    const isChildPack = !!(selectedTop && targetPath && m.store.isInsidePacksRoot && m.store.isInsidePacksRoot(targetPath));
-                    if (isChildPack) {
+                    if (selectedTop) {
+                        const targetPath = m.store.getDefaultPackInstallDir(selectedTop);
+                        if (targetPath && m.store.isInsidePacksRoot && m.store.isInsidePacksRoot(targetPath)) {
+                            req = {
+                                label: selectedTop,
+                                targetPath: targetPath,
+                                isManagedPack: true,
+                                kind: 'pack'
+                            };
+                        }
+                    } else if (typeof m.store.listInstalledPackDirs === 'function' && m.store.listInstalledPackDirs().length > 0) {
+                        handlers.onDeleteAllDownloadedPacks();
+                        return;
+                    } else if (sfxState.localItems.length > 0) {
                         req = {
-                            label: selectedTop,
-                            targetPath: targetPath,
-                            isManagedPack: true,
-                            kind: 'pack'
+                            label: 'Starter Samples',
+                            targetPath: '',
+                            isManagedPack: false,
+                            kind: 'starter'
                         };
                     }
-                } else if (sfxState.localItems.length > 0) {
-                    req = {
-                        label: 'Starter Samples',
-                        targetPath: '',
-                        isManagedPack: false,
-                        kind: 'starter'
-                    };
                 }
             }
             if (!req) return;
@@ -646,7 +685,7 @@
                     const packsRoot = m.store.getPacksRootDir();
                     const remaining = packsRoot ? m.store.scanLocalSfx(packsRoot) : [];
                     if (remaining.length === 0) {
-                        m.store.savePrefs({ localFolder: '', directoryCleared: true });
+                        m.store.savePrefs({ localFolder: '', directoryCleared: false });
                     } else if (prefsNow.localFolder && req.targetPath && prefsNow.localFolder.toLowerCase() === req.targetPath.toLowerCase()) {
                         m.store.savePrefs({ localFolder: '' });
                     }
@@ -657,7 +696,7 @@
                 scanLocal(m.store.loadPrefs());
                 await computeItems();
                 if (typeof AG.setStatus === 'function') {
-                    AG.setStatus((removedDisk ? 'FOLDER DELETED' : 'FOLDER REMOVED') + ' \u2713', 'ok');
+                    AG.setStatus((removedDisk ? 'PACK DELETED FROM DISK' : 'FOLDER REMOVED') + ' \u2713', 'ok');
                 }
             }
             if (typeof AG.confirmModal === 'function') {
@@ -764,7 +803,7 @@
                     const progLabel = document.getElementById('sfx-pack-status-text');
                     if (progLabel) progLabel.textContent = sfxState.packProgressText;
                 });
-                const updated = m.store.savePrefs({ localFolder: packsRoot || destDir, directoryCleared: false });
+                const updated = m.store.savePrefs({ localFolder: '', directoryCleared: false });
                 sfxState.confirmRemove = null;
                 sfxState.packInstalling = false;
                 sfxState.installingPackId = '';

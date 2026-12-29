@@ -475,6 +475,39 @@
         }
     }
 
+    function listInstalledPackDirs() {
+        const node = getNodeModules();
+        const packsRoot = getPacksRootDir();
+        if (!node || !packsRoot || !node.fs.existsSync(packsRoot)) return [];
+        let entries = [];
+        try {
+            entries = node.fs.readdirSync(packsRoot, { withFileTypes: true });
+        } catch (e) {
+            return [];
+        }
+        const out = [];
+        for (let i = 0; i < entries.length; i++) {
+            const ent = entries[i];
+            if (!ent || !ent.isDirectory() || !ent.name || ent.name.charAt(0) === '.' || ent.name === '_sfx_cache') continue;
+            out.push({
+                name: ent.name,
+                fullPath: node.path.join(packsRoot, ent.name)
+            });
+        }
+        return out;
+    }
+
+    function removeAllPacksFromRoot() {
+        const dirs = listInstalledPackDirs();
+        let removed = 0;
+        for (let i = 0; i < dirs.length; i++) {
+            if (removeSfxFolder(dirs[i].fullPath)) {
+                removed++;
+            }
+        }
+        return removed;
+    }
+
     function isPackInstalled(folderName) {
         const node = getNodeModules();
         const dir = getDefaultPackInstallDir(folderName);
@@ -513,7 +546,9 @@
         getDefaultPackInstallDir: getDefaultPackInstallDir,
         isPackInstalled: isPackInstalled,
         isInsidePacksRoot: isInsidePacksRoot,
+        listInstalledPackDirs: listInstalledPackDirs,
         removeSfxFolder: removeSfxFolder,
+        removeAllPacksFromRoot: removeAllPacksFromRoot,
         formatCategoryName: formatCategoryName,
         isSupportedAudioExt: isSupportedAudioExt,
         scanLocalSfx: scanLocalSfx,

@@ -660,7 +660,10 @@
         const removeFolderBtn = document.getElementById('sfx-btn-remove-folder');
         const trayResetBtn = document.getElementById('sfx-tray-reset-dir');
         const trayRemoveBtn = document.getElementById('sfx-tray-remove-folder');
+        const packsList = Array.isArray(state.availablePacks) ? state.availablePacks : [];
+        const installedPackCount = packsList.filter(function (p) { return !!p.installed; }).length;
         const hasLocalDir = !!(state.source === 'local' && ((state.localItems && state.localItems.length > 0) || prefs.localFolder));
+        const hasRemovable = !!(state.source === 'local' && (hasLocalDir || installedPackCount > 0));
         if (folderBtn) {
             folderBtn.title = state.source === 'online' ? 'Open Cached SFX Folder' : ('Choose SFX Folder' + (prefs.localFolder ? ': ' + prefs.localFolder : ''));
         }
@@ -673,13 +676,17 @@
         }
         if (removeFolderBtn) {
             removeFolderBtn.classList.toggle('hidden', state.source === 'online');
-            removeFolderBtn.disabled = !hasLocalDir;
+            removeFolderBtn.disabled = !hasRemovable;
+            removeFolderBtn.title = (state.packScope && state.packScope !== 'all')
+                ? 'Delete Selected Vol Folder from Disk'
+                : (installedPackCount > 0 ? 'Delete Downloaded Packs from Disk' : 'Remove Folder from Extension');
         }
         if (trayResetBtn) {
             trayResetBtn.disabled = !hasLocalDir;
         }
         if (trayRemoveBtn) {
-            trayRemoveBtn.disabled = !hasLocalDir;
+            trayRemoveBtn.disabled = !hasRemovable;
+            trayRemoveBtn.textContent = installedPackCount > 0 ? 'Delete Packs' : 'Remove Folder';
         }
 
         renderFilterChips(state, counts, localCategories, handlers);
@@ -741,6 +748,15 @@
                     loadBtn.textContent = 'Load (' + installedPacks.length + ')';
                     loadBtn.addEventListener('click', handlers.onLoadInstalledPacks);
                     actsDiv.appendChild(loadBtn);
+                    if (typeof handlers.onDeleteAllDownloadedPacks === 'function') {
+                        const delHiddenBtn = document.createElement('button');
+                        delHiddenBtn.type = 'button';
+                        delHiddenBtn.className = 'btn-danger sfx-pack-mini-btn';
+                        delHiddenBtn.title = 'Delete downloaded packs from ArkaVault/SFX on disk';
+                        delHiddenBtn.textContent = 'Delete (' + installedPacks.length + ')';
+                        delHiddenBtn.addEventListener('click', handlers.onDeleteAllDownloadedPacks);
+                        actsDiv.appendChild(delHiddenBtn);
+                    }
                 }
                 const targets = uninstalledPacks.length > 0 ? uninstalledPacks : (hasHiddenInstalled ? [] : [packs[0] || null]);
                 targets.forEach(function (pack) {

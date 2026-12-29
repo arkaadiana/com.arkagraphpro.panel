@@ -12925,7 +12925,7 @@ body.ag-sidebar-cats #sfx-list-wrap {
 }
 
 .sfx-dir-remove {
-    display: none;
+    display: inline-flex;
     flex: 0 0 auto;
     width: 15px;
     height: 15px;
@@ -12938,16 +12938,19 @@ body.ag-sidebar-cats #sfx-list-wrap {
     font-size: 11px;
     line-height: 1;
     color: var(--text2);
+    opacity: 0.45;
     cursor: pointer;
+    transition: opacity 0.12s var(--ease-ui), color 0.12s var(--ease-ui), background-color 0.12s var(--ease-ui);
 }
 
 .sfx-dir-remove:hover {
+    opacity: 1;
     color: #ff6b81;
     background: rgba(255, 92, 119, 0.14);
 }
 
 .sfx-dir-section-head:hover .sfx-dir-remove {
-    display: inline-flex;
+    opacity: 1;
 }
 
 body:not(.ag-sidebar-cats) .sfx-dir-section-head {

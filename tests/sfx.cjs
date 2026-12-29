@@ -87,6 +87,9 @@ module.exports = function runSfxTests() {
         assert.equal(store.removeSfxFolder(localFolder), false, 'Must refuse deleting external custom folder');
         assert.equal(store.removeSfxFolder(path.join(packsRoot, '4Rrka-Vol1')), true);
         assert.equal(fs.existsSync(path.join(packsRoot, '4Rrka-Vol1')), false);
+        assert.equal(store.listInstalledPackDirs().length, 1);
+        assert.equal(store.removeAllPacksFromRoot(), 1);
+        assert.equal(store.listInstalledPackDirs().length, 0);
 
         const prefsReset = store.savePrefs({ localFolder: '', directoryCleared: true });
         assert.equal(prefsReset.directoryCleared, true);
