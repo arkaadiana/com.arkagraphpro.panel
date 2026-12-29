@@ -496,24 +496,34 @@
         if (state.source === 'local' && state.category === 'all' && state.localItems.length === 0) {
             if (createEmpty) {
                 const packs = Array.isArray(state.availablePacks) ? state.availablePacks : [];
+                const installedPacks = packs.filter(function (p) { return !!p.installed; });
                 const uninstalled = packs.filter(function (p) { return !p.installed; });
                 const primaryPack = uninstalled[0] || packs[0] || null;
                 const descText = state.packInstalling
                     ? (state.packProgressText || 'Downloading and extracting SFX pack...')
                     : (state.packError
                         ? ('Pack install failed (' + state.packError + '). Open the release link or pick a local folder.')
-                        : 'Install the full 4Rrka Motion Supply pack in 1 click, download manually via link, or choose a local folder.');
+                        : (installedPacks.length > 0
+                            ? (installedPacks.length + ' pack(s) already downloaded in ArkaVault/SFX. Load them back or install more volumes.')
+                            : 'Install the full 4Rrka Motion Supply pack in 1 click, download manually via link, or choose a local folder.'));
+                const emptyActions = [];
+                if (installedPacks.length > 0 && typeof handlers.onLoadInstalledPacks === 'function') {
+                    emptyActions.push({ id: 'sfx-empty-load-installed', label: 'Load Installed (' + installedPacks.length + ')', variant: 'primary', onClick: handlers.onLoadInstalledPacks });
+                    if (uninstalled.length > 0) {
+                        emptyActions.push({ id: 'sfx-empty-install-pack', label: state.packInstalling ? (state.packProgressText || 'Installing...') : ('Install ' + (primaryPack.shortName || 'Full Pack')), variant: 'secondary', onClick: function () { handlers.onInstallFullPack(primaryPack); } });
+                    }
+                } else {
+                    emptyActions.push({ id: 'sfx-empty-install-pack', label: state.packInstalling ? (state.packProgressText || 'Installing...') : 'Install Full Pack', variant: 'primary', onClick: function () { handlers.onInstallFullPack(primaryPack); } });
+                }
+                emptyActions.push({ id: 'sfx-empty-pick-folder', label: 'Choose Folder', variant: 'secondary', onClick: handlers.onPickLocalFolder });
+                emptyActions.push({ id: 'sfx-empty-open-link', label: 'Download Link \u2197', variant: 'secondary', onClick: function () { handlers.onOpenPackLink(primaryPack); } });
+                emptyActions.push({ id: 'sfx-empty-go-online', label: 'Online CC0', variant: 'secondary', onClick: function () { handlers.onSourceChange('online'); } });
                 listEl.appendChild(createEmpty({
                     className: 'sfx-empty-state',
                     icon: 'folder',
                     title: state.packInstalling ? 'Installing SFX Pack...' : 'Get Started with Local SFX',
                     description: descText,
-                    actions: [
-                        { id: 'sfx-empty-install-pack', label: state.packInstalling ? (state.packProgressText || 'Installing...') : 'Install Full Pack', variant: 'primary', onClick: function () { handlers.onInstallFullPack(primaryPack); } },
-                        { id: 'sfx-empty-pick-folder', label: 'Choose Folder', variant: 'secondary', onClick: handlers.onPickLocalFolder },
-                        { id: 'sfx-empty-open-link', label: 'Download Link \u2197', variant: 'secondary', onClick: function () { handlers.onOpenPackLink(primaryPack); } },
-                        { id: 'sfx-empty-go-online', label: 'Online CC0', variant: 'secondary', onClick: function () { handlers.onSourceChange('online'); } }
-                    ]
+                    actions: emptyActions
                 }));
             }
             return;
@@ -691,9 +701,12 @@
         if (listWrapEl) {
             listWrapEl.querySelectorAll('.ag-custom-banner, #sfx-pack-banner, #sfx-confirm-banner').forEach(function (b) { b.remove(); });
             const packs = Array.isArray(state.availablePacks) ? state.availablePacks : [];
+            const installedPacks = packs.filter(function (p) { return !!p.installed; });
             const uninstalledPacks = packs.filter(function (p) { return !p.installed; });
+            const hasHiddenInstalled = !!(state.localItems.length === 0 && installedPacks.length > 0);
             const showPackBanner = state.source === 'local' && (
                 state.localSourceKind === 'starter' ||
+                hasHiddenInstalled ||
                 uninstalledPacks.length > 0 ||
                 state.packInstalling ||
                 state.packError
@@ -709,6 +722,8 @@
                     infoSpan.textContent = state.packProgressText || 'Installing Full Pack...';
                 } else if (state.packError) {
                     infoSpan.textContent = 'Error: ' + state.packError;
+                } else if (hasHiddenInstalled) {
+                    infoSpan.textContent = installedPacks.length + ' Installed' + (uninstalledPacks.length > 0 ? (' · ' + uninstalledPacks.length + ' New') : '');
                 } else if (state.localSourceKind === 'starter') {
                     infoSpan.textContent = 'Starter Samples (' + state.localItems.length + ')';
                 } else if (uninstalledPacks.length === 1) {
@@ -718,7 +733,16 @@
                 }
                 const actsDiv = document.createElement('div');
                 actsDiv.className = 'sfx-pack-actions';
-                const targets = uninstalledPacks.length > 0 ? uninstalledPacks : [packs[0] || null];
+                if (hasHiddenInstalled && typeof handlers.onLoadInstalledPacks === 'function') {
+                    const loadBtn = document.createElement('button');
+                    loadBtn.type = 'button';
+                    loadBtn.className = 'btn-secondary sfx-pack-mini-btn';
+                    loadBtn.title = 'Load ' + installedPacks.map(function (p) { return p.shortName || p.name; }).join(', ') + ' from ArkaVault/SFX';
+                    loadBtn.textContent = 'Load (' + installedPacks.length + ')';
+                    loadBtn.addEventListener('click', handlers.onLoadInstalledPacks);
+                    actsDiv.appendChild(loadBtn);
+                }
+                const targets = uninstalledPacks.length > 0 ? uninstalledPacks : (hasHiddenInstalled ? [] : [packs[0] || null]);
                 targets.forEach(function (pack) {
                     const isThisBusy = !!(state.packInstalling && (!pack || state.installingPackId === pack.id));
                     const installBtn = document.createElement('button');

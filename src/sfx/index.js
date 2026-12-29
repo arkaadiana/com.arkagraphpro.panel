@@ -702,6 +702,18 @@
             await computeItems();
             if (typeof AG.setStatus === 'function') AG.setStatus('SFX REFRESHED \u2713', 'ok');
         },
+        onLoadInstalledPacks: async function () {
+            const m = getModules();
+            if (!m.store) return;
+            const updated = m.store.savePrefs({ localFolder: '', directoryCleared: false });
+            sfxState.packScope = 'all';
+            sfxState.category = 'all';
+            scanLocal(updated);
+            await computeItems();
+            if (typeof AG.setStatus === 'function') {
+                AG.setStatus('LOADED PACKS (' + sfxState.localItems.length + ') \u2713', 'ok');
+            }
+        },
         onSavePackUrl: function (urlVal) {
             const m = getModules();
             if (!m.store) return;
