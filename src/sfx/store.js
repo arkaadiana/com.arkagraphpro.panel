@@ -15,6 +15,7 @@
     const DEFAULT_PREFS = {
         source: 'local',
         localFolder: '',
+        directoryCleared: false,
         packUrl: '',
         dropMode: 'cti',
         consolidateFootage: true,
@@ -91,6 +92,8 @@
             id: String(item.id),
             name: String(item.name || item.id),
             category: String(item.category || 'General'),
+            folderPath: String(item.folderPath || ''),
+            folderParts: Array.isArray(item.folderParts) ? item.folderParts.map(String) : [],
             ext: String(item.ext || 'mp3').toLowerCase(),
             sizeBytes: Number(item.sizeBytes) || 0,
             durationMs: Number(item.durationMs) || 0,
@@ -107,6 +110,7 @@
         if (!raw || typeof raw !== 'object') return merged;
         if (raw.source === 'local' || raw.source === 'online') merged.source = raw.source;
         if (typeof raw.localFolder === 'string') merged.localFolder = raw.localFolder.trim();
+        if (typeof raw.directoryCleared === 'boolean') merged.directoryCleared = raw.directoryCleared;
         if (typeof raw.packUrl === 'string') merged.packUrl = raw.packUrl.trim();
         if (raw.dropMode === 'cti' || raw.dropMode === 'markers' || raw.dropMode === 'project') {
             merged.dropMode = raw.dropMode;
@@ -169,14 +173,22 @@
                     const ext = extDot !== -1 ? ent.name.slice(extDot + 1).toLowerCase() : '';
                     const baseName = extDot !== -1 ? ent.name.slice(0, extDot) : ent.name;
                     const parentDir = path.dirname(fullPath);
-                    const rawCat = path.resolve(parentDir) === path.resolve(folderPath)
-                        ? 'General'
-                        : path.basename(parentDir);
+                    const relDir = path.relative(path.resolve(folderPath), path.resolve(parentDir));
+                    const parts = (!relDir || relDir === '.' || relDir.indexOf('..') === 0)
+                        ? []
+                        : relDir.split(/[\\/]+/).filter(Boolean);
+                    if (parts.length >= 2 && parts[0] === parts[1]) {
+                        parts.shift();
+                    }
+                    const rawCat = parts.length > 0 ? parts[parts.length - 1] : 'General';
                     const category = formatCategoryName(rawCat);
+                    const relFolderPath = parts.length > 0 ? parts.join('/') : 'General';
                     results.push({
                         id: 'local:' + fullPath.replace(/\\/g, '/').toLowerCase(),
                         name: baseName,
                         category: category || 'General',
+                        folderPath: relFolderPath,
+                        folderParts: parts,
                         ext: ext,
                         sizeBytes: sizeBytes,
                         durationMs: 0,
@@ -192,7 +204,7 @@
 
         walk(folderPath, 0);
         results.sort(function (a, b) {
-            return a.name.localeCompare(b.name);
+            return a.name.localeCompare(b.name, undefined, { numeric: true });
         });
         return results;
     }
@@ -384,6 +396,50 @@
         return node.path.join(packsRoot, folderName || SFX_PACK_CONFIG.folderName);
     }
 
+    function isInsidePacksRoot(targetPath) {
+        const node = getNodeModules();
+        const packsRoot = getPacksRootDir();
+        if (!node || !packsRoot || !targetPath) return false;
+        const resolvedRoot = node.path.resolve(packsRoot);
+        const resolvedTarget = node.path.resolve(targetPath);
+        if (resolvedRoot === resolvedTarget) return false;
+        const prefix = resolvedRoot.slice(-1) === node.path.sep ? resolvedRoot : (resolvedRoot + node.path.sep);
+        if (node.os && typeof node.os.platform === 'function' && node.os.platform() === 'win32') {
+            return resolvedTarget.toLowerCase().indexOf(prefix.toLowerCase()) === 0;
+        }
+        return resolvedTarget.indexOf(prefix) === 0;
+    }
+
+    function rmDirRecursiveSync(fs, path, target) {
+        if (!fs.existsSync(target)) return;
+        const stat = fs.lstatSync(target);
+        if (!stat.isDirectory()) {
+            fs.unlinkSync(target);
+            return;
+        }
+        const entries = fs.readdirSync(target);
+        for (let i = 0; i < entries.length; i++) {
+            rmDirRecursiveSync(fs, path, path.join(target, entries[i]));
+        }
+        fs.rmdirSync(target);
+    }
+
+    function removeSfxFolder(targetPath) {
+        const node = getNodeModules();
+        if (!node || !targetPath || !isInsidePacksRoot(targetPath)) return false;
+        try {
+            if (!node.fs.existsSync(targetPath)) return false;
+            if (typeof node.fs.rmSync === 'function') {
+                node.fs.rmSync(targetPath, { recursive: true, force: true });
+            } else {
+                rmDirRecursiveSync(node.fs, node.path, targetPath);
+            }
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
     function isPackInstalled(folderName) {
         const node = getNodeModules();
         const dir = getDefaultPackInstallDir(folderName);
@@ -421,6 +477,8 @@
         getPacksRootDir: getPacksRootDir,
         getDefaultPackInstallDir: getDefaultPackInstallDir,
         isPackInstalled: isPackInstalled,
+        isInsidePacksRoot: isInsidePacksRoot,
+        removeSfxFolder: removeSfxFolder,
         formatCategoryName: formatCategoryName,
         isSupportedAudioExt: isSupportedAudioExt,
         scanLocalSfx: scanLocalSfx,

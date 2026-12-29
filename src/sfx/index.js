@@ -17,6 +17,9 @@
         localItems: [],
         localCategories: [],
         localSourceKind: 'none',
+        activeLocalRoot: '',
+        expandedDirs: {},
+        confirmRemove: null,
         availablePacks: [],
         catalogLoaded: false,
         packInstalling: false,
@@ -187,11 +190,20 @@
         const m = getModules();
         if (!m.store) return;
         const active = prefs || m.store.loadPrefs();
+        if (active.directoryCleared) {
+            sfxState.localItems = [];
+            sfxState.localSourceKind = 'none';
+            sfxState.activeLocalRoot = '';
+            sfxState.localCategories = [];
+            sfxState.loadedOnce = true;
+            return;
+        }
         if (active.localFolder) {
             const customItems = m.store.scanLocalSfx(active.localFolder);
             if (customItems.length > 0) {
                 sfxState.localItems = customItems;
                 sfxState.localSourceKind = 'custom';
+                sfxState.activeLocalRoot = active.localFolder;
                 sfxState.localCategories = collectLocalCategories(customItems);
                 sfxState.loadedOnce = true;
                 return;
@@ -205,6 +217,7 @@
             if (packItems.length > 0) {
                 sfxState.localItems = packItems;
                 sfxState.localSourceKind = 'pack';
+                sfxState.activeLocalRoot = packsRoot;
                 sfxState.localCategories = collectLocalCategories(packItems);
                 sfxState.loadedOnce = true;
                 return;
@@ -216,6 +229,7 @@
             if (starterItems.length > 0) {
                 sfxState.localItems = starterItems;
                 sfxState.localSourceKind = 'starter';
+                sfxState.activeLocalRoot = starterDir;
                 sfxState.localCategories = collectLocalCategories(starterItems);
                 sfxState.loadedOnce = true;
                 return;
@@ -223,6 +237,7 @@
         }
         sfxState.localItems = [];
         sfxState.localSourceKind = 'none';
+        sfxState.activeLocalRoot = '';
         sfxState.localCategories = [];
         sfxState.loadedOnce = true;
     }
@@ -268,7 +283,13 @@
                 scanLocal(prefs);
             }
             let base = sfxState.localItems;
-            if (sfxState.category !== 'all') {
+            if (sfxState.category.indexOf('dir:') === 0) {
+                const dirTarget = sfxState.category.slice(4);
+                base = base.filter(function (it) {
+                    const fp = it.folderPath || it.category || 'General';
+                    return fp === dirTarget || fp.indexOf(dirTarget + '/') === 0;
+                });
+            } else if (sfxState.category !== 'all') {
                 const target = sfxState.category;
                 base = base.filter(function (it) { return it.category === target; });
             }
@@ -495,11 +516,129 @@
             const prefs = m.store.loadPrefs();
             const picked = await m.store.pickSfxFolder(prefs.localFolder, AG.host && AG.host.selectVaultFolder);
             if (picked) {
-                const updated = m.store.savePrefs({ localFolder: picked });
+                const updated = m.store.savePrefs({ localFolder: picked, directoryCleared: false });
                 sfxState.category = 'all';
+                sfxState.confirmRemove = null;
                 scanLocal(updated);
                 await computeItems();
                 if (typeof AG.setStatus === 'function') AG.setStatus('SFX FOLDER UPDATED \u2713', 'ok');
+            }
+        },
+        onToggleDirExpand: function (dirKey, forceState) {
+            if (!dirKey) return;
+            const cur = sfxState.expandedDirs[dirKey] !== false;
+            sfxState.expandedDirs[dirKey] = typeof forceState === 'boolean' ? forceState : !cur;
+            renderView();
+        },
+        onResetDirectory: async function () {
+            const m = getModules();
+            if (!m.store) return;
+            stopPlayback();
+            m.store.savePrefs({ localFolder: '', directoryCleared: true });
+            sfxState.category = 'all';
+            sfxState.search = '';
+            sfxState.confirmRemove = null;
+            sfxState.localItems = [];
+            sfxState.localCategories = [];
+            sfxState.localSourceKind = 'none';
+            sfxState.activeLocalRoot = '';
+            sfxState.loadedOnce = true;
+            const searchEl = document.getElementById('sfx-search-input');
+            if (searchEl) searchEl.value = '';
+            await computeItems();
+            if (typeof AG.setStatus === 'function') AG.setStatus('SFX DIRECTORY RESET \u2713', 'ok');
+        },
+        onRequestRemoveFolder: function (optTarget) {
+            const m = getModules();
+            if (!m.store || sfxState.source !== 'local') return;
+            if (optTarget && optTarget.label) {
+                sfxState.confirmRemove = {
+                    label: optTarget.label,
+                    targetPath: optTarget.fullPath || '',
+                    isManagedPack: !!(optTarget.fullPath && m.store.isInsidePacksRoot && m.store.isInsidePacksRoot(optTarget.fullPath)),
+                    kind: optTarget.kind || 'pack'
+                };
+                renderView();
+                return;
+            }
+            const prefs = m.store.loadPrefs();
+            if (sfxState.localSourceKind === 'custom' && prefs.localFolder) {
+                const folderBase = prefs.localFolder.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || prefs.localFolder;
+                sfxState.confirmRemove = {
+                    label: folderBase,
+                    targetPath: prefs.localFolder,
+                    isManagedPack: !!(m.store.isInsidePacksRoot && m.store.isInsidePacksRoot(prefs.localFolder)),
+                    kind: 'custom'
+                };
+                renderView();
+                return;
+            }
+            if (sfxState.localSourceKind === 'pack') {
+                const packsRoot = m.store.getPacksRootDir();
+                let selectedTop = '';
+                if (sfxState.category.indexOf('dir:') === 0) {
+                    selectedTop = sfxState.category.slice(4).split('/')[0];
+                } else if (sfxState.localItems.length > 0) {
+                    const fp = sfxState.localItems[0].folderPath || '';
+                    selectedTop = fp.indexOf('/') !== -1 ? fp.split('/')[0] : '';
+                }
+                const targetPath = selectedTop ? m.store.getDefaultPackInstallDir(selectedTop) : packsRoot;
+                const isChildPack = !!(selectedTop && targetPath && m.store.isInsidePacksRoot && m.store.isInsidePacksRoot(targetPath));
+                if (isChildPack) {
+                    sfxState.confirmRemove = {
+                        label: selectedTop,
+                        targetPath: targetPath,
+                        isManagedPack: true,
+                        kind: 'pack'
+                    };
+                    renderView();
+                    return;
+                }
+            }
+            if (sfxState.localItems.length > 0) {
+                sfxState.confirmRemove = {
+                    label: 'Starter Samples',
+                    targetPath: '',
+                    isManagedPack: false,
+                    kind: 'starter'
+                };
+                renderView();
+            }
+        },
+        onCancelRemoveFolder: function () {
+            sfxState.confirmRemove = null;
+            renderView();
+        },
+        onConfirmRemoveFolder: async function () {
+            const m = getModules();
+            const req = sfxState.confirmRemove;
+            sfxState.confirmRemove = null;
+            if (!m.store || !req) {
+                renderView();
+                return;
+            }
+            stopPlayback();
+            let removedDisk = false;
+            if (req.isManagedPack && req.targetPath && typeof m.store.removeSfxFolder === 'function') {
+                removedDisk = m.store.removeSfxFolder(req.targetPath);
+            }
+            const prefs = m.store.loadPrefs();
+            if (req.kind === 'custom' || req.kind === 'starter') {
+                m.store.savePrefs({ localFolder: '', directoryCleared: true });
+            } else {
+                const packsRoot = m.store.getPacksRootDir();
+                const remaining = packsRoot ? m.store.scanLocalSfx(packsRoot) : [];
+                if (remaining.length === 0) {
+                    m.store.savePrefs({ localFolder: '', directoryCleared: true });
+                } else if (prefs.localFolder && req.targetPath && prefs.localFolder.toLowerCase() === req.targetPath.toLowerCase()) {
+                    m.store.savePrefs({ localFolder: '' });
+                }
+            }
+            sfxState.category = 'all';
+            scanLocal(m.store.loadPrefs());
+            await computeItems();
+            if (typeof AG.setStatus === 'function') {
+                AG.setStatus((removedDisk ? 'FOLDER DELETED' : 'FOLDER REMOVED') + ' \u2713', 'ok');
             }
         },
         onFolderButtonClick: async function () {
@@ -514,6 +653,10 @@
         onRefresh: async function () {
             const m = getModules();
             if (!m.store) return;
+            const prefs = m.store.loadPrefs();
+            if (prefs.directoryCleared) {
+                m.store.savePrefs({ directoryCleared: false });
+            }
             scanLocal(m.store.loadPrefs());
             await computeItems();
             if (typeof AG.setStatus === 'function') AG.setStatus('SFX REFRESHED \u2713', 'ok');
@@ -568,7 +711,8 @@
                     const progLabel = document.getElementById('sfx-pack-status-text');
                     if (progLabel) progLabel.textContent = sfxState.packProgressText;
                 });
-                const updated = m.store.savePrefs({ localFolder: packsRoot || destDir });
+                const updated = m.store.savePrefs({ localFolder: packsRoot || destDir, directoryCleared: false });
+                sfxState.confirmRemove = null;
                 sfxState.packInstalling = false;
                 sfxState.installingPackId = '';
                 sfxState.packProgressText = '';

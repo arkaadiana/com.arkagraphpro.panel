@@ -68,6 +68,12 @@
                             '<button id="sfx-btn-refresh" class="vault-icon-btn btn-icon sfx-mini-tool" type="button" title="Refresh SFX Library">' +
                                 '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>' +
                             '</button>' +
+                            '<button id="sfx-btn-reset-dir" class="vault-icon-btn btn-icon sfx-mini-tool" type="button" title="Reset Directory (Empty View)">' +
+                                '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="m9.5 11.5 5 5"/><path d="m14.5 11.5-5 5"/></svg>' +
+                            '</button>' +
+                            '<button id="sfx-btn-remove-folder" class="vault-icon-btn btn-icon sfx-mini-tool" type="button" title="Remove Folder / Pack from Extension">' +
+                                '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>' +
+                            '</button>' +
                             '<button id="sfx-btn-options" class="vault-icon-btn btn-icon sfx-mini-tool sfx-opts-toggle" type="button" title="Volume &amp; Import Options" aria-expanded="false">' +
                                 '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>' +
                             '</button>' +
@@ -85,6 +91,10 @@
                         '<div class="sfx-pack-url-row">' +
                             '<input id="sfx-pack-url-input" class="ag-search-input sfx-pack-url-input" type="text" placeholder="Full Pack ZIP URL (GitHub Release / Direct ZIP)..." autocomplete="off" />' +
                             '<button id="sfx-pack-url-install" class="btn-secondary sfx-pack-mini-btn" type="button" title="Download &amp; extract full pack ZIP">Install</button>' +
+                        '</div>' +
+                        '<div class="sfx-dir-tray-actions">' +
+                            '<button id="sfx-tray-reset-dir" class="btn-secondary sfx-pack-mini-btn" type="button">Reset Dir</button>' +
+                            '<button id="sfx-tray-remove-folder" class="btn-danger sfx-pack-mini-btn" type="button">Remove Folder</button>' +
                         '</div>' +
                     '</div>' +
                 '</div>' +
@@ -161,6 +171,30 @@
         document.getElementById('sfx-btn-refresh').addEventListener('click', function () {
             handlers.onRefresh();
         });
+        const resetDirBtn = document.getElementById('sfx-btn-reset-dir');
+        if (resetDirBtn) {
+            resetDirBtn.addEventListener('click', function () {
+                if (typeof handlers.onResetDirectory === 'function') handlers.onResetDirectory();
+            });
+        }
+        const removeFolderBtn = document.getElementById('sfx-btn-remove-folder');
+        if (removeFolderBtn) {
+            removeFolderBtn.addEventListener('click', function () {
+                if (typeof handlers.onRequestRemoveFolder === 'function') handlers.onRequestRemoveFolder();
+            });
+        }
+        const trayResetBtn = document.getElementById('sfx-tray-reset-dir');
+        if (trayResetBtn) {
+            trayResetBtn.addEventListener('click', function () {
+                if (typeof handlers.onResetDirectory === 'function') handlers.onResetDirectory();
+            });
+        }
+        const trayRemoveBtn = document.getElementById('sfx-tray-remove-folder');
+        if (trayRemoveBtn) {
+            trayRemoveBtn.addEventListener('click', function () {
+                if (typeof handlers.onRequestRemoveFolder === 'function') handlers.onRequestRemoveFolder();
+            });
+        }
 
         const sfxOptBtn = document.getElementById('sfx-btn-options');
         const sfxOptTray = document.getElementById('sfx-options-tray');
@@ -173,10 +207,11 @@
         }
     }
 
-    function makeCatButton(label, count, isActive, isFav, onClick) {
+    function makeCatButton(label, count, isActive, isFav, onClick, optTitle) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'cat-btn' + (isFav ? ' fav-tab' : '') + (isActive ? ' active' : '');
+        btn.title = optTitle || label;
         const lbl = document.createElement('span');
         lbl.className = 'cat-label';
         lbl.textContent = label;
@@ -189,6 +224,58 @@
         }
         btn.addEventListener('click', onClick);
         return btn;
+    }
+
+    function buildLocalFolderTree(localItems) {
+        const topMap = {};
+        const items = Array.isArray(localItems) ? localItems : [];
+        for (let i = 0; i < items.length; i++) {
+            const it = items[i];
+            const parts = Array.isArray(it.folderParts) && it.folderParts.length > 0
+                ? it.folderParts
+                : (it.folderPath && it.folderPath !== 'General' ? it.folderPath.split('/').filter(Boolean) : []);
+            const topName = parts.length > 0 ? parts[0] : 'General';
+            if (!topMap[topName]) {
+                topMap[topName] = {
+                    key: topName,
+                    label: topName,
+                    count: 0,
+                    children: {}
+                };
+            }
+            topMap[topName].count++;
+            if (parts.length >= 2) {
+                const subRel = parts.slice(1).join('/');
+                const fullRel = topName + '/' + subRel;
+                if (!topMap[topName].children[fullRel]) {
+                    topMap[topName].children[fullRel] = {
+                        key: fullRel,
+                        label: parts.slice(1).join(' / '),
+                        count: 0
+                    };
+                }
+                topMap[topName].children[fullRel].count++;
+            }
+        }
+        const nodes = Object.keys(topMap).sort(function (a, b) {
+            if (a === 'General') return -1;
+            if (b === 'General') return 1;
+            return a.localeCompare(b, undefined, { numeric: true });
+        }).map(function (k) {
+            const entry = topMap[k];
+            const childList = Object.keys(entry.children).sort(function (a, b) {
+                return a.localeCompare(b, undefined, { numeric: true });
+            }).map(function (ck) {
+                return entry.children[ck];
+            });
+            return {
+                key: entry.key,
+                label: entry.label,
+                count: entry.count,
+                children: childList
+            };
+        });
+        return nodes;
     }
 
     function renderFilterChips(state, counts, localCategories, handlers) {
@@ -211,12 +298,111 @@
             handlers.onCategoryChange('cached');
         }));
 
-        if (state.source === 'local' && Array.isArray(localCategories)) {
-            localCategories.forEach(function (cat) {
-                const count = c.byCategory && typeof c.byCategory[cat] === 'number' ? c.byCategory[cat] : undefined;
-                chipsEl.appendChild(makeCatButton(cat, count, state.category === cat, false, function () {
-                    handlers.onCategoryChange(state.category === cat ? 'all' : cat);
-                }));
+        if (state.source === 'local') {
+            const tree = buildLocalFolderTree(state.localItems);
+            const store = root.ArkaGraphSfxStore;
+            const sep = (state.activeLocalRoot && state.activeLocalRoot.indexOf('\\') !== -1) ? '\\' : '/';
+            tree.forEach(function (node) {
+                const dirVal = 'dir:' + node.key;
+                const isNodeActive = state.category === dirVal;
+                const hasChildActive = node.children.some(function (ch) { return state.category === ('dir:' + ch.key); });
+                if (node.children.length > 0) {
+                    const isExpanded = (state.expandedDirs && typeof state.expandedDirs[node.key] === 'boolean')
+                        ? state.expandedDirs[node.key]
+                        : (tree.length <= 2 || isNodeActive || hasChildActive);
+                    const groupWrap = document.createElement('div');
+                    groupWrap.className = 'sfx-dir-group' + (isExpanded ? ' is-open' : '');
+
+                    const parentBtn = document.createElement('button');
+                    parentBtn.type = 'button';
+                    parentBtn.className = 'cat-btn sfx-dir-parent' + (isNodeActive ? ' active' : (hasChildActive ? ' has-active-child' : ''));
+                    parentBtn.title = node.label + ' (' + node.count + ')';
+
+                    const chev = document.createElement('span');
+                    chev.className = 'sfx-dir-chevron';
+                    chev.textContent = isExpanded ? '\u25BE' : '\u25B8';
+                    chev.title = isExpanded ? 'Collapse folder' : 'Expand folder';
+                    chev.addEventListener('click', function (ev) {
+                        ev.stopPropagation();
+                        if (typeof handlers.onToggleDirExpand === 'function') {
+                            handlers.onToggleDirExpand(node.key, !isExpanded);
+                        }
+                    });
+
+                    const lbl = document.createElement('span');
+                    lbl.className = 'cat-label';
+                    lbl.textContent = node.label;
+
+                    const badge = document.createElement('span');
+                    badge.className = 'cat-count';
+                    badge.textContent = String(node.count);
+
+                    parentBtn.appendChild(chev);
+                    parentBtn.appendChild(lbl);
+                    parentBtn.appendChild(badge);
+
+                    if (state.localSourceKind === 'pack' && state.activeLocalRoot && store && typeof handlers.onRequestRemoveFolder === 'function') {
+                        const fullNodePath = state.activeLocalRoot + sep + node.key;
+                        if (store.isInsidePacksRoot && store.isInsidePacksRoot(fullNodePath)) {
+                            const rmBtn = document.createElement('span');
+                            rmBtn.className = 'sfx-dir-remove';
+                            rmBtn.textContent = '\u00D7';
+                            rmBtn.title = 'Remove ' + node.label + ' from extension';
+                            rmBtn.addEventListener('click', function (ev) {
+                                ev.stopPropagation();
+                                handlers.onRequestRemoveFolder({
+                                    label: node.label,
+                                    fullPath: fullNodePath,
+                                    kind: 'pack'
+                                });
+                            });
+                            parentBtn.appendChild(rmBtn);
+                        }
+                    }
+
+                    parentBtn.addEventListener('click', function () {
+                        if (isNodeActive) {
+                            handlers.onCategoryChange('all');
+                        } else {
+                            if (state.expandedDirs) state.expandedDirs[node.key] = true;
+                            handlers.onCategoryChange(dirVal);
+                        }
+                    });
+                    groupWrap.appendChild(parentBtn);
+
+                    if (isExpanded) {
+                        const childrenWrap = document.createElement('div');
+                        childrenWrap.className = 'sfx-dir-children';
+                        node.children.forEach(function (ch) {
+                            const chVal = 'dir:' + ch.key;
+                            const chBtn = makeCatButton(
+                                ch.label,
+                                ch.count,
+                                state.category === chVal,
+                                false,
+                                function () {
+                                    handlers.onCategoryChange(state.category === chVal ? dirVal : chVal);
+                                },
+                                node.label + ' / ' + ch.label
+                            );
+                            chBtn.classList.add('sfx-dir-child');
+                            childrenWrap.appendChild(chBtn);
+                        });
+                        groupWrap.appendChild(childrenWrap);
+                    }
+                    chipsEl.appendChild(groupWrap);
+                } else {
+                    chipsEl.appendChild(makeCatButton(
+                        node.label,
+                        node.count,
+                        isNodeActive,
+                        false,
+                        function () {
+                            handlers.onCategoryChange(isNodeActive ? 'all' : dirVal);
+                        },
+                        node.label
+                    ));
+                }
             });
         } else if (state.source === 'online') {
             ONLINE_QUICK_CATS.forEach(function (tag) {
@@ -412,11 +598,30 @@
 
         const folderBtn = document.getElementById('sfx-btn-folder');
         const refreshBtn = document.getElementById('sfx-btn-refresh');
+        const resetDirBtn = document.getElementById('sfx-btn-reset-dir');
+        const removeFolderBtn = document.getElementById('sfx-btn-remove-folder');
+        const trayResetBtn = document.getElementById('sfx-tray-reset-dir');
+        const trayRemoveBtn = document.getElementById('sfx-tray-remove-folder');
+        const hasLocalDir = !!(state.source === 'local' && ((state.localItems && state.localItems.length > 0) || prefs.localFolder));
         if (folderBtn) {
             folderBtn.title = state.source === 'online' ? 'Open Cached SFX Folder' : ('Choose SFX Folder' + (prefs.localFolder ? ': ' + prefs.localFolder : ''));
         }
         if (refreshBtn) {
             refreshBtn.classList.toggle('hidden', state.source === 'online');
+        }
+        if (resetDirBtn) {
+            resetDirBtn.classList.toggle('hidden', state.source === 'online');
+            resetDirBtn.disabled = !hasLocalDir;
+        }
+        if (removeFolderBtn) {
+            removeFolderBtn.classList.toggle('hidden', state.source === 'online');
+            removeFolderBtn.disabled = !hasLocalDir;
+        }
+        if (trayResetBtn) {
+            trayResetBtn.disabled = !hasLocalDir;
+        }
+        if (trayRemoveBtn) {
+            trayRemoveBtn.disabled = !hasLocalDir;
         }
 
         renderFilterChips(state, counts, localCategories, handlers);
@@ -436,7 +641,34 @@
         if (!listEl) return;
 
         if (listWrapEl) {
-            listWrapEl.querySelectorAll('.ag-custom-banner, #sfx-pack-banner').forEach(function (b) { b.remove(); });
+            listWrapEl.querySelectorAll('.ag-custom-banner, #sfx-pack-banner, #sfx-confirm-banner').forEach(function (b) { b.remove(); });
+            if (state.confirmRemove && state.source === 'local') {
+                const cBar = document.createElement('div');
+                cBar.id = 'sfx-confirm-banner';
+                cBar.className = 'sfx-pack-banner is-danger';
+                const cText = document.createElement('span');
+                cText.className = 'sfx-pack-status';
+                cText.textContent = state.confirmRemove.isManagedPack
+                    ? ('Delete "' + state.confirmRemove.label + '"?')
+                    : ('Remove "' + state.confirmRemove.label + '"?');
+                const cActs = document.createElement('div');
+                cActs.className = 'sfx-pack-actions';
+                const okBtn = document.createElement('button');
+                okBtn.type = 'button';
+                okBtn.className = 'btn-danger sfx-pack-mini-btn';
+                okBtn.textContent = state.confirmRemove.isManagedPack ? 'Delete Folder' : 'Remove';
+                okBtn.addEventListener('click', handlers.onConfirmRemoveFolder);
+                const cancelBtn = document.createElement('button');
+                cancelBtn.type = 'button';
+                cancelBtn.className = 'btn-secondary sfx-pack-mini-btn';
+                cancelBtn.textContent = 'Cancel';
+                cancelBtn.addEventListener('click', handlers.onCancelRemoveFolder);
+                cActs.appendChild(okBtn);
+                cActs.appendChild(cancelBtn);
+                cBar.appendChild(cText);
+                cBar.appendChild(cActs);
+                listWrapEl.insertBefore(cBar, listEl);
+            }
             const packs = Array.isArray(state.availablePacks) ? state.availablePacks : [];
             const uninstalledPacks = packs.filter(function (p) { return !p.installed; });
             const showPackBanner = state.source === 'local' && (

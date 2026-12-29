@@ -7929,6 +7929,11 @@ body {
     min-width: 0;
 }
 
+.sfx-pack-banner.is-danger {
+    border-color: rgba(255, 92, 119, 0.35);
+    background: rgba(255, 92, 119, 0.07);
+}
+
 .sfx-pack-status {
     font-family: var(--font-ui);
     font-size: 10px;
@@ -7948,7 +7953,8 @@ body {
     max-width: 100%;
 }
 
-.sfx-pack-mini-btn {
+.sfx-pack-mini-btn,
+.sfx-pack-mini-btn.btn-danger {
     height: 22px;
     min-height: 22px;
     padding: 0 7px;
@@ -11185,6 +11191,9 @@ body.ag-sidebar-cats .ag-filter-bar .ag-category-chips .cat-btn {
     flex: 0 0 auto;
     flex-shrink: 0;
     width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    box-sizing: border-box;
     height: 24px;
     min-height: 24px;
     padding: 0 5px 0 8px;
@@ -11199,6 +11208,15 @@ body.ag-sidebar-cats .ag-filter-bar .ag-category-chips .cat-btn {
     background: transparent;
     border: 1px solid transparent;
     color: var(--text1);
+}
+
+body.ag-sidebar-cats .ag-filter-bar .ag-category-chips .cat-btn .cat-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
 }
 
 body.ag-sidebar-cats .ag-filter-bar .ag-category-chips .cat-btn::before {
@@ -12452,7 +12470,7 @@ body.ag-sidebar-cats .icons-grid {
 
 body.ag-sidebar-cats .sfx-shell {
     display: grid;
-    grid-template-columns: 98px minmax(0, 1fr);
+    grid-template-columns: 116px minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
     column-gap: 8px;
     row-gap: 8px;
@@ -12461,6 +12479,12 @@ body.ag-sidebar-cats .sfx-shell {
     min-height: 0;
     height: 100%;
     overflow: hidden;
+}
+
+@media (max-width: 300px) {
+    body.ag-sidebar-cats .sfx-shell {
+        grid-template-columns: 98px minmax(0, 1fr);
+    }
 }
 
 body.ag-sidebar-cats .sfx-filter-bar {
@@ -12529,9 +12553,10 @@ body.ag-sidebar-cats #sfx-list-wrap {
 
 .sfx-controls-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    gap: 5px;
     min-width: 0;
 }
 
@@ -12560,15 +12585,15 @@ body.ag-sidebar-cats #sfx-list-wrap {
 .sfx-tools-actions {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
     flex-shrink: 0;
 }
 
 .sfx-mini-tool.btn-icon {
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
-    min-height: 28px;
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    min-height: 26px;
     border-radius: var(--radius-md);
 }
 
@@ -12814,4 +12839,95 @@ body.ag-sidebar-cats #sfx-list-wrap {
 .icons-suggest-row .cat-btn:hover {
     border-color: var(--accent);
     color: var(--accent);
+}
+
+.sfx-dir-group,
+.sfx-dir-children {
+    display: contents;
+}
+
+.sfx-dir-chevron {
+    display: none;
+    flex: 0 0 auto;
+    width: 9px;
+    font-size: 9px;
+    line-height: 1;
+    color: var(--text2);
+    text-align: center;
+}
+
+.sfx-dir-remove {
+    display: none;
+    flex: 0 0 auto;
+    width: 13px;
+    height: 13px;
+    border-radius: 3px;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    line-height: 1;
+    color: var(--text2);
+}
+
+.sfx-dir-remove:hover {
+    color: #ff6b81;
+    background: rgba(255, 92, 119, 0.14);
+}
+
+body.ag-sidebar-cats .sfx-dir-group {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+}
+
+body.ag-sidebar-cats .sfx-dir-children {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    gap: 1px;
+    margin: 1px 0 3px 6px;
+    padding-left: 5px;
+    border-left: 1px solid var(--border);
+    min-width: 0;
+}
+
+body.ag-sidebar-cats .sfx-dir-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body.ag-sidebar-cats .sfx-dir-parent {
+    padding-left: 6px;
+    gap: 3px;
+}
+
+body.ag-sidebar-cats .sfx-dir-parent.has-active-child {
+    color: var(--text0);
+}
+
+body.ag-sidebar-cats .sfx-dir-parent:hover .sfx-dir-remove,
+body.ag-sidebar-cats .sfx-dir-parent.active .sfx-dir-remove {
+    display: inline-flex;
+}
+
+body.ag-sidebar-cats .ag-filter-bar .ag-category-chips .cat-btn.sfx-dir-child {
+    height: 22px;
+    min-height: 22px;
+    padding-left: 6px;
+    font-size: 9px;
+}
+
+.sfx-dir-tray-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    flex: 1 0 100%;
+}
+
+.sfx-dir-tray-actions .sfx-pack-mini-btn {
+    flex: 1;
 }

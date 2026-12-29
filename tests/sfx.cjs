@@ -63,7 +63,33 @@ module.exports = function runSfxTests() {
         assert.ok(store.getPacksRootDir().endsWith('SFX'));
         assert.ok(read('sfx-packs.json').includes('4Rrka-Motion-Supply.zip'));
         assert.ok(read('src/sfx/render.js').includes('Install Full Pack'));
+        assert.ok(read('src/sfx/render.js').includes('sfx-btn-reset-dir') && read('src/sfx/render.js').includes('sfx-btn-remove-folder'));
+        assert.ok(read('src/sfx/render.js').includes('buildLocalFolderTree') && read('src/sfx/render.js').includes('sfx-confirm-banner'));
         assert.ok(read('src/sfx/api.js').includes('downloadAndExtractPack') && read('src/sfx/api.js').includes('fetchPackCatalog'));
+
+        const deepItem = scanned.find(function (it) { return it.name === 'boom'; });
+        assert.ok(deepItem && deepItem.folderPath === 'Impacts/Deep' && deepItem.folderParts.length === 2);
+
+        const packsRoot = store.getPacksRootDir();
+        const vol1Dir = path.join(packsRoot, '4Rrka-Vol1', '01_Air_Swipes');
+        const vol2Dir = path.join(packsRoot, '4Rrka-Vol2', '01_Air_Swipes');
+        fs.mkdirSync(vol1Dir, { recursive: true });
+        fs.mkdirSync(vol2Dir, { recursive: true });
+        fs.writeFileSync(path.join(vol1Dir, 'air1.wav'), 'RIFF');
+        fs.writeFileSync(path.join(vol2Dir, 'air2.wav'), 'RIFF');
+        const multiVol = store.scanLocalSfx(packsRoot);
+        assert.equal(multiVol.length, 2);
+        assert.equal(multiVol[0].folderPath, '4Rrka-Vol1/01_Air_Swipes');
+        assert.equal(multiVol[1].folderPath, '4Rrka-Vol2/01_Air_Swipes');
+
+        assert.equal(store.isInsidePacksRoot(path.join(packsRoot, '4Rrka-Vol1')), true);
+        assert.equal(store.isInsidePacksRoot(localFolder), false);
+        assert.equal(store.removeSfxFolder(localFolder), false, 'Must refuse deleting external custom folder');
+        assert.equal(store.removeSfxFolder(path.join(packsRoot, '4Rrka-Vol1')), true);
+        assert.equal(fs.existsSync(path.join(packsRoot, '4Rrka-Vol1')), false);
+
+        const prefsReset = store.savePrefs({ localFolder: '', directoryCleared: true });
+        assert.equal(prefsReset.directoryCleared, true);
 
         assert.equal(store.getCacheDir(), cacheDir);
         store.saveCacheMetaEntry(cacheDir, {
