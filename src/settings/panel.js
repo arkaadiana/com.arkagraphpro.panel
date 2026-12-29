@@ -895,7 +895,7 @@
                     desc: lang === 'id' ? 'Cek dan unduh versi terbaru ArkaGraph langsung di panel.' : 'Check and download the latest ArkaGraph release in-app.',
                     targetSel: '#btn-check-updates',
                     rowClosest: '.settings-row-control',
-                    keywords: 'update upgrade version check download release autoupdate pembaruan versi'
+                    keywords: 'update upgrade version check download release autoupdate rollback bug report pembaruan versi'
                 },
                 {
                     tab: 'background',

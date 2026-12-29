@@ -6,8 +6,10 @@
     const UPDATE_CONFIG = {
         fallbackVersion: '3.0.0',
         manifestUrl: 'https://raw.githubusercontent.com/arkaadiana/com.arkagraphpro.panel/pro-features/update-manifest.json',
-        releasesApiUrl: 'https://api.github.com/repos/arkaadiana/com.arkagraphpro.panel/releases?per_page=8',
-        releasePageUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases'
+        releasesApiUrl: 'https://api.github.com/repos/arkaadiana/com.arkagraphpro.panel/releases?per_page=15',
+        releasePageUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases',
+        issueNewUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/issues/new',
+        contactIgUrl: 'https://www.instagram.com/4rrka/'
     };
 
     const updaterState = {
@@ -17,6 +19,7 @@
         progressText: '',
         localVersion: '3.0.0',
         latest: null,
+        history: [],
         hasUpdate: false,
         error: '',
         lastCheckedAt: 0
@@ -174,9 +177,9 @@
         });
     }
 
-    function pickLatestRelease(releasesArray) {
-        if (!Array.isArray(releasesArray)) return null;
-        let best = null;
+    function getReleaseHistory(releasesArray) {
+        if (!Array.isArray(releasesArray)) return [];
+        const list = [];
         for (let i = 0; i < releasesArray.length; i++) {
             const rel = releasesArray[i];
             if (!rel || rel.draft || rel.prerelease) continue;
@@ -188,7 +191,7 @@
             const zipAsset = assets.find(function (a) {
                 return a && typeof a.browser_download_url === 'string' && /\.zip$/i.test(a.name || '');
             }) || null;
-            const candidate = {
+            list.push({
                 version: ver,
                 tag: tag,
                 publishedAt: rel.published_at ? String(rel.published_at).slice(0, 10) : '',
@@ -196,12 +199,23 @@
                 zipUrl: zipAsset ? zipAsset.browser_download_url : '',
                 sizeBytes: zipAsset ? (Number(zipAsset.size) || 0) : 0,
                 releasePageUrl: rel.html_url || UPDATE_CONFIG.releasePageUrl
-            };
-            if (!best || compareSemver(candidate.version, best.version) > 0) {
-                best = candidate;
-            }
+            });
         }
-        return best;
+        list.sort(function (a, b) {
+            return compareSemver(b.version, a.version);
+        });
+        return list;
+    }
+
+    function pickLatestRelease(releasesArray) {
+        const list = getReleaseHistory(releasesArray);
+        return list.length > 0 ? list[0] : null;
+    }
+
+    function formatBytesMb(bytes) {
+        const n = Number(bytes);
+        if (!Number.isFinite(n) || n <= 0) return '';
+        return (n / (1024 * 1024)).toFixed(1) + ' MB';
     }
 
     function downloadZipWithProgress(node, url, zipPath, redirectsLeft, onProgress) {
@@ -340,7 +354,7 @@
         if (headerBtn) {
             headerBtn.classList.toggle('hidden', !updaterState.hasUpdate);
             if (updaterState.hasUpdate) {
-                headerBtn.title = 'Update Available: v' + latestVer + ' (Click to install)';
+                headerBtn.title = 'Update Available: v' + latestVer + ' (Click to install or manage versions)';
             }
         }
         if (headerLbl && latestVer) {
@@ -349,16 +363,17 @@
 
         const statusEl = typeof document !== 'undefined' ? document.getElementById('settings-update-status') : null;
         const checkBtn = typeof document !== 'undefined' ? document.getElementById('btn-check-updates') : null;
+        const versionsBtn = typeof document !== 'undefined' ? document.getElementById('btn-open-versions') : null;
         const installBtn = typeof document !== 'undefined' ? document.getElementById('btn-install-update') : null;
         if (statusEl) {
             if (updaterState.checking) {
                 statusEl.textContent = 'Checking for updates...';
                 statusEl.className = 'settings-toggle-text';
             } else if (updaterState.installing) {
-                statusEl.textContent = updaterState.progressText || 'Downloading update...';
+                statusEl.textContent = updaterState.progressText || 'Downloading package...';
                 statusEl.className = 'settings-toggle-text';
             } else if (updaterState.hasUpdate && updaterState.latest) {
-                statusEl.textContent = 'New update v' + updaterState.latest.version + ' available (current v' + localVer + ')';
+                statusEl.textContent = 'Update v' + updaterState.latest.version + ' ready (current v' + localVer + ')';
                 statusEl.className = 'settings-toggle-text is-update-available';
             } else if (updaterState.error) {
                 statusEl.textContent = 'Update check failed: ' + updaterState.error;
@@ -373,12 +388,15 @@
         }
         if (checkBtn) {
             checkBtn.disabled = updaterState.checking || updaterState.installing;
-            checkBtn.textContent = updaterState.checking ? 'Checking...' : 'Check Updates';
+            checkBtn.textContent = updaterState.checking ? 'Checking...' : 'Check';
+        }
+        if (versionsBtn) {
+            versionsBtn.disabled = updaterState.installing;
         }
         if (installBtn) {
             installBtn.classList.toggle('hidden', !updaterState.hasUpdate);
             installBtn.disabled = updaterState.installing;
-            installBtn.textContent = updaterState.installing ? 'Updating...' : 'Update Now';
+            installBtn.textContent = updaterState.installing ? 'Updating...' : 'Update';
         }
     }
 
@@ -393,6 +411,7 @@
 
         try {
             let candidate = null;
+            let history = [];
             try {
                 const manifest = await httpGetJson(node, UPDATE_CONFIG.manifestUrl, 4);
                 if (manifest && manifest.version) {
@@ -408,19 +427,25 @@
                 }
             } catch (eManifest) {}
 
-            if (!silent || !candidate) {
+            if (!silent || !candidate || (opts && opts.includeHistory)) {
                 try {
                     const releases = await httpGetJson(node, UPDATE_CONFIG.releasesApiUrl, 4);
-                    const apiLatest = pickLatestRelease(releases);
-                    if (apiLatest && (!candidate || compareSemver(apiLatest.version, candidate.version) > 0)) {
-                        candidate = apiLatest;
+                    history = getReleaseHistory(releases);
+                    if (history.length > 0 && (!candidate || compareSemver(history[0].version, candidate.version) > 0)) {
+                        candidate = history[0];
                     }
                 } catch (eApi) {
                     if (!candidate) throw eApi;
                 }
             }
 
+            if (candidate && history.every(function (h) { return compareSemver(h.version, candidate.version) !== 0; })) {
+                history.unshift(candidate);
+                history.sort(function (a, b) { return compareSemver(b.version, a.version); });
+            }
+
             updaterState.latest = candidate;
+            updaterState.history = history;
             updaterState.hasUpdate = !!(candidate && compareSemver(candidate.version, updaterState.localVersion) > 0);
             updaterState.lastCheckedAt = Date.now();
             updaterState.checking = false;
@@ -499,6 +524,126 @@
         }
     }
 
+    function buildBugReportText(userNote) {
+        const node = getNodeModules();
+        const env = inspectEnvironment(node);
+        const localVer = updaterState.localVersion || getLocalVersion(node);
+        const hostLabel = AG.csInterface ? 'After Effects CEP' : 'Browser Preview';
+        const platform = (node && node.os && typeof node.os.platform === 'function') ? node.os.platform() : 'unknown';
+        const modeLabel = env.isDevRepo ? 'Dev Repo (.git)' : (env.canWriteExt ? 'User CEP Folder' : 'System/Read-Only');
+        const lines = [
+            'ArkaGraph Pro Bug Report',
+            'Version: v' + localVer,
+            'Host: ' + hostLabel + ' (' + platform + ')',
+            'Install Mode: ' + modeLabel
+        ];
+        if (updaterState.error) {
+            lines.push('Last Update Error: ' + updaterState.error);
+        }
+        if (userNote && String(userNote).trim()) {
+            lines.push('');
+            lines.push('Details:');
+            lines.push(String(userNote).trim());
+        }
+        return lines.join('\n');
+    }
+
+    function copyTextToClipboard(text) {
+        try {
+            if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(text);
+                return true;
+            }
+        } catch (e) {}
+        try {
+            if (typeof document !== 'undefined') {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                return true;
+            }
+        } catch (eFallback) {}
+        return false;
+    }
+
+    function openExternal(url) {
+        if (typeof AG.openExternalLink === 'function') {
+            AG.openExternalLink(url);
+        } else if (typeof root.open === 'function') {
+            root.open(url, '_blank');
+        }
+    }
+
+    function openBugReportModal(prefillNote) {
+        const backdrop = document.getElementById('vault-dialog-backdrop');
+        const dialog = document.getElementById('vault-dialog');
+        if (!backdrop || !dialog) return;
+
+        const closeIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+        const localVer = updaterState.localVersion || getLocalVersion();
+
+        dialog.innerHTML =
+            '<div class="dialog-header">' +
+                '<div>' +
+                    '<div class="dialog-title">Report Bug (@4rrka)</div>' +
+                    '<div class="dialog-description">Send diagnostics from v' + localVer + ' via Instagram DM or GitHub Issues.</div>' +
+                '</div>' +
+                '<button id="ag-bug-close" class="icon-action-btn dialog-close-btn" type="button" aria-label="Close">' + closeIcon + '</button>' +
+            '</div>' +
+            '<div class="vault-form">' +
+                '<label class="vault-field-label" for="ag-bug-desc">What went wrong?</label>' +
+                '<textarea id="ag-bug-desc" class="ag-bug-textarea" rows="4" placeholder="Describe the bug or which version caused it..."></textarea>' +
+                '<div id="ag-bug-msg" class="dialog-message"></div>' +
+            '</div>' +
+            '<div class="dialog-actions ag-bug-actions">' +
+                '<button id="ag-bug-copy" class="dialog-btn ghost" type="button">Copy Report</button>' +
+                '<button id="ag-bug-ig" class="dialog-btn ghost" type="button">DM @4rrka \u2197</button>' +
+                '<button id="ag-bug-gh" class="dialog-btn accent" type="button">GitHub Issue \u2197</button>' +
+            '</div>';
+
+        const descEl = document.getElementById('ag-bug-desc');
+        const msgEl = document.getElementById('ag-bug-msg');
+        if (descEl && prefillNote) descEl.value = prefillNote;
+
+        function closeBugModal() {
+            backdrop.classList.add('hidden');
+            dialog.innerHTML = '';
+        }
+
+        document.getElementById('ag-bug-close').onclick = closeBugModal;
+        backdrop.onclick = function (e) {
+            if (e.target === backdrop) closeBugModal();
+        };
+        document.getElementById('ag-bug-copy').onclick = function () {
+            const report = buildBugReportText(descEl ? descEl.value : '');
+            copyTextToClipboard(report);
+            msgEl.textContent = 'Bug report copied to clipboard.';
+            msgEl.className = 'dialog-message ok';
+            if (typeof AG.setStatus === 'function') AG.setStatus('BUG REPORT COPIED \u2713', 'ok');
+        };
+        document.getElementById('ag-bug-ig').onclick = function () {
+            const report = buildBugReportText(descEl ? descEl.value : '');
+            copyTextToClipboard(report);
+            msgEl.textContent = 'Report copied — paste into DM @4rrka.';
+            msgEl.className = 'dialog-message ok';
+            openExternal(UPDATE_CONFIG.contactIgUrl);
+        };
+        document.getElementById('ag-bug-gh').onclick = function () {
+            const body = buildBugReportText(descEl ? descEl.value : '');
+            const title = 'Bug Report (v' + localVer + ')';
+            const url = UPDATE_CONFIG.issueNewUrl + '?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
+            openExternal(url);
+        };
+
+        backdrop.classList.remove('hidden');
+        if (descEl) descEl.focus();
+    }
+
     function openUpdateModal() {
         const backdrop = document.getElementById('vault-dialog-backdrop');
         const dialog = document.getElementById('vault-dialog');
@@ -506,48 +651,40 @@
 
         const closeIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
         const env = inspectEnvironment();
-        const latest = updaterState.latest;
         const localVer = updaterState.localVersion || getLocalVersion();
         const canInPlace = !!(env.hasNode && !env.isDevRepo && env.canWriteExt);
-        const notesText = latest && latest.notes ? latest.notes.slice(0, 320) : 'Includes the latest fixes and improvements.';
         const modeDesc = canInPlace
-            ? 'Direct in-place update in your user CEP folder, followed by automatic panel reload.'
+            ? 'Update or rollback re-downloads only the chosen ZIP (no backup bloat). Your Vault & SFX assets stay intact.'
             : (env.isDevRepo
-                ? 'Development workspace (.git) detected. ZIP will be saved cleanly to Downloads.'
-                : 'System CEP folder requires Admin rights. ZIP will be saved to Downloads for manual install.');
+                ? 'Development workspace (.git) detected. Selected version ZIP will save to Downloads.'
+                : 'System CEP folder requires Admin rights. Selected version ZIP will save to Downloads.');
 
         dialog.innerHTML =
             '<div class="dialog-header">' +
                 '<div>' +
-                    '<div class="dialog-title">ArkaGraph Update</div>' +
-                    '<div class="dialog-description">v' + localVer + (latest ? (' \u2192 v' + latest.version) : '') + '</div>' +
+                    '<div class="dialog-title">Updates &amp; Version Rollback</div>' +
+                    '<div class="dialog-description">Installed: v' + localVer + '</div>' +
                 '</div>' +
                 '<button id="ag-upd-close" class="icon-action-btn dialog-close-btn" type="button" aria-label="Close">' + closeIcon + '</button>' +
             '</div>' +
             '<div class="vault-form">' +
-                '<div class="ag-upd-notes-box" id="ag-upd-notes"></div>' +
                 '<div class="ag-upd-mode-note" id="ag-upd-mode-note"></div>' +
+                '<div id="ag-upd-versions-list" class="ag-upd-versions-list"></div>' +
                 '<div class="dialog-message" id="ag-upd-progress"></div>' +
             '</div>' +
-            '<div class="dialog-actions">' +
-                '<button id="ag-upd-open-link" class="dialog-btn ghost" type="button">Release \u2197</button>' +
+            '<div class="dialog-actions ag-upd-footer-actions">' +
+                '<button id="ag-upd-report-bug" class="dialog-btn ghost" type="button">Report Bug</button>' +
+                '<button id="ag-upd-refresh" class="dialog-btn ghost" type="button">Refresh</button>' +
                 '<button id="ag-upd-cancel" class="dialog-btn ghost" type="button">Close</button>' +
-                '<button id="ag-upd-confirm" class="dialog-btn accent" type="button">' + (canInPlace ? 'Update &amp; Reload' : 'Download ZIP') + '</button>' +
             '</div>';
 
-        document.getElementById('ag-upd-notes').textContent = notesText;
         document.getElementById('ag-upd-mode-note').textContent = modeDesc;
 
+        const listEl = document.getElementById('ag-upd-versions-list');
         const progEl = document.getElementById('ag-upd-progress');
-        const confirmBtn = document.getElementById('ag-upd-confirm');
+        const refreshBtn = document.getElementById('ag-upd-refresh');
         const cancelBtn = document.getElementById('ag-upd-cancel');
-        const linkBtn = document.getElementById('ag-upd-open-link');
-
-        if (!latest || !latest.zipUrl) {
-            confirmBtn.disabled = true;
-            progEl.textContent = 'No downloadable .zip asset attached on this release. Open Release page instead.';
-            progEl.className = 'dialog-message warn';
-        }
+        const bugBtn = document.getElementById('ag-upd-report-bug');
 
         function closeModal() {
             if (updaterState.installing) return;
@@ -555,35 +692,26 @@
             dialog.innerHTML = '';
         }
 
-        document.getElementById('ag-upd-close').onclick = closeModal;
-        cancelBtn.onclick = closeModal;
-        backdrop.onclick = function (e) {
-            if (e.target === backdrop) closeModal();
-        };
-        linkBtn.onclick = function () {
-            const url = (latest && latest.releasePageUrl) || UPDATE_CONFIG.releasePageUrl;
-            if (typeof AG.openExternalLink === 'function') AG.openExternalLink(url);
-            else if (typeof root.open === 'function') root.open(url, '_blank');
-        };
-
-        confirmBtn.onclick = async function () {
-            if (updaterState.installing || !latest) return;
+        async function runInstallRelease(rel) {
+            if (updaterState.installing || !rel) return;
             updaterState.installing = true;
-            confirmBtn.disabled = true;
+            refreshBtn.disabled = true;
             cancelBtn.disabled = true;
+            bugBtn.disabled = true;
+            renderVersionsList();
             syncUpdateUI();
-            progEl.textContent = 'Starting download...';
+            progEl.textContent = 'Downloading v' + rel.version + '...';
             progEl.className = 'dialog-message';
 
             try {
-                const res = await installUpdate(latest, function (prog) {
+                const res = await installUpdate(rel, function (prog) {
                     if (!prog) return;
                     if (prog.extracting) {
-                        updaterState.progressText = 'Extracting & applying update...';
+                        updaterState.progressText = 'Applying v' + rel.version + '...';
                     } else if (typeof prog.pct === 'number') {
-                        updaterState.progressText = 'Downloading ' + prog.pct + '%';
+                        updaterState.progressText = 'Downloading v' + rel.version + ': ' + prog.pct + '%';
                     } else if (prog.receivedBytes) {
-                        updaterState.progressText = 'Downloading ' + (prog.receivedBytes / (1024 * 1024)).toFixed(1) + ' MB';
+                        updaterState.progressText = 'Downloading v' + rel.version + ': ' + (prog.receivedBytes / (1024 * 1024)).toFixed(1) + ' MB';
                     }
                     progEl.textContent = updaterState.progressText;
                     syncUpdateUI();
@@ -606,25 +734,139 @@
                         root.location.reload();
                     }, 120);
                 } else {
-                    confirmBtn.disabled = false;
+                    refreshBtn.disabled = false;
                     cancelBtn.disabled = false;
+                    bugBtn.disabled = false;
+                    renderVersionsList();
                     progEl.textContent = 'Saved to Downloads: ' + (res && res.path ? res.path : 'ZIP ready');
                     progEl.className = 'dialog-message ok';
-                    if (typeof AG.setStatus === 'function') AG.setStatus('UPDATE SAVED TO DOWNLOADS \u2713', 'ok');
+                    if (typeof AG.setStatus === 'function') AG.setStatus('PACKAGE SAVED TO DOWNLOADS \u2713', 'ok');
                 }
             } catch (errUpd) {
                 updaterState.installing = false;
                 updaterState.progressText = '';
-                confirmBtn.disabled = false;
+                refreshBtn.disabled = false;
                 cancelBtn.disabled = false;
-                const msg = errUpd && errUpd.message ? errUpd.message : 'Update failed';
+                bugBtn.disabled = false;
+                const msg = errUpd && errUpd.message ? errUpd.message : 'Download failed';
                 progEl.textContent = 'Error: ' + msg;
                 progEl.className = 'dialog-message err';
+                renderVersionsList();
                 syncUpdateUI();
             }
+        }
+
+        function triggerVersionAction(rel, cmp) {
+            if (!rel || !rel.zipUrl) {
+                openExternal((rel && rel.releasePageUrl) || UPDATE_CONFIG.releasePageUrl);
+                return;
+            }
+            if (cmp < 0 && typeof AG.confirmModal === 'function') {
+                AG.confirmModal({
+                    title: 'Rollback to v' + rel.version + '?',
+                    description: 'Re-download v' + rel.version + ' from GitHub and switch back to it? Your Vault, SFX packs, and presets stay untouched.',
+                    confirmLabel: 'Rollback',
+                    tone: 'danger',
+                    onConfirm: function () { runInstallRelease(rel); }
+                });
+                return;
+            }
+            runInstallRelease(rel);
+        }
+
+        function renderVersionsList() {
+            if (!listEl) return;
+            listEl.innerHTML = '';
+            if (updaterState.checking) {
+                listEl.innerHTML = '<div class="ag-cat-picker-empty">Fetching versions from GitHub...</div>';
+                return;
+            }
+            const list = Array.isArray(updaterState.history) && updaterState.history.length > 0
+                ? updaterState.history
+                : (updaterState.latest ? [updaterState.latest] : []);
+            if (list.length === 0) {
+                listEl.innerHTML = '<div class="ag-cat-picker-empty">No releases loaded. Click Refresh to check GitHub.</div>';
+                return;
+            }
+            list.forEach(function (rel) {
+                const cmp = compareSemver(rel.version, localVer);
+                const row = document.createElement('div');
+                row.className = 'ag-upd-ver-row' + (cmp === 0 ? ' is-current' : '');
+
+                const left = document.createElement('div');
+                left.className = 'ag-upd-ver-info';
+                const topLine = document.createElement('div');
+                topLine.className = 'ag-upd-ver-top';
+                const verSpan = document.createElement('span');
+                verSpan.className = 'ag-upd-ver-tag';
+                verSpan.textContent = 'v' + rel.version;
+                topLine.appendChild(verSpan);
+
+                const sz = formatBytesMb(rel.sizeBytes);
+                if (sz || rel.publishedAt) {
+                    const metaSpan = document.createElement('span');
+                    metaSpan.className = 'ag-upd-ver-meta';
+                    metaSpan.textContent = [sz, rel.publishedAt].filter(Boolean).join(' \u00B7 ');
+                    topLine.appendChild(metaSpan);
+                }
+                const noteLine = document.createElement('div');
+                noteLine.className = 'ag-upd-ver-note';
+                noteLine.textContent = String(rel.notes || '').replace(/\s+/g, ' ').trim();
+                left.appendChild(topLine);
+                left.appendChild(noteLine);
+
+                const actBtn = document.createElement('button');
+                actBtn.type = 'button';
+                if (cmp === 0) {
+                    actBtn.className = 'btn-secondary ag-upd-ver-btn';
+                    actBtn.textContent = 'Current';
+                    actBtn.disabled = true;
+                } else if (cmp > 0) {
+                    actBtn.className = 'btn-primary ag-upd-ver-btn';
+                    actBtn.textContent = rel.zipUrl ? (canInPlace ? 'Update' : 'Get ZIP') : 'Open \u2197';
+                    actBtn.disabled = updaterState.installing;
+                    actBtn.addEventListener('click', function () { triggerVersionAction(rel, cmp); });
+                } else {
+                    actBtn.className = 'btn-danger ag-upd-ver-btn';
+                    actBtn.textContent = rel.zipUrl ? 'Rollback' : 'Open \u2197';
+                    actBtn.disabled = updaterState.installing;
+                    actBtn.addEventListener('click', function () { triggerVersionAction(rel, cmp); });
+                }
+
+                row.appendChild(left);
+                row.appendChild(actBtn);
+                listEl.appendChild(row);
+            });
+        }
+
+        document.getElementById('ag-upd-close').onclick = closeModal;
+        cancelBtn.onclick = closeModal;
+        backdrop.onclick = function (e) {
+            if (e.target === backdrop) closeModal();
+        };
+        bugBtn.onclick = function () {
+            if (updaterState.installing) return;
+            openBugReportModal();
+        };
+        refreshBtn.onclick = async function () {
+            if (updaterState.checking || updaterState.installing) return;
+            refreshBtn.disabled = true;
+            renderVersionsList();
+            await checkForUpdates({ silent: false, includeHistory: true });
+            refreshBtn.disabled = false;
+            renderVersionsList();
         };
 
+        renderVersionsList();
         backdrop.classList.remove('hidden');
+
+        if (!updaterState.history || updaterState.history.length === 0) {
+            checkForUpdates({ silent: true, includeHistory: true }).then(function () {
+                if (!backdrop.classList.contains('hidden')) {
+                    renderVersionsList();
+                }
+            });
+        }
     }
 
     function init() {
@@ -641,7 +883,15 @@
         const checkBtn = typeof document !== 'undefined' ? document.getElementById('btn-check-updates') : null;
         if (checkBtn) {
             checkBtn.addEventListener('click', function () {
-                checkForUpdates({ silent: false });
+                checkForUpdates({ silent: false, includeHistory: true });
+            });
+        }
+        const versionsBtn = typeof document !== 'undefined' ? document.getElementById('btn-open-versions') : null;
+        if (versionsBtn) {
+            versionsBtn.addEventListener('click', function () {
+                const settingsBackdrop = document.getElementById('settings-dialog-backdrop');
+                if (settingsBackdrop) settingsBackdrop.classList.add('hidden');
+                openUpdateModal();
             });
         }
         const installBtn = typeof document !== 'undefined' ? document.getElementById('btn-install-update') : null;
@@ -650,6 +900,14 @@
                 const settingsBackdrop = document.getElementById('settings-dialog-backdrop');
                 if (settingsBackdrop) settingsBackdrop.classList.add('hidden');
                 openUpdateModal();
+            });
+        }
+        const bugFooterBtn = typeof document !== 'undefined' ? document.getElementById('btn-settings-report-bug') : null;
+        if (bugFooterBtn) {
+            bugFooterBtn.addEventListener('click', function () {
+                const settingsBackdrop = document.getElementById('settings-dialog-backdrop');
+                if (settingsBackdrop) settingsBackdrop.classList.add('hidden');
+                openBugReportModal();
             });
         }
 
@@ -667,9 +925,12 @@
         compareSemver: compareSemver,
         getLocalVersion: getLocalVersion,
         inspectEnvironment: inspectEnvironment,
+        getReleaseHistory: getReleaseHistory,
         pickLatestRelease: pickLatestRelease,
+        buildBugReportText: buildBugReportText,
         checkForUpdates: checkForUpdates,
         installUpdate: installUpdate,
-        openUpdateModal: openUpdateModal
+        openUpdateModal: openUpdateModal,
+        openBugReportModal: openBugReportModal
     };
 })(typeof window !== 'undefined' ? window : globalThis);

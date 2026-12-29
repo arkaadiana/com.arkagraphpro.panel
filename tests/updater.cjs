@@ -37,6 +37,18 @@ module.exports = function runUpdaterTests() {
     assert.ok(picked && picked.version === '3.2.0', 'Should pick highest non-draft app release and skip sfx-* tags');
     assert.equal(picked.zipUrl, 'https://example.com/v320.zip');
 
+    const history = updater.getReleaseHistory([
+        { tag_name: 'sfx-v4.0.0', assets: [{ name: 'sfx.zip', browser_download_url: 'https://example.com/sfx.zip' }] },
+        { tag_name: 'v3.0.0', body: 'Initial', assets: [{ name: 'v300.zip', browser_download_url: 'https://example.com/v300.zip' }] },
+        { tag_name: 'v3.2.0', body: 'Latest', assets: [{ name: 'v320.zip', browser_download_url: 'https://example.com/v320.zip' }] },
+        { tag_name: 'v3.1.0', body: 'Mid', assets: [{ name: 'v310.zip', browser_download_url: 'https://example.com/v310.zip' }] }
+    ]);
+    assert.equal(history.length, 3);
+    assert.equal(history.map(function (r) { return r.version; }).join(','), '3.2.0,3.1.0,3.0.0');
+
+    const bugTxt = updater.buildBugReportText('Keyframe bake bug on v3.2.0');
+    assert.ok(bugTxt.includes('ArkaGraph Pro Bug Report') && bugTxt.includes('Keyframe bake bug on v3.2.0'));
+
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'arkagraph-upd-test-'));
     try {
         const userExtDir = path.join(tmpDir, 'user-ext');
@@ -60,11 +72,13 @@ module.exports = function runUpdaterTests() {
 
     const html = read('src/index.html');
     assert.ok(html.includes('id="btn-header-update"'));
+    assert.ok(html.includes('id="btn-open-versions"'));
     assert.ok(html.includes('id="btn-check-updates"'));
     assert.ok(html.includes('id="btn-install-update"'));
+    assert.ok(html.includes('id="btn-settings-report-bug"'));
     assert.ok(html.includes('src="features/updater.js"'));
     assert.ok(JSON.parse(read('update-manifest.json')).version === '3.0.0');
 
-    checks += 16;
+    checks += 21;
     return checks;
 };
