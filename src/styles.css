@@ -12470,7 +12470,7 @@ body.ag-sidebar-cats .icons-grid {
 
 body.ag-sidebar-cats .sfx-shell {
     display: grid;
-    grid-template-columns: 116px minmax(0, 1fr);
+    grid-template-columns: 126px minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
     column-gap: 8px;
     row-gap: 8px;
@@ -12483,7 +12483,7 @@ body.ag-sidebar-cats .sfx-shell {
 
 @media (max-width: 300px) {
     body.ag-sidebar-cats .sfx-shell {
-        grid-template-columns: 98px minmax(0, 1fr);
+        grid-template-columns: 104px minmax(0, 1fr);
     }
 }
 
@@ -12841,32 +12841,104 @@ body.ag-sidebar-cats #sfx-list-wrap {
     color: var(--accent);
 }
 
-.sfx-dir-group,
-.sfx-dir-children {
-    display: contents;
+.sfx-pack-scope {
+    width: 100%;
+    min-height: 24px;
+    height: auto;
+    padding: 2px;
+    gap: 2px;
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.sfx-pack-scope .seg-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 20px;
+    min-height: 20px;
+    padding: 0 7px;
+    font-size: 9.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.sfx-dir-section-head {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--border);
+    min-width: 0;
+}
+
+.sfx-dir-sec-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 20px;
+    padding: 0 4px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-family: var(--font-ui);
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: left;
+    cursor: pointer;
+}
+
+.sfx-dir-sec-btn:hover {
+    color: var(--text0);
+    background: var(--bg2);
+}
+
+.sfx-dir-sec-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sfx-dir-sec-count {
+    font-family: var(--font-mono);
+    font-size: 8px;
+    opacity: 0.72;
+    flex-shrink: 0;
 }
 
 .sfx-dir-chevron {
-    display: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex: 0 0 auto;
     width: 9px;
     font-size: 9px;
     line-height: 1;
     color: var(--text2);
-    text-align: center;
 }
 
 .sfx-dir-remove {
     display: none;
     flex: 0 0 auto;
-    width: 13px;
-    height: 13px;
+    width: 15px;
+    height: 15px;
+    padding: 0;
+    border: none;
+    background: transparent;
     border-radius: 3px;
     align-items: center;
     justify-content: center;
     font-size: 11px;
     line-height: 1;
     color: var(--text2);
+    cursor: pointer;
 }
 
 .sfx-dir-remove:hover {
@@ -12874,50 +12946,16 @@ body.ag-sidebar-cats #sfx-list-wrap {
     background: rgba(255, 92, 119, 0.14);
 }
 
-body.ag-sidebar-cats .sfx-dir-group {
-    display: flex;
-    flex-direction: column;
-    flex: 0 0 auto;
-    width: 100%;
-    min-width: 0;
+.sfx-dir-section-head:hover .sfx-dir-remove {
+    display: inline-flex;
 }
 
-body.ag-sidebar-cats .sfx-dir-children {
-    display: flex;
-    flex-direction: column;
-    flex: 0 0 auto;
-    gap: 1px;
-    margin: 1px 0 3px 6px;
-    padding-left: 5px;
+body:not(.ag-sidebar-cats) .sfx-dir-section-head {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
     border-left: 1px solid var(--border);
-    min-width: 0;
-}
-
-body.ag-sidebar-cats .sfx-dir-chevron {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-body.ag-sidebar-cats .sfx-dir-parent {
-    padding-left: 6px;
-    gap: 3px;
-}
-
-body.ag-sidebar-cats .sfx-dir-parent.has-active-child {
-    color: var(--text0);
-}
-
-body.ag-sidebar-cats .sfx-dir-parent:hover .sfx-dir-remove,
-body.ag-sidebar-cats .sfx-dir-parent.active .sfx-dir-remove {
-    display: inline-flex;
-}
-
-body.ag-sidebar-cats .ag-filter-bar .ag-category-chips .cat-btn.sfx-dir-child {
-    height: 22px;
-    min-height: 22px;
-    padding-left: 6px;
-    font-size: 9px;
+    padding-left: 4px;
 }
 
 .sfx-dir-tray-actions {

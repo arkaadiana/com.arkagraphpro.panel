@@ -18,6 +18,7 @@
         localCategories: [],
         localSourceKind: 'none',
         activeLocalRoot: '',
+        packScope: 'all',
         expandedDirs: {},
         confirmRemove: null,
         availablePacks: [],
@@ -120,13 +121,24 @@
         }
     }
 
+    function getLocalScopedItems() {
+        const list = sfxState.localItems || [];
+        const scope = sfxState.packScope || 'all';
+        if (scope === 'all') return list;
+        return list.filter(function (it) {
+            const p0 = (it.folderParts && it.folderParts[0]) || (it.folderPath ? it.folderPath.split('/')[0] : '');
+            return p0 === scope;
+        });
+    }
+
     function computeCounts(prefs) {
         const m = getModules();
         const cached = m.store ? m.store.scanCachedSfx() : [];
         sfxState.cachedItems = cached;
+        const scopedLocal = sfxState.source === 'local' ? getLocalScopedItems() : [];
 
         const out = {
-            all: sfxState.source === 'local' ? sfxState.localItems.length : sfxState.onlinePool.length,
+            all: sfxState.source === 'local' ? scopedLocal.length : sfxState.onlinePool.length,
             fav: (prefs.favorites || []).length,
             recent: (prefs.recent || []).length,
             cached: cached.length,
@@ -134,8 +146,8 @@
             byOnlineTag: {}
         };
         if (sfxState.source === 'local') {
-            for (let i = 0; i < sfxState.localItems.length; i++) {
-                const c = sfxState.localItems[i].category || 'General';
+            for (let i = 0; i < scopedLocal.length; i++) {
+                const c = scopedLocal[i].category || 'General';
                 out.byCategory[c] = (out.byCategory[c] || 0) + 1;
             }
         } else {
@@ -282,7 +294,7 @@
             if (!sfxState.loadedOnce) {
                 scanLocal(prefs);
             }
-            let base = sfxState.localItems;
+            let base = getLocalScopedItems();
             if (sfxState.category.indexOf('dir:') === 0) {
                 const dirTarget = sfxState.category.slice(4);
                 base = base.filter(function (it) {
@@ -481,6 +493,13 @@
             sfxState.forceOnlineQuery = false;
             computeItems();
         },
+        onPackScopeChange: function (scopeKey) {
+            sfxState.packScope = scopeKey || 'all';
+            if (sfxState.category && sfxState.category.indexOf('dir:') === 0) {
+                sfxState.category = 'all';
+            }
+            computeItems();
+        },
         onOnlineQuickTag: function (tag) {
             sfxState.category = 'tag:' + tag;
             sfxState.forceOnlineQuery = false;
@@ -518,6 +537,7 @@
             if (picked) {
                 const updated = m.store.savePrefs({ localFolder: picked, directoryCleared: false });
                 sfxState.category = 'all';
+                sfxState.packScope = 'all';
                 sfxState.confirmRemove = null;
                 scanLocal(updated);
                 await computeItems();
@@ -587,6 +607,8 @@
                     let selectedTop = '';
                     if (sfxState.category.indexOf('dir:') === 0) {
                         selectedTop = sfxState.category.slice(4).split('/')[0];
+                    } else if (sfxState.packScope && sfxState.packScope !== 'all') {
+                        selectedTop = sfxState.packScope;
                     } else if (sfxState.localItems.length > 0) {
                         const fp = sfxState.localItems[0].folderPath || '';
                         selectedTop = fp.indexOf('/') !== -1 ? fp.split('/')[0] : '';
@@ -630,6 +652,7 @@
                     }
                 }
                 sfxState.category = 'all';
+                sfxState.packScope = 'all';
                 sfxState.confirmRemove = null;
                 scanLocal(m.store.loadPrefs());
                 await computeItems();

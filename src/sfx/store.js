@@ -203,6 +203,41 @@
         }
 
         walk(folderPath, 0);
+
+        const byTop = {};
+        for (let i = 0; i < results.length; i++) {
+            const p = results[i].folderParts;
+            if (p && p.length > 0) {
+                if (!byTop[p[0]]) byTop[p[0]] = [];
+                byTop[p[0]].push(results[i]);
+            }
+        }
+        Object.keys(byTop).forEach(function (topKey) {
+            const group = byTop[topKey];
+            while (group.length > 0) {
+                let canUnwrap = true;
+                let singleMid = '';
+                for (let j = 0; j < group.length; j++) {
+                    const parts = group[j].folderParts;
+                    if (parts.length < 3) {
+                        canUnwrap = false;
+                        break;
+                    }
+                    if (!singleMid) {
+                        singleMid = parts[1];
+                    } else if (parts[1] !== singleMid) {
+                        canUnwrap = false;
+                        break;
+                    }
+                }
+                if (!canUnwrap || !singleMid) break;
+                for (let j = 0; j < group.length; j++) {
+                    group[j].folderParts.splice(1, 1);
+                    group[j].folderPath = group[j].folderParts.join('/');
+                }
+            }
+        });
+
         results.sort(function (a, b) {
             return a.name.localeCompare(b.name, undefined, { numeric: true });
         });

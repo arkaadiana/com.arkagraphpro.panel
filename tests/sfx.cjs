@@ -72,15 +72,15 @@ module.exports = function runSfxTests() {
 
         const packsRoot = store.getPacksRootDir();
         const vol1Dir = path.join(packsRoot, '4Rrka-Vol1', '01_Air_Swipes');
-        const vol2Dir = path.join(packsRoot, '4Rrka-Vol2', '01_Air_Swipes');
+        const vol2Dir = path.join(packsRoot, '4Rrka-Vol2', '4Rrka-Vol2-Rework', '01_Type_Press');
         fs.mkdirSync(vol1Dir, { recursive: true });
         fs.mkdirSync(vol2Dir, { recursive: true });
         fs.writeFileSync(path.join(vol1Dir, 'air1.wav'), 'RIFF');
-        fs.writeFileSync(path.join(vol2Dir, 'air2.wav'), 'RIFF');
+        fs.writeFileSync(path.join(vol2Dir, 'press1.wav'), 'RIFF');
         const multiVol = store.scanLocalSfx(packsRoot);
         assert.equal(multiVol.length, 2);
         assert.equal(multiVol[0].folderPath, '4Rrka-Vol1/01_Air_Swipes');
-        assert.equal(multiVol[1].folderPath, '4Rrka-Vol2/01_Air_Swipes');
+        assert.equal(multiVol[1].folderPath, '4Rrka-Vol2/01_Type_Press');
 
         assert.equal(store.isInsidePacksRoot(path.join(packsRoot, '4Rrka-Vol1')), true);
         assert.equal(store.isInsidePacksRoot(localFolder), false);

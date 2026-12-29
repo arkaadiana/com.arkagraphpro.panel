@@ -79,6 +79,7 @@
                             '</button>' +
                         '</div>' +
                     '</div>' +
+                    '<div id="sfx-pack-scope" class="seg-ctrl sfx-pack-scope hidden" role="group" aria-label="SFX Pack Volume"></div>' +
                     '<div id="sfx-options-tray" class="sfx-controls-row sfx-controls-subrow hidden">' +
                         '<label class="vault-toggle-pill" title="Run Consolidate Footage after import">' +
                             '<input id="sfx-toggle-consolidate" type="checkbox" />' +
@@ -226,6 +227,30 @@
         return btn;
     }
 
+    function resolvePackLabel(folderKey, availablePacks) {
+        const packs = Array.isArray(availablePacks) ? availablePacks : [];
+        for (let i = 0; i < packs.length; i++) {
+            if (packs[i] && packs[i].folderName === folderKey) {
+                return {
+                    shortLabel: packs[i].shortName || packs[i].name || folderKey,
+                    fullLabel: packs[i].name || folderKey
+                };
+            }
+        }
+        const volMatch = String(folderKey || '').match(/vol[_\s-]*0*(\d+)/i);
+        if (volMatch) {
+            return { shortLabel: 'Vol ' + volMatch[1], fullLabel: folderKey };
+        }
+        const clean = String(folderKey || '').replace(/[_-]+/g, ' ').trim();
+        return { shortLabel: clean || folderKey, fullLabel: folderKey };
+    }
+
+    function formatFolderLabel(rawSub) {
+        const str = String(rawSub || '').trim();
+        if (!str) return 'General';
+        return str.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
     function buildLocalFolderTree(localItems) {
         const topMap = {};
         const items = Array.isArray(localItems) ? localItems : [];
@@ -250,7 +275,8 @@
                 if (!topMap[topName].children[fullRel]) {
                     topMap[topName].children[fullRel] = {
                         key: fullRel,
-                        label: parts.slice(1).join(' / '),
+                        label: formatFolderLabel(parts[parts.length - 1]),
+                        rawLabel: parts.slice(1).join(' / '),
                         count: 0
                     };
                 }
@@ -278,10 +304,52 @@
         return nodes;
     }
 
+    function renderPackScopeBar(state, tree, handlers) {
+        const scopeEl = document.getElementById('sfx-pack-scope');
+        if (!scopeEl) return;
+        const packNodes = (state.source === 'local' && Array.isArray(tree))
+            ? tree.filter(function (n) { return n.key !== 'General' && n.children.length > 0; })
+            : [];
+        if (packNodes.length < 2) {
+            scopeEl.innerHTML = '';
+            scopeEl.classList.add('hidden');
+            return;
+        }
+        scopeEl.classList.remove('hidden');
+        scopeEl.innerHTML = '';
+        const activeScope = state.packScope || 'all';
+
+        const allBtn = document.createElement('button');
+        allBtn.type = 'button';
+        allBtn.className = 'seg-btn' + (activeScope === 'all' ? ' active' : '');
+        allBtn.textContent = 'All (' + state.localItems.length + ')';
+        allBtn.title = 'Show all installed packs';
+        allBtn.addEventListener('click', function () {
+            if (typeof handlers.onPackScopeChange === 'function') handlers.onPackScopeChange('all');
+        });
+        scopeEl.appendChild(allBtn);
+
+        packNodes.forEach(function (node) {
+            const meta = resolvePackLabel(node.key, state.availablePacks);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'seg-btn' + (activeScope === node.key ? ' active' : '');
+            btn.textContent = meta.shortLabel + ' (' + node.count + ')';
+            btn.title = meta.fullLabel;
+            btn.addEventListener('click', function () {
+                if (typeof handlers.onPackScopeChange === 'function') handlers.onPackScopeChange(node.key);
+            });
+            scopeEl.appendChild(btn);
+        });
+    }
+
     function renderFilterChips(state, counts, localCategories, handlers) {
         const chipsEl = document.getElementById('sfx-filter-chips');
         if (!chipsEl) return;
         chipsEl.innerHTML = '';
+
+        const tree = state.source === 'local' ? buildLocalFolderTree(state.localItems) : [];
+        renderPackScopeBar(state, tree, handlers);
 
         const c = counts || {};
         const isAllActive = state.category === 'all';
@@ -299,101 +367,81 @@
         }));
 
         if (state.source === 'local') {
-            const tree = buildLocalFolderTree(state.localItems);
             const store = root.ArkaGraphSfxStore;
             const sep = (state.activeLocalRoot && state.activeLocalRoot.indexOf('\\') !== -1) ? '\\' : '/';
-            tree.forEach(function (node) {
+            const activeScope = state.packScope || 'all';
+            const visibleNodes = activeScope === 'all'
+                ? tree
+                : tree.filter(function (n) { return n.key === activeScope; });
+
+            visibleNodes.forEach(function (node) {
                 const dirVal = 'dir:' + node.key;
                 const isNodeActive = state.category === dirVal;
-                const hasChildActive = node.children.some(function (ch) { return state.category === ('dir:' + ch.key); });
+                const packMeta = resolvePackLabel(node.key, state.availablePacks);
+
                 if (node.children.length > 0) {
                     const isExpanded = (state.expandedDirs && typeof state.expandedDirs[node.key] === 'boolean')
                         ? state.expandedDirs[node.key]
-                        : (tree.length <= 2 || isNodeActive || hasChildActive);
-                    const groupWrap = document.createElement('div');
-                    groupWrap.className = 'sfx-dir-group' + (isExpanded ? ' is-open' : '');
+                        : true;
 
-                    const parentBtn = document.createElement('button');
-                    parentBtn.type = 'button';
-                    parentBtn.className = 'cat-btn sfx-dir-parent' + (isNodeActive ? ' active' : (hasChildActive ? ' has-active-child' : ''));
-                    parentBtn.title = node.label + ' (' + node.count + ')';
+                    const secHead = document.createElement('div');
+                    secHead.className = 'sfx-dir-section-head' + (isNodeActive ? ' active' : '');
+                    secHead.title = packMeta.fullLabel + ' (' + node.count + ')';
 
-                    const chev = document.createElement('span');
-                    chev.className = 'sfx-dir-chevron';
-                    chev.textContent = isExpanded ? '\u25BE' : '\u25B8';
-                    chev.title = isExpanded ? 'Collapse folder' : 'Expand folder';
-                    chev.addEventListener('click', function (ev) {
-                        ev.stopPropagation();
+                    const toggleBtn = document.createElement('button');
+                    toggleBtn.type = 'button';
+                    toggleBtn.className = 'sfx-dir-sec-btn';
+                    toggleBtn.innerHTML =
+                        '<span class="sfx-dir-chevron">' + (isExpanded ? '\u25BE' : '\u25B8') + '</span>' +
+                        '<span class="sfx-dir-sec-title">' + escapeHtml(packMeta.shortLabel) + '</span>' +
+                        '<span class="sfx-dir-sec-count">' + node.count + '</span>';
+                    toggleBtn.addEventListener('click', function () {
                         if (typeof handlers.onToggleDirExpand === 'function') {
                             handlers.onToggleDirExpand(node.key, !isExpanded);
                         }
                     });
-
-                    const lbl = document.createElement('span');
-                    lbl.className = 'cat-label';
-                    lbl.textContent = node.label;
-
-                    const badge = document.createElement('span');
-                    badge.className = 'cat-count';
-                    badge.textContent = String(node.count);
-
-                    parentBtn.appendChild(chev);
-                    parentBtn.appendChild(lbl);
-                    parentBtn.appendChild(badge);
+                    secHead.appendChild(toggleBtn);
 
                     if (state.localSourceKind === 'pack' && state.activeLocalRoot && store && typeof handlers.onRequestRemoveFolder === 'function') {
                         const fullNodePath = state.activeLocalRoot + sep + node.key;
                         if (store.isInsidePacksRoot && store.isInsidePacksRoot(fullNodePath)) {
-                            const rmBtn = document.createElement('span');
+                            const rmBtn = document.createElement('button');
+                            rmBtn.type = 'button';
                             rmBtn.className = 'sfx-dir-remove';
                             rmBtn.textContent = '\u00D7';
-                            rmBtn.title = 'Remove ' + node.label + ' from extension';
+                            rmBtn.title = 'Delete ' + packMeta.fullLabel + ' from extension';
                             rmBtn.addEventListener('click', function (ev) {
                                 ev.stopPropagation();
                                 handlers.onRequestRemoveFolder({
-                                    label: node.label,
+                                    label: packMeta.shortLabel + ' (' + node.key + ')',
                                     fullPath: fullNodePath,
                                     kind: 'pack'
                                 });
                             });
-                            parentBtn.appendChild(rmBtn);
+                            secHead.appendChild(rmBtn);
                         }
                     }
 
-                    parentBtn.addEventListener('click', function () {
-                        if (isNodeActive) {
-                            handlers.onCategoryChange('all');
-                        } else {
-                            if (state.expandedDirs) state.expandedDirs[node.key] = true;
-                            handlers.onCategoryChange(dirVal);
-                        }
-                    });
-                    groupWrap.appendChild(parentBtn);
+                    chipsEl.appendChild(secHead);
 
                     if (isExpanded) {
-                        const childrenWrap = document.createElement('div');
-                        childrenWrap.className = 'sfx-dir-children';
                         node.children.forEach(function (ch) {
                             const chVal = 'dir:' + ch.key;
-                            const chBtn = makeCatButton(
+                            chipsEl.appendChild(makeCatButton(
                                 ch.label,
                                 ch.count,
                                 state.category === chVal,
                                 false,
                                 function () {
-                                    handlers.onCategoryChange(state.category === chVal ? dirVal : chVal);
+                                    handlers.onCategoryChange(state.category === chVal ? 'all' : chVal);
                                 },
-                                node.label + ' / ' + ch.label
-                            );
-                            chBtn.classList.add('sfx-dir-child');
-                            childrenWrap.appendChild(chBtn);
+                                packMeta.shortLabel + ' / ' + ch.rawLabel
+                            ));
                         });
-                        groupWrap.appendChild(childrenWrap);
                     }
-                    chipsEl.appendChild(groupWrap);
                 } else {
                     chipsEl.appendChild(makeCatButton(
-                        node.label,
+                        formatFolderLabel(node.label),
                         node.count,
                         isNodeActive,
                         false,
