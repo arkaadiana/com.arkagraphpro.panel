@@ -17,6 +17,24 @@
       "folderName": "4Rrka-Matter-in-Motion-Vol02",
       "downloadUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/sfx-v2.0.0/4Rrka-Matter-in-Motion-Vol02.zip",
       "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/sfx-v2.0.0"
+    },
+    {
+      "id": "4rrka-motion-supply-vol3",
+      "name": "4Rrka Camera Works (Vol 3)",
+      "shortName": "Vol 3",
+      "sizeLabel": "25 MB",
+      "folderName": "4Rrka-Camera-Works-Vol03",
+      "downloadUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/sfx-v3.0.0/4Rrka-Camera-Works-Vol03.zip",
+      "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/sfx-v3.0.0"
+    },
+    {
+      "id": "4rrka-motion-supply-vol4",
+      "name": "4Rrka Motion Keys (Vol 4)",
+      "shortName": "Vol 4",
+      "sizeLabel": "54 MB",
+      "folderName": "4Rrka-Motion-Keys-Vol04",
+      "downloadUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/sfx-v4.0.0/4Rrka-Motion-Keys-Vol04.zip",
+      "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/sfx-v4.0.0"
     }
   ]
 }
