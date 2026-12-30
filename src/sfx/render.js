@@ -445,9 +445,12 @@
                 if (showPackPickerBtn && typeof handlers.onOpenPackPicker === 'function') {
                     const dlBtn = document.createElement('button');
                     dlBtn.type = 'button';
-                    dlBtn.className = 'sfx-group-add-btn';
-                    dlBtn.textContent = '\u2193';
-                    dlBtn.title = 'Install / Select ArkaSFX Volumes';
+                    const hasNewPacks = Number(state.newPackCount) > 0;
+                    dlBtn.className = 'sfx-group-add-btn' + (hasNewPacks ? ' has-new-pack' : '');
+                    dlBtn.textContent = hasNewPacks ? ('\u2193 ' + state.newPackCount) : '\u2193';
+                    dlBtn.title = hasNewPacks
+                        ? ('New SFX pack available: ' + (state.newPackNames || []).join(', '))
+                        : 'Install / Select ArkaSFX Volumes';
                     dlBtn.addEventListener('click', handlers.onOpenPackPicker);
                     grpHead.appendChild(dlBtn);
                 }

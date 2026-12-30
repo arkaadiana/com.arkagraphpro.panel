@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest Version="7.0" ExtensionBundleId="com.arkagraph.panel.dev"
-    ExtensionBundleVersion="4.0.5"
+    ExtensionBundleVersion="4.0.6"
     ExtensionBundleName="ArkaGraph Dev" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
     <ExtensionList>
-        <Extension Id="com.arkagraph.panel.dev" Version="4.0.5" />
+        <Extension Id="com.arkagraph.panel.dev" Version="4.0.6" />
     </ExtensionList>
     <ExecutionEnvironment>
         <HostList>

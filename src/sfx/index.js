@@ -187,7 +187,51 @@
         });
     }
 
-    async function refreshPackCatalog() {
+    function toggleTabDot(selector, show, titleText) {
+        if (typeof document === 'undefined') return;
+        const btn = document.querySelector(selector);
+        if (!btn) return;
+        let dot = btn.querySelector('.ag-sfx-notif-dot');
+        if (show) {
+            if (!dot) {
+                dot = document.createElement('span');
+                dot.className = 'ag-sfx-notif-dot';
+                dot.setAttribute('aria-hidden', 'true');
+                btn.appendChild(dot);
+            }
+            if (titleText) dot.title = titleText;
+        } else if (dot && dot.parentNode) {
+            dot.parentNode.removeChild(dot);
+        }
+    }
+
+    function syncPackNotifUI(m, prefsOverride) {
+        if (!m || !m.store || typeof m.store.detectNewPacks !== 'function') return;
+        const prefs = prefsOverride || m.store.loadPrefs();
+        const newPacks = m.store.detectNewPacks(sfxState.availablePacks, prefs.seenPackIds);
+        sfxState.newPackCount = newPacks.length;
+        sfxState.newPackNames = newPacks.map(function (p) {
+            return p.shortName || p.name || p.id;
+        });
+        const tip = newPacks.length > 0
+            ? ('New SFX pack available: ' + sfxState.newPackNames.join(', '))
+            : '';
+        toggleTabDot('#main-view-tabs .main-view-tab[data-view="vault"]', newPacks.length > 0, tip);
+        toggleTabDot('#vault-hub-tabs .seg-btn[data-vault-hub="sfx"]', newPacks.length > 0, tip);
+    }
+
+    function markPacksSeen(m) {
+        if (!m || !m.store) return;
+        const prefs = m.store.loadPrefs();
+        const merged = {};
+        (prefs.seenPackIds || []).forEach(function (id) { if (id) merged[id] = true; });
+        (sfxState.availablePacks || []).forEach(function (p) { if (p && p.id) merged[p.id] = true; });
+        const nextSeen = Object.keys(merged);
+        const saved = m.store.savePrefs({ seenPackIds: nextSeen });
+        syncPackNotifUI(m, saved);
+    }
+
+    async function refreshPackCatalog(opts) {
         const m = getModules();
         if (!m.store || !m.api || typeof m.api.fetchPackCatalog !== 'function') return;
         const cfg = m.store.SFX_PACK_CONFIG;
@@ -197,9 +241,14 @@
         const list = await m.api.fetchPackCatalog(cfg.manifestUrl, fallback);
         sfxState.availablePacks = annotatePacks(m, list);
         sfxState.catalogLoaded = true;
+        const prevNewCount = sfxState.newPackCount || 0;
+        syncPackNotifUI(m);
         const nextKey = JSON.stringify(sfxState.availablePacks.map(function (p) { return p.id + ':' + !!p.installed; }));
-        if (prevKey !== nextKey && sfxState.source === 'local') {
+        if ((prevKey !== nextKey || prevNewCount !== sfxState.newPackCount) && sfxState.source === 'local' && !(opts && opts.silent)) {
             renderView();
+        }
+        if (opts && opts.notifyStatus && sfxState.newPackCount > 0 && sfxState.newPackCount > prevNewCount && typeof AG.setStatus === 'function') {
+            AG.setStatus('NEW SFX PACK: ' + sfxState.newPackNames.join(', ').toUpperCase(), 'ok');
         }
     }
 
@@ -859,11 +908,13 @@
                 sfxState.availablePacks = annotatePacks(m, sfxState.availablePacks);
             }
             if (typeof m.ui.openPackPickerModal === 'function') {
+                markPacksSeen(m);
                 m.ui.openPackPickerModal(sfxState.availablePacks, function (chosenPacks) {
                     if (Array.isArray(chosenPacks) && chosenPacks.length > 0) {
                         handlers.onInstallPacksBatch(chosenPacks);
                     }
                 });
+                renderView();
             }
         },
         onInstallPacksBatch: async function (packList) {
@@ -1038,12 +1089,18 @@
         if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
             window.addEventListener('beforeunload', stopPlayback);
         }
+        if (typeof root.setTimeout === 'function') {
+            root.setTimeout(function () {
+                refreshPackCatalog({ silent: true, notifyStatus: true }).catch(function () {});
+            }, 3200);
+        }
     }
 
     AG.sfx = {
         init: init,
         onEnterView: onEnterView,
         stopPlayback: stopPlayback,
-        importSfx: importSfx
+        importSfx: importSfx,
+        getNewPacksCount: function () { return sfxState.newPackCount || 0; }
     };
 })(typeof window !== 'undefined' ? window : globalThis);

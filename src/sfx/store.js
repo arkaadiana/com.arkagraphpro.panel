@@ -22,7 +22,8 @@
         consolidateFootage: true,
         volume: 0.8,
         favorites: [],
-        recent: []
+        recent: [],
+        seenPackIds: []
     };
     const MAX_RECENT = 60;
 
@@ -147,6 +148,17 @@
         if (Array.isArray(raw.recent)) {
             merged.recent = raw.recent.map(normalizeEntry).filter(Boolean).slice(0, MAX_RECENT);
         }
+        const seenIds = {};
+        const cleanSeen = [];
+        if (Array.isArray(raw.seenPackIds)) {
+            raw.seenPackIds.forEach(function (id) {
+                const s = String(id || '').trim();
+                if (!s || seenIds[s]) return;
+                seenIds[s] = true;
+                cleanSeen.push(s);
+            });
+        }
+        merged.seenPackIds = cleanSeen;
         return merged;
     }
 
@@ -590,6 +602,20 @@
         }
     }
 
+    function detectNewPacks(packs, seenPackIds) {
+        const list = Array.isArray(packs) ? packs : [];
+        const seenMap = {};
+        if (Array.isArray(seenPackIds)) {
+            seenPackIds.forEach(function (id) {
+                const s = String(id || '').trim();
+                if (s) seenMap[s] = true;
+            });
+        }
+        return list.filter(function (p) {
+            return !!(p && p.id && !p.installed && !seenMap[p.id]);
+        });
+    }
+
     root.ArkaGraphSfxStore = {
         SUPPORTED_EXTS: SUPPORTED_EXTS.slice(),
         SFX_PACK_CONFIG: clone(SFX_PACK_CONFIG),
@@ -611,6 +637,7 @@
         isSupportedAudioExt: isSupportedAudioExt,
         scanLocalSfx: scanLocalSfx,
         scanCachedSfx: scanCachedSfx,
+        detectNewPacks: detectNewPacks,
         saveCacheMetaEntry: saveCacheMetaEntry,
         fileExistsNonEmpty: fileExistsNonEmpty,
         toggleFavorite: toggleFavorite,

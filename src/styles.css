@@ -13221,6 +13221,34 @@ body.ag-sidebar-cats #sfx-list-wrap {
     transition: width 0.14s var(--ease-ui);
 }
 
+#main-view-tabs .main-view-tab[data-view="vault"],
+#vault-hub-tabs .seg-btn[data-vault-hub="sfx"] {
+    position: relative;
+}
+
+.ag-sfx-notif-dot {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--accent);
+    pointer-events: none;
+}
+
+.sfx-group-add-btn.has-new-pack {
+    width: auto;
+    min-width: 24px;
+    padding: 0 4px;
+    border-color: var(--accent-mid);
+    background: var(--accent-dim);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+}
+
 .ag-bug-textarea {
     width: 100%;
     min-height: 76px;

@@ -1,8 +1,8 @@
 {
-  "version": "4.0.5",
-  "tag": "v4.0.5",
+  "version": "4.0.6",
+  "tag": "v4.0.6",
   "publishedAt": "2026-12-30",
-  "notes": "Fixed Startup Tutorial toggle trigger, added clickable per-version What's New summaries inside Versions, renamed button to What's New, and added a live update progress bar.",
-  "zipUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/v4.0.5/ArkaGraph_Pro_v4.0.5.zip",
-  "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/v4.0.5"
+  "notes": "Automatic background notification badges for new ArkaSFX volume releases (Vault tab, SFX tab, and download button).",
+  "zipUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/v4.0.6/ArkaGraph_Pro_v4.0.6.zip",
+  "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/v4.0.6"
 }

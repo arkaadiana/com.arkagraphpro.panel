@@ -4,7 +4,7 @@
     const AG = root.AG = root.AG || {};
 
     const UPDATE_CONFIG = {
-        fallbackVersion: '4.0.5',
+        fallbackVersion: '4.0.6',
         manifestUrl: 'https://raw.githubusercontent.com/arkaadiana/com.arkagraphpro.panel/pro-features/update-manifest.json',
         releasesApiUrl: 'https://api.github.com/repos/arkaadiana/com.arkagraphpro.panel/releases?per_page=15',
         releasePageUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases',
@@ -17,7 +17,7 @@
         checking: false,
         installing: false,
         progressText: '',
-        localVersion: '4.0.5',
+        localVersion: '4.0.6',
         latest: null,
         history: [],
         historyLoaded: false,
@@ -1008,6 +1008,10 @@
 
     const WHATS_NEW_HIGHLIGHTS = {
         en: {
+            '4.0.6': [
+                { badge: 'NEW', title: 'Auto SFX Pack Notifications', desc: 'Checks sfx-packs.json in the background and shows a subtle dot on Vault & SFX whenever a new Vol arrives.', tourStep: 'sfxPacks' },
+                { badge: 'IMPROVED', title: 'One-Click Acknowledge', desc: 'Opening the ArkaSFX Volume selector automatically clears the notification badge.', tourStep: 'sfxPacks' }
+            ],
             '4.0.5': [
                 { badge: 'FIX', title: 'Startup Tutorial Toggle Fixed', desc: 'Enabling Startup Tutorial in Settings now reliably triggers the tour on next launch.', tourStep: 'headerTools' },
                 { badge: 'NEW', title: 'Per-Version Changelog & Progress Bar', desc: 'Click any version row in Versions to read its concise summary, plus a visual update bar.', tourStep: 'updater' },
@@ -1040,6 +1044,10 @@
             ]
         },
         id: {
+            '4.0.6': [
+                { badge: 'NEW', title: 'Notifikasi Otomatis Vol SFX Baru', desc: 'Cek sfx-packs.json di background & tampilkan titik notif halus di tab Vault & SFX saat ada Vol baru.', tourStep: 'sfxPacks' },
+                { badge: 'IMPROVED', title: 'Otomatis Bersih Saat Dibuka', desc: 'Membuka daftar install ArkaSFX langsung membersihkan badge notifikasi.', tourStep: 'sfxPacks' }
+            ],
             '4.0.5': [
                 { badge: 'FIX', title: 'Toggle Startup Tutorial Diperbaiki', desc: 'Mengaktifkan Startup Tutorial di Pengaturan kini benar-benar memicu tur saat buka ulang.', tourStep: 'headerTools' },
                 { badge: 'NEW', title: 'Ringkasan Changelog & Progress Bar', desc: 'Klik baris versi mana pun di Versions untuk baca ringkasannya + bar progres update.', tourStep: 'updater' },

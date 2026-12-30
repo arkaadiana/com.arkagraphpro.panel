@@ -199,3 +199,14 @@ Aturan keamanan:
 - [ ] `npm run pack:release` menghasilkan `release/ArkaGraph_Pro_vX.Y.Z.zip`.
 - [ ] `npm run pack:zxp` menampilkan `Signed successfully` & `Signature verified successfully`.
 - [ ] GitHub Release `vX.Y.Z` (bukan Draft/Pre-release) sudah di-publish dengan asset `.zip` **sebelum** push `update-manifest.json` ke branch `pro-features`.
+
+---
+
+## 8. Cara Merilis Vol SFX Baru (Notifikasi Otomatis ke User)
+
+Mulai **v4.0.6**, ekstensi otomatis mengecek `sfx-packs.json` di background saat startup dan menampilkan badge notifikasi di tab **Vault**, **SFX**, dan tombol **`↓`** jika ada Vol baru yang belum ter-install.
+
+1. Buat GitHub Release baru di `arkaadiana/com.arkagraphpro.panel` dengan tag **`sfx-v5.0.0`** (wajib berawalan `sfx-` agar tidak dianggap update aplikasi) dan upload ZIP pack-nya.
+2. Tambahkan entry pack baru ke **`sfx-packs.json`** (`id` unik, `name`, `shortName`, `sizeLabel`, `folderName`, `downloadUrl`, `releasePageUrl`).
+3. Commit & push **`sfx-packs.json`** ke branch `pro-features`.
+   - **Tidak perlu** merilis versi aplikasi baru! Semua user `v4.0.6+` akan otomatis mendapat titik notif **Vol baru** saat membuka After Effects berikutnya.

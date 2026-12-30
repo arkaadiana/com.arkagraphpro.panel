@@ -345,7 +345,17 @@ module.exports = function runSfxTests() {
     const sfxCss = cssSrc.slice(cssSrc.indexOf('.sfx-shell'));
     assert.ok(sfxCss.length > 200, 'src/styles.css missing SFX styles');
     assert.equal(/backdrop-filter\s*:/i.test(sfxCss), false, 'SFX CSS must not use backdrop-filter');
-    checks += 10;
+    const storeCtx = vm.createContext({ JSON: JSON, Array: Array, Object: Object, String: String, Number: Number, Boolean: Boolean });
+    storeCtx.window = storeCtx;
+    storeCtx.globalThis = storeCtx;
+    vm.runInContext(read('src/sfx/store.js'), storeCtx);
+    const detected = storeCtx.ArkaGraphSfxStore.detectNewPacks([
+        { id: 'vol1', installed: true },
+        { id: 'vol2', installed: false },
+        { id: 'vol5', installed: false }
+    ], ['vol2']);
+    assert.deepEqual(detected.map(function (p) { return p.id; }), ['vol5'], 'detectNewPacks should flag only unseen uninstalled packs');
+    checks += 11;
 
     return checks;
 };
