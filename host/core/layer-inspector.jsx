@@ -11,6 +11,28 @@ function arkaGraphInspectTrim(str) {
     return String(str || "").replace(/^\s+|\s+$/g, "");
 }
 
+function arkaGraphInspectMatchesTextPreset(name, fxName) {
+    var cleanName = arkaGraphInspectTrim(name);
+    var target = arkaGraphInspectTrim(fxName);
+    if (!cleanName || !target) return false;
+    if (cleanName === target) return true;
+    if (cleanName.indexOf("[" + target + "]") !== -1) return true;
+    if (cleanName === ("AG: " + target)) return true;
+    if (cleanName.indexOf("AG: " + target + " (") === 0) return true;
+    return false;
+}
+
+function arkaGraphInspectRestoreSelection(comp, layerIndex) {
+    try {
+        if (!comp || !(comp instanceof CompItem)) return;
+        if (layerIndex < 1 || layerIndex > comp.numLayers) return;
+        var hasSel = comp.selectedLayers && comp.selectedLayers.length > 0;
+        if (!hasSel) {
+            comp.layer(layerIndex).selected = true;
+        }
+    } catch (eSel) {}
+}
+
 function arkaGraphInspectFindProp(group, names) {
     if (!group) return null;
     for (var i = 0; i < names.length; i++) {
@@ -253,7 +275,10 @@ function arkaGraphInspectSelectedLayer() {
 
         var textAnimators = [];
         for (var ti = 0; ti < textOrder.length; ti++) {
-            textAnimators.push(textGroups[textOrder[ti]]);
+            var candidateGroup = textGroups[textOrder[ti]];
+            if (candidateGroup && (candidateGroup.animatorCount > 0 || candidateGroup.isCursor)) {
+                textAnimators.push(candidateGroup);
+            }
         }
 
         var graphExpressions = [];
@@ -420,8 +445,18 @@ function arkaGraphInspectAction(payloadJSON) {
 
         if (act === "delete_layer") {
             var delIdx = parseInt(payload.layerIndex, 10);
+            var prevSelIdx = -1;
+            try {
+                if (comp.selectedLayers && comp.selectedLayers.length > 0) {
+                    prevSelIdx = comp.selectedLayers[0].index;
+                }
+            } catch (ePrev) {}
             if (delIdx >= 1 && delIdx <= comp.numLayers) {
                 comp.layer(delIdx).remove();
+                if (prevSelIdx !== -1 && prevSelIdx !== delIdx) {
+                    var adjustedIdx = prevSelIdx > delIdx ? (prevSelIdx - 1) : prevSelIdx;
+                    arkaGraphInspectRestoreSelection(comp, adjustedIdx);
+                }
                 app.endUndoGroup();
                 undoStarted = false;
                 return JSON.stringify({ ok: true, message: "Layer removed." });
@@ -452,6 +487,7 @@ function arkaGraphInspectAction(payloadJSON) {
             return JSON.stringify({ ok: false, error: "No layer selected." });
         }
         var layer = sel[0];
+        var activeLayerIndex = layer.index;
 
         if (act === "update_text_settings") {
             var uName = String(payload.fxName || "");
@@ -472,6 +508,7 @@ function arkaGraphInspectAction(payloadJSON) {
             }
             app.endUndoGroup();
             undoStarted = false;
+            arkaGraphInspectRestoreSelection(comp, activeLayerIndex);
             return JSON.stringify({ ok: true, message: "Text preset settings updated." });
         }
 
@@ -483,20 +520,20 @@ function arkaGraphInspectAction(payloadJSON) {
             if (anims) {
                 for (var ai = anims.numProperties; ai >= 1; ai--) {
                     var an = anims.property(ai);
-                    if (an && (an.name.indexOf(bracketTag) !== -1 || an.name === fxName)) an.remove();
+                    if (an && arkaGraphInspectMatchesTextPreset(an.name, fxName)) an.remove();
                 }
             }
             var fx = arkaGraphInspectFindProp(layer, ["ADBE Effect Parade", "Effects"]);
             if (fx) {
                 for (var fi = fx.numProperties; fi >= 1; fi--) {
                     var ef = fx.property(fi);
-                    if (ef && ef.name.indexOf(bracketTag) !== -1) ef.remove();
+                    if (ef && arkaGraphInspectMatchesTextPreset(ef.name, fxName)) ef.remove();
                 }
             }
             var mp = arkaGraphInspectFindProp(layer, ["ADBE Marker", "Marker"]);
             if (mp) {
                 for (var mi = mp.numKeys; mi >= 1; mi--) {
-                    var mc = mp.keyValue(mi).comment || "";
+                    var mc = arkaGraphInspectTrim(mp.keyValue(mi).comment || "");
                     if (mc === ("IN " + bracketTag) || mc === ("OUT " + bracketTag) || (fxName === "Text Animator" && (mc === "IN" || mc === "OUT"))) mp.removeKey(mi);
                 }
             }
@@ -508,6 +545,7 @@ function arkaGraphInspectAction(payloadJSON) {
             }
             app.endUndoGroup();
             undoStarted = false;
+            arkaGraphInspectRestoreSelection(comp, activeLayerIndex);
             return JSON.stringify({ ok: true, message: "Text preset removed." });
         }
 
@@ -535,6 +573,7 @@ function arkaGraphInspectAction(payloadJSON) {
             if (matchName) toggleRecursive(layer);
             app.endUndoGroup();
             undoStarted = false;
+            arkaGraphInspectRestoreSelection(comp, activeLayerIndex);
             return JSON.stringify({ ok: true, message: act === "toggle_expr" ? "Expression toggled." : "Expression cleared." });
         }
 
@@ -588,6 +627,7 @@ function arkaGraphInspectAction(payloadJSON) {
             }
             app.endUndoGroup();
             undoStarted = false;
+            arkaGraphInspectRestoreSelection(comp, activeLayerIndex);
             return JSON.stringify({ ok: true, message: "Shake cleared." });
         }
 
@@ -603,6 +643,7 @@ function arkaGraphInspectAction(payloadJSON) {
                 }
                 app.endUndoGroup();
                 undoStarted = false;
+                arkaGraphInspectRestoreSelection(comp, activeLayerIndex);
                 return JSON.stringify({ ok: true, message: act === "toggle_effect" ? "Effect toggled." : "Effect removed." });
             }
             app.endUndoGroup();
@@ -623,6 +664,15 @@ function arkaGraphInspectAction(payloadJSON) {
                     var cdoc = ctp.property("ADBE Text Document");
                     if (cdoc && cdoc.expressionEnabled) cdoc.expression = "";
                 } catch (eCtw) {}
+                var cmp = arkaGraphInspectFindProp(layer, ["ADBE Marker", "Marker"]);
+                if (cmp) {
+                    for (var cmi = cmp.numKeys; cmi >= 1; cmi--) {
+                        var cmc = arkaGraphInspectTrim(cmp.keyValue(cmi).comment || "");
+                        if (cmc.indexOf("IN [") === 0 || cmc.indexOf("OUT [") === 0 || cmc === "IN" || cmc === "OUT") {
+                            cmp.removeKey(cmi);
+                        }
+                    }
+                }
             }
             var cfx = layer.property("ADBE Effect Parade");
             if (cfx) {
@@ -650,6 +700,7 @@ function arkaGraphInspectAction(payloadJSON) {
             }
             app.endUndoGroup();
             undoStarted = false;
+            arkaGraphInspectRestoreSelection(comp, activeLayerIndex);
             return JSON.stringify({ ok: true, message: "Cleared all ArkaGraph items." });
         }
 

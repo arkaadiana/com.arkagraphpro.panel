@@ -49,6 +49,10 @@ module.exports = function runUpdaterTests() {
     const bugTxt = updater.buildBugReportText('Keyframe bake bug on v3.2.0');
     assert.ok(bugTxt.includes('ArkaGraph Pro Bug Report') && bugTxt.includes('Keyframe bake bug on v3.2.0'));
 
+    const cleanNote = updater.formatReleaseNotePreview("## What's New in v4.0.2 - **Icon Tabs** & `UAC`!");
+    assert.equal(cleanNote, "What's New in v4.0.2 · Icon Tabs & UAC!");
+    checks += 1;
+
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'arkagraph-upd-test-'));
     try {
         const userExtDir = path.join(tmpDir, 'user-ext');

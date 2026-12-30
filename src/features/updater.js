@@ -4,7 +4,7 @@
     const AG = root.AG = root.AG || {};
 
     const UPDATE_CONFIG = {
-        fallbackVersion: '4.0.1',
+        fallbackVersion: '4.0.2',
         manifestUrl: 'https://raw.githubusercontent.com/arkaadiana/com.arkagraphpro.panel/pro-features/update-manifest.json',
         releasesApiUrl: 'https://api.github.com/repos/arkaadiana/com.arkagraphpro.panel/releases?per_page=15',
         releasePageUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases',
@@ -17,7 +17,7 @@
         checking: false,
         installing: false,
         progressText: '',
-        localVersion: '4.0.1',
+        localVersion: '4.0.2',
         latest: null,
         history: [],
         historyLoaded: false,
@@ -104,8 +104,9 @@
         const node = nodeOverride || getNodeModules();
         const extRoot = typeof extRootOverride === 'string' ? extRootOverride : getExtensionRoot();
         if (!node) {
-            return { hasNode: false, extRoot: extRoot, isDevRepo: false, canWriteExt: false };
+            return { hasNode: false, extRoot: extRoot, isDevRepo: false, canWriteExt: false, platform: 'unknown', canElevateWin: false };
         }
+        const platform = (node.os && typeof node.os.platform === 'function') ? node.os.platform() : 'unknown';
         let isDevRepo = false;
         let canWriteExt = false;
         if (extRoot && node.fs.existsSync(extRoot)) {
@@ -123,12 +124,100 @@
                 }
             }
         }
+        const canElevateWin = Boolean(!isDevRepo && !canWriteExt && platform === 'win32' && extRoot);
         return {
             hasNode: true,
             extRoot: extRoot,
             isDevRepo: isDevRepo,
-            canWriteExt: canWriteExt
+            canWriteExt: canWriteExt,
+            platform: platform,
+            canElevateWin: canElevateWin
         };
+    }
+
+    function formatReleaseNotePreview(raw) {
+        return String(raw || '')
+            .replace(/^#+\s*/gm, '')
+            .replace(/[*_`]+/g, '')
+            .replace(/\s*-\s+/g, ' · ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function psQuote(str) {
+        return "'" + String(str || '').replace(/'/g, "''") + "'";
+    }
+
+    function applyUpdateElevatedWin(node, payloadRoot, extRoot, copyItems) {
+        return new Promise(function (resolve) {
+            const stamp = Date.now();
+            const scriptPath = node.path.join(node.os.tmpdir(), 'arkagraph-apply-' + stamp + '.ps1');
+            const statusPath = node.path.join(node.os.tmpdir(), 'arkagraph-status-' + stamp + '.txt');
+            const lines = [
+                "$ErrorActionPreference = 'Stop'",
+                "$statusFile = " + psQuote(statusPath),
+                "$srcRoot = " + psQuote(payloadRoot),
+                "$dstRoot = " + psQuote(extRoot),
+                'try {'
+            ];
+            for (let i = 0; i < copyItems.length; i++) {
+                const rel = copyItems[i];
+                const isDir = (rel === 'dist' || rel === 'host' || rel === 'CSXS');
+                lines.push("  $s = Join-Path $srcRoot " + psQuote(rel));
+                lines.push("  $d = Join-Path $dstRoot " + psQuote(rel));
+                lines.push('  if (Test-Path -LiteralPath $s) {');
+                if (isDir) {
+                    lines.push('    if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }');
+                    lines.push('    Copy-Item -LiteralPath $s -Destination $d -Recurse -Force');
+                } else {
+                    lines.push('    Copy-Item -LiteralPath $s -Destination $d -Force');
+                }
+                lines.push('  }');
+            }
+            lines.push("  Set-Content -LiteralPath $statusFile -Value 'OK' -Encoding UTF8");
+            lines.push('} catch {');
+            lines.push('  Set-Content -LiteralPath $statusFile -Value ($_.Exception.Message) -Encoding UTF8');
+            lines.push('  exit 1');
+            lines.push('}');
+
+            try {
+                node.fs.writeFileSync(scriptPath, lines.join('\r\n'), 'utf8');
+            } catch (eWrite) {
+                resolve({ ok: false, cancelled: false, error: eWrite && eWrite.message ? eWrite.message : 'Script write error' });
+                return;
+            }
+
+            const launcherCmd =
+                "Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File'," +
+                psQuote(scriptPath) +
+                ')';
+
+            node.cp.execFile(
+                'powershell.exe',
+                ['-NoProfile', '-NonInteractive', '-Command', launcherCmd],
+                { windowsHide: true },
+                function (err) {
+                    let statusText = '';
+                    try {
+                        if (node.fs.existsSync(statusPath)) {
+                            statusText = String(node.fs.readFileSync(statusPath, 'utf8') || '').trim();
+                        }
+                    } catch (eRead) {}
+                    try { if (node.fs.existsSync(scriptPath)) node.fs.unlinkSync(scriptPath); } catch (eS1) {}
+                    try { if (node.fs.existsSync(statusPath)) node.fs.unlinkSync(statusPath); } catch (eS2) {}
+
+                    if (statusText.indexOf('OK') === 0) {
+                        resolve({ ok: true });
+                        return;
+                    }
+                    if (!statusText && err) {
+                        resolve({ ok: false, cancelled: true, error: 'Admin permission cancelled' });
+                        return;
+                    }
+                    resolve({ ok: false, cancelled: false, error: statusText || (err && err.message) || 'Elevated install failed' });
+                }
+            );
+        });
     }
 
     function httpGetJson(node, url, redirectsLeft) {
@@ -480,10 +569,11 @@
         }
 
         const env = inspectEnvironment(node);
-        const canReplaceInPlace = !!(env.hasNode && !env.isDevRepo && env.canWriteExt && env.extRoot);
+        const canDirectReplace = !!(env.hasNode && !env.isDevRepo && env.canWriteExt && env.extRoot);
+        const canElevatedReplace = !!(env.hasNode && !env.isDevRepo && !env.canWriteExt && env.canElevateWin && env.extRoot);
         const targetZipName = 'ArkaGraph_Pro_v' + normalizeVersion(info.version) + '.zip';
 
-        if (!canReplaceInPlace) {
+        if (!canDirectReplace && !canElevatedReplace) {
             const dlDir = node.path.join(node.os.homedir(), 'Downloads');
             if (!node.fs.existsSync(dlDir)) node.fs.mkdirSync(dlDir, { recursive: true });
             const outZip = node.path.join(dlDir, targetZipName);
@@ -512,14 +602,39 @@
             }
 
             const copyItems = ['dist', 'host', 'CSXS', 'package.json', 'sfx-packs.json', 'update-manifest.json'];
-            for (let i = 0; i < copyItems.length; i++) {
-                const rel = copyItems[i];
-                const srcItem = node.path.join(payloadRoot, rel);
-                const dstItem = node.path.join(env.extRoot, rel);
-                if (!node.fs.existsSync(srcItem)) continue;
-                node.fs.cpSync(srcItem, dstItem, { recursive: true, force: true });
+            if (canDirectReplace) {
+                for (let i = 0; i < copyItems.length; i++) {
+                    const rel = copyItems[i];
+                    const srcItem = node.path.join(payloadRoot, rel);
+                    const dstItem = node.path.join(env.extRoot, rel);
+                    if (!node.fs.existsSync(srcItem)) continue;
+                    const isDir = (rel === 'dist' || rel === 'host' || rel === 'CSXS');
+                    if (isDir && node.fs.existsSync(dstItem)) {
+                        node.fs.rmSync(dstItem, { recursive: true, force: true });
+                    }
+                    node.fs.cpSync(srcItem, dstItem, { recursive: true, force: true });
+                }
+                return { mode: 'in_place', path: env.extRoot };
             }
-            return { mode: 'in_place', path: env.extRoot };
+
+            if (typeof onProgress === 'function') {
+                onProgress({ elevating: true, pct: 100 });
+            }
+            const elevRes = await applyUpdateElevatedWin(node, payloadRoot, env.extRoot, copyItems);
+            if (elevRes && elevRes.ok) {
+                return { mode: 'in_place', path: env.extRoot, elevated: true };
+            }
+            const dlDir = node.path.join(node.os.homedir(), 'Downloads');
+            if (!node.fs.existsSync(dlDir)) node.fs.mkdirSync(dlDir, { recursive: true });
+            const outZip = node.path.join(dlDir, targetZipName);
+            node.fs.copyFileSync(tmpZip, outZip);
+            revealFile(node, outZip);
+            return {
+                mode: 'downloaded',
+                path: outZip,
+                reason: elevRes && elevRes.cancelled ? 'uac_cancelled' : 'uac_failed',
+                error: elevRes && elevRes.error ? elevRes.error : ''
+            };
         } finally {
             try { if (node.fs.existsSync(tmpZip)) node.fs.unlinkSync(tmpZip); } catch (eZ) {}
             try { if (node.fs.existsSync(stageDir)) node.fs.rmSync(stageDir, { recursive: true, force: true }); } catch (eS) {}
@@ -654,12 +769,14 @@
         const closeIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
         const env = inspectEnvironment();
         const localVer = updaterState.localVersion || getLocalVersion();
-        const canInPlace = !!(env.hasNode && !env.isDevRepo && env.canWriteExt);
-        const modeDesc = canInPlace
+        const canInPlace = !!(env.hasNode && !env.isDevRepo && (env.canWriteExt || env.canElevateWin));
+        const modeDesc = env.canWriteExt
             ? 'Update or rollback re-downloads only the chosen ZIP (no backup bloat). Your Vault & SFX assets stay intact.'
-            : (env.isDevRepo
-                ? 'Development workspace (.git) detected. Selected version ZIP will save to Downloads.'
-                : 'System CEP folder requires Admin rights. Selected version ZIP will save to Downloads.');
+            : (env.canElevateWin
+                ? 'System CEP folder detected. Windows will ask for Admin permission (UAC) to install in-place automatically.'
+                : (env.isDevRepo
+                    ? 'Development workspace (.git) detected. Selected version ZIP will save to Downloads.'
+                    : 'System CEP folder requires Admin rights. Selected version ZIP will save to Downloads.'));
 
         dialog.innerHTML =
             '<div class="dialog-header">' +
@@ -708,7 +825,9 @@
             try {
                 const res = await installUpdate(rel, function (prog) {
                     if (!prog) return;
-                    if (prog.extracting) {
+                    if (prog.elevating) {
+                        updaterState.progressText = 'Waiting for Windows Admin (UAC)...';
+                    } else if (prog.extracting) {
                         updaterState.progressText = 'Applying v' + rel.version + '...';
                     } else if (typeof prog.pct === 'number') {
                         updaterState.progressText = 'Downloading v' + rel.version + ': ' + prog.pct + '%';
@@ -813,7 +932,7 @@
                 }
                 const noteLine = document.createElement('div');
                 noteLine.className = 'ag-upd-ver-note';
-                noteLine.textContent = String(rel.notes || '').replace(/\s+/g, ' ').trim();
+                noteLine.textContent = formatReleaseNotePreview(rel.notes);
                 left.appendChild(topLine);
                 left.appendChild(noteLine);
 
@@ -930,6 +1049,7 @@
         getReleaseHistory: getReleaseHistory,
         pickLatestRelease: pickLatestRelease,
         buildBugReportText: buildBugReportText,
+        formatReleaseNotePreview: formatReleaseNotePreview,
         checkForUpdates: checkForUpdates,
         installUpdate: installUpdate,
         openUpdateModal: openUpdateModal,
