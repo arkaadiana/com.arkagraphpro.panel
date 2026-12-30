@@ -90,6 +90,58 @@ module.exports = function runTypewriterTests() {
     eq(evaluate(code,scope(0.5,1,1,0.1)), 'SAY|', 'Typing still reveals characters');
     eq(evaluate(code,scope(19,1,1,0.1)), 'SAY|', 'OUT still removes characters');
     eq(evaluate(code,scope(2,1,4,0.1)), 'SAY YES', 'None adds no cursor');
+
+    const revealExpr = host.arkaGraphBuildTypewriterRevealExpression('IN ['+name+']', 'OUT ['+name+']');
+    eq(evaluate(revealExpr, scope(0.5,1,1,3,3,7)), 0, 'Non-destructive reveal shows char 3 at mid-type');
+    eq(evaluate(revealExpr, scope(0.5,1,1,3,5,7)), 100, 'Non-destructive reveal hides char 5 at mid-type');
+    eq(evaluate(revealExpr, scope(2,1,1,3,7,7)), 0, 'Non-destructive reveal shows all chars during hold');
+    eq(evaluate(revealExpr, scope(19,1,1,3,4,7)), 100, 'Non-destructive reveal hides char 4 during OUT');
+
+    const cursorSrcExpr = host.arkaGraphBuildTypewriterCursorLayerSourceExpression('IN ['+name+']', 'OUT ['+name+']', name);
+    const cursorSelExpr = host.arkaGraphBuildTypewriterCursorLayerSelectorExpression('IN ['+name+']', 'OUT ['+name+']', name);
+    function cursorScope(time, symbol, rate, textIndex, fullText) {
+        const effects = {'Cursor Symbol':symbol,'Stable Position':1,'Cursor Blink Rate':rate,'Match Text Color':1};
+        const pLayer = {
+            inPoint: 0,
+            outPoint: 20,
+            text: { sourceText: { value: fullText, style: { setText: s => s, fontSize: 100 } } },
+            marker: { numKeys: 2, key: i => ({ comment: (i===1?'IN':'OUT')+' ['+name+']', time: i===1?1:18 }) },
+            effect: n => () => effects[n.slice(4, n.indexOf(' ['))]
+        };
+        return { time, textIndex, thisLayer: { parent: pLayer } };
+    }
+    eq(evaluate(cursorSrcExpr, cursorScope(0.5,1,3,4,'SAY YES')), 'SAY| YES', 'Cursor layer inserts pipe at active count');
+    eq(evaluate(cursorSelExpr, cursorScope(0.5,1,3,4,'SAY YES')), 0, 'Cursor layer shows only active cursor glyph');
+    eq(evaluate(cursorSelExpr, cursorScope(0.5,1,3,2,'SAY YES')), 100, 'Cursor layer hides prefix letters');
+    eq(evaluate(cursorSelExpr, cursorScope(2,4,3,8,'SAY YES')), 100, 'Cursor layer hides cursor when symbol is None');
+    eq(evaluate(cursorSelExpr, cursorScope(2,1,3,6,'HI\rBY')), 100, 'Cursor layer skips line breaks in textIndex');
+    eq(evaluate(cursorSelExpr, cursorScope(2,1,3,5,'HI\rBY')), 0, 'Cursor layer places cursor at newline-adjusted index');
+
+    const anchorCtx = vm.createContext({
+        MaskMode: { NONE: 6812, ADD: 6813, SUBTRACT: 6814, INTERSECT: 6815 },
+        JSON, Math, Number, String, Array, Infinity, isFinite
+    });
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'..','host/core/anchor-point.jsx'),'utf8'), anchorCtx);
+    const maskedLayer = {
+        width: 1000,
+        height: 1000,
+        nullLayer: false,
+        property: n => n === 'ADBE Mask Parade' ? {
+            numProperties: 1,
+            property: () => ({
+                maskMode: 6813,
+                inverted: false,
+                property: pn => pn === 'ADBE Mask Shape'
+                    ? { valueAtTime: () => ({ closed: true, vertices: [[300,200],[700,200],[700,500],[300,500]], inTangents: [[0,0],[0,0],[0,0],[0,0]], outTangents: [[0,0],[0,0],[0,0],[0,0]] }) }
+                    : { valueAtTime: () => 0 }
+            })
+        } : null
+    };
+    const mBounds = anchorCtx.arkaGraphAnchorBounds(maskedLayer, 0, { bounds: 'auto', extents: false });
+    eq({ left: mBounds.left, top: mBounds.top, width: mBounds.width, height: mBounds.height, mode: mBounds.mode }, { left: 300, top: 200, width: 400, height: 300, mode: 'mask' }, 'Anchor bounds resolves active ADD mask');
+    const uBounds = anchorCtx.arkaGraphAnchorBounds(maskedLayer, 0, { bounds: 'layer', extents: false });
+    eq({ left: uBounds.left, top: uBounds.top, width: uBounds.width, height: uBounds.height, mode: uBounds.mode }, { left: 0, top: 0, width: 1000, height: 1000, mode: 'layer' }, 'Explicit layer bounds ignores mask');
+
     return checks;
 };
 if (require.main === module) console.log('PASS: '+module.exports()+' typewriter checks');

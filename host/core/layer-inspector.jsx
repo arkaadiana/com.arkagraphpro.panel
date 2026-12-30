@@ -201,7 +201,7 @@ function arkaGraphInspectSelectedLayer() {
                     var an = anims.property(ai);
                     if (!an) continue;
                     var aName = an.name || "";
-                    if (aName.indexOf("AG: Cursor ") === 0) {
+                    if (aName.indexOf("AG: Cursor ") === 0 || aName.indexOf("AG: Typewriter Reveal [") === 0) {
                         var cPreset = arkaGraphInspectExtractTag(aName, "[", "]");
                         if (cPreset) {
                             var cg = ensureTextGroup(cPreset);
@@ -542,6 +542,13 @@ function arkaGraphInspectAction(payloadJSON) {
                     var docProp = tp.property("ADBE Text Document");
                     if (docProp && docProp.expressionEnabled) docProp.expression = "";
                 } catch (eTw) {}
+            }
+            for (var cCur = comp.numLayers; cCur >= 1; cCur--) {
+                var cCurLayer = comp.layer(cCur);
+                if (cCurLayer && cCurLayer.parent === layer && cCurLayer.name === ("AG: Cursor " + bracketTag)) {
+                    cCurLayer.remove();
+                    if (cCur < activeLayerIndex) activeLayerIndex -= 1;
+                }
             }
             app.endUndoGroup();
             undoStarted = false;

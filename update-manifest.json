@@ -1,8 +1,8 @@
 {
-  "version": "4.0.2",
-  "tag": "v4.0.2",
+  "version": "4.0.3",
+  "tag": "v4.0.3",
   "publishedAt": "2026-12-30",
-  "notes": "1-click Windows UAC in-place updates & rollback for Program Files installs, cleaner release note previews, and Layer Inspector selection + ghost text preset fixes.",
-  "zipUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/v4.0.2/ArkaGraph_Pro_v4.0.2.zip",
-  "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/v4.0.2"
+  "notes": "Non-destructive Typewriter Cursor (full per-character color, bold & font styling) and mask-aware Anchor Point Mover & Align.",
+  "zipUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/v4.0.3/ArkaGraph_Pro_v4.0.3.zip",
+  "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/v4.0.3"
 }

@@ -175,6 +175,168 @@ function arkaGraphBuildScatterExplodeExpression(tag, isOutPhase, powerName, dela
     ].join("\n");
 }
 
+function arkaGraphBuildTypewriterCountSnippet(inTag, outTag, lenExpr) {
+    return [
+        'var inTag = "' + inTag + '";',
+        'var outTag = ' + (outTag ? ('"' + outTag + '"') : 'null') + ';',
+        'var tIn = null; var tOut = null;',
+        'for (var i = 1; i <= marker.numKeys; i++) {',
+        '  if (marker.key(i).comment === inTag) tIn = marker.key(i).time;',
+        '  if (outTag !== null && marker.key(i).comment === outTag) tOut = marker.key(i).time;',
+        '}',
+        'var tStart = thisLayer.inPoint;',
+        'var durIn = (tIn !== null) ? Math.max(0.04, tIn - tStart) : 1.4;',
+        'var t = time - tStart;',
+        'var numChars = ' + lenExpr + ';',
+        'var count = 0;',
+        'if (t < 0) {',
+        '  count = 0;',
+        '} else if (t < durIn) {',
+        '  count = Math.floor((t / durIn) * numChars);',
+        '} else {',
+        '  count = numChars;',
+        '}',
+        'if (outTag !== null && tOut !== null && time > tOut) {',
+        '  var durOut = Math.max(0.04, thisLayer.outPoint - tOut);',
+        '  var pOut = (time - tOut) / durOut;',
+        '  count = Math.floor((1 - Math.min(1, pOut)) * numChars);',
+        '}',
+        'count = Math.max(0, Math.min(numChars, count));',
+        'var isTyping = (t >= 0 && t < durIn);',
+        'var isOut = (outTag !== null && tOut !== null && time >= tOut);'
+    ].join('\n');
+}
+
+function arkaGraphBuildTypewriterRevealExpression(inTag, outTag) {
+    return [
+        arkaGraphBuildTypewriterCountSnippet(inTag, outTag, 'textTotal'),
+        '(textIndex <= count) ? 0 : 100;'
+    ].join('\n');
+}
+
+function arkaGraphBuildTypewriterCursorLayerSourceExpression(inTag, outTag, fxName) {
+    return [
+        'var pLayer = thisLayer.parent;',
+        'var src = pLayer.text.sourceText;',
+        'var fullText = String(src.value);',
+        'var inTag = "' + inTag + '";',
+        'var outTag = ' + (outTag ? ('"' + outTag + '"') : 'null') + ';',
+        'var tIn = null; var tOut = null;',
+        'for (var i = 1; i <= pLayer.marker.numKeys; i++) {',
+        '  if (pLayer.marker.key(i).comment === inTag) tIn = pLayer.marker.key(i).time;',
+        '  if (outTag !== null && pLayer.marker.key(i).comment === outTag) tOut = pLayer.marker.key(i).time;',
+        '}',
+        'var tStart = pLayer.inPoint;',
+        'var durIn = (tIn !== null) ? Math.max(0.04, tIn - tStart) : 1.4;',
+        'var t = time - tStart;',
+        'var numChars = fullText.length;',
+        'var count = 0;',
+        'if (t < 0) {',
+        '  count = 0;',
+        '} else if (t < durIn) {',
+        '  count = Math.floor((t / durIn) * numChars);',
+        '} else {',
+        '  count = numChars;',
+        '}',
+        'if (outTag !== null && tOut !== null && time > tOut) {',
+        '  var durOut = Math.max(0.04, pLayer.outPoint - tOut);',
+        '  var pOut = (time - tOut) / durOut;',
+        '  count = Math.floor((1 - Math.min(1, pOut)) * numChars);',
+        '}',
+        'count = Math.max(0, Math.min(numChars, count));',
+        'var symIdx = 1;',
+        'try { symIdx = Math.round(pLayer.effect("AG: Cursor Symbol [' + fxName + ']")(1)); } catch(e){}',
+        'var cSym = "|";',
+        'if (symIdx === 2) { cSym = "_"; }',
+        'else if (symIdx === 3) { cSym = "\\u2588"; }',
+        'else if (symIdx === 4) { cSym = ""; }',
+        'var outStr = fullText.substring(0, count) + cSym + fullText.substring(count);',
+        'try {',
+        '  src.style.setText(outStr);',
+        '} catch (eSt) {',
+        '  outStr;',
+        '}'
+    ].join('\n');
+}
+
+function arkaGraphBuildTypewriterCursorLayerSelectorExpression(inTag, outTag, fxName) {
+    return [
+        'var pLayer = thisLayer.parent;',
+        'var fullText = String(pLayer.text.sourceText.value);',
+        'var inTag = "' + inTag + '";',
+        'var outTag = ' + (outTag ? ('"' + outTag + '"') : 'null') + ';',
+        'var tIn = null; var tOut = null;',
+        'for (var i = 1; i <= pLayer.marker.numKeys; i++) {',
+        '  if (pLayer.marker.key(i).comment === inTag) tIn = pLayer.marker.key(i).time;',
+        '  if (outTag !== null && pLayer.marker.key(i).comment === outTag) tOut = pLayer.marker.key(i).time;',
+        '}',
+        'var tStart = pLayer.inPoint;',
+        'var durIn = (tIn !== null) ? Math.max(0.04, tIn - tStart) : 1.4;',
+        'var t = time - tStart;',
+        'var numChars = fullText.length;',
+        'var count = 0;',
+        'if (t < 0) {',
+        '  count = 0;',
+        '} else if (t < durIn) {',
+        '  count = Math.floor((t / durIn) * numChars);',
+        '} else {',
+        '  count = numChars;',
+        '}',
+        'if (outTag !== null && tOut !== null && time > tOut) {',
+        '  var durOut = Math.max(0.04, pLayer.outPoint - tOut);',
+        '  var pOut = (time - tOut) / durOut;',
+        '  count = Math.floor((1 - Math.min(1, pOut)) * numChars);',
+        '}',
+        'count = Math.max(0, Math.min(numChars, count));',
+        'var symIdx = 1;',
+        'try { symIdx = Math.round(pLayer.effect("AG: Cursor Symbol [' + fxName + ']")(1)); } catch(e){}',
+        'var blinkRate = 3.0;',
+        'try { blinkRate = pLayer.effect("AG: Cursor Blink Rate [' + fxName + ']")(1); } catch(e){}',
+        'var isTyping = (t >= 0 && t < durIn);',
+        'var isOut = (outTag !== null && tOut !== null && time >= tOut);',
+        'var blinkOn = (isTyping || isOut) ? true : (Math.floor(time * Math.max(0.1, blinkRate) * 2) % 2 === 0);',
+        'var showCursor = (symIdx !== 4) && blinkOn && (count > 0 || isTyping || !isOut);',
+        'var prefix = fullText.substring(0, count).replace(/\\r\\n|\\r|\\n/g, "");',
+        'var cursorIdx = prefix.length + 1;',
+        '(showCursor && textIndex === cursorIdx) ? 0 : 100;'
+    ].join('\n');
+}
+
+function arkaGraphBuildTypewriterCursorLayerPositionExpression(fxName, metrics) {
+    return [
+        'var pLayer = thisLayer.parent;',
+        'var symIdx = 1;',
+        'try { symIdx = Math.round(pLayer.effect("AG: Cursor Symbol [' + fxName + ']")(1)); } catch(e){}',
+        'var dy = symIdx === 1 ? ' + metrics.pipe + ' : (symIdx === 3 ? ' + metrics.block + ' : 0);',
+        'var ratio = 1;',
+        'try { ratio = pLayer.text.sourceText.style.fontSize / ' + metrics.fontSize + '; } catch(e){}',
+        'var basePos = pLayer.transform.anchorPoint.value;',
+        'basePos.length > 2 ? [basePos[0], basePos[1] + dy * ratio, basePos[2]] : [basePos[0], basePos[1] + dy * ratio];'
+    ].join('\n');
+}
+
+function arkaGraphBuildTypewriterCursorLayerColorExpression(fxName, rgbArr) {
+    return [
+        'var pLayer = thisLayer.parent;',
+        'var match = 1;',
+        'try { match = pLayer.effect("AG: Match Text Color [' + fxName + ']")(1); } catch(e){}',
+        'if (match > 0.5) {',
+        '  try { pLayer.text.sourceText.style.fillColor; } catch(e2) { [' + rgbArr.join(',') + ']; }',
+        '} else {',
+        '  try { pLayer.effect("AG: Cursor Color [' + fxName + ']")(1); } catch(e3) { [' + rgbArr.join(',') + ']; }',
+        '}'
+    ].join('\n');
+}
+
+function arkaGraphBuildTypewriterCursorLayerFillAmountExpression(fxName) {
+    return [
+        'var pLayer = thisLayer.parent;',
+        'var match = 1;',
+        'try { match = pLayer.effect("AG: Match Text Color [' + fxName + ']")(1); } catch(e){}',
+        '(match > 0.5) ? 0 : 100;'
+    ].join('\n');
+}
+
 function arkaGraphBuildTypewriterSourceTextExpression(inTag, outTag, fxName) {
     return [
         'var inTag = "' + inTag + '";',

@@ -4,7 +4,7 @@
     const AG = root.AG = root.AG || {};
 
     const UPDATE_CONFIG = {
-        fallbackVersion: '4.0.2',
+        fallbackVersion: '4.0.3',
         manifestUrl: 'https://raw.githubusercontent.com/arkaadiana/com.arkagraphpro.panel/pro-features/update-manifest.json',
         releasesApiUrl: 'https://api.github.com/repos/arkaadiana/com.arkagraphpro.panel/releases?per_page=15',
         releasePageUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases',
@@ -17,7 +17,7 @@
         checking: false,
         installing: false,
         progressText: '',
-        localVersion: '4.0.2',
+        localVersion: '4.0.3',
         latest: null,
         history: [],
         historyLoaded: false,

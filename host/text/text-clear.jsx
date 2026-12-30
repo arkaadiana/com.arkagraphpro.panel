@@ -63,6 +63,13 @@ function arkaGraphClearTextAnimations() {
                     }
                 }
             }
+
+            for (var childIdx = comp.numLayers; childIdx >= 1; childIdx--) {
+                var childLayer = comp.layer(childIdx);
+                if (childLayer && childLayer.parent === layer && childLayer.name.indexOf("AG: Cursor [") === 0) {
+                    childLayer.remove();
+                }
+            }
         }
 
         app.endUndoGroup();

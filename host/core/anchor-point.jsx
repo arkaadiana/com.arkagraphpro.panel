@@ -29,6 +29,146 @@ function arkaGraphIsContentLayer(layer) {
     return false;
 }
 
+function arkaGraphExpandBezierBounds(bounds, p0, p1, p2, p3) {
+    var steps = 16;
+    for (var s = 0; s <= steps; s++) {
+        var t = s / steps;
+        var u = 1 - t;
+        var b0 = u * u * u;
+        var b1 = 3 * u * u * t;
+        var b2 = 3 * u * t * t;
+        var b3 = t * t * t;
+        var x = b0 * p0[0] + b1 * p1[0] + b2 * p2[0] + b3 * p3[0];
+        var y = b0 * p0[1] + b1 * p1[1] + b2 * p2[1] + b3 * p3[1];
+        if (x < bounds.minX) bounds.minX = x;
+        if (y < bounds.minY) bounds.minY = y;
+        if (x > bounds.maxX) bounds.maxX = x;
+        if (y > bounds.maxY) bounds.maxY = y;
+    }
+}
+
+function arkaGraphMaskShapeBounds(shape, expansion) {
+    if (!shape || !shape.vertices || !shape.vertices.length) return null;
+    var verts = shape.vertices;
+    var inT = shape.inTangents || [];
+    var outT = shape.outTangents || [];
+    var count = verts.length;
+    var bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+    var segCount = shape.closed ? count : Math.max(0, count - 1);
+    if (segCount === 0) {
+        var sv = verts[0];
+        bounds.minX = sv[0];
+        bounds.maxX = sv[0];
+        bounds.minY = sv[1];
+        bounds.maxY = sv[1];
+    } else {
+        for (var i = 0; i < segCount; i++) {
+            var nextIdx = (i + 1) % count;
+            var v0 = verts[i];
+            var v1 = verts[nextIdx];
+            var o0 = outT[i] || [0, 0];
+            var i1 = inT[nextIdx] || [0, 0];
+            var p1 = [v0[0] + (o0[0] || 0), v0[1] + (o0[1] || 0)];
+            var p2 = [v1[0] + (i1[0] || 0), v1[1] + (i1[1] || 0)];
+            arkaGraphExpandBezierBounds(bounds, v0, p1, p2, v1);
+        }
+    }
+    var exp = isFinite(expansion) ? Number(expansion) : 0;
+    if (exp !== 0) {
+        bounds.minX -= exp;
+        bounds.minY -= exp;
+        bounds.maxX += exp;
+        bounds.maxY += exp;
+    }
+    if (!isFinite(bounds.minX) || !isFinite(bounds.minY) || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY) {
+        return null;
+    }
+    return bounds;
+}
+
+function arkaGraphIntersectRects(a, b) {
+    var minX = Math.max(a.minX, b.minX);
+    var minY = Math.max(a.minY, b.minY);
+    var maxX = Math.min(a.maxX, b.maxX);
+    var maxY = Math.min(a.maxY, b.maxY);
+    if (maxX <= minX || maxY <= minY) return null;
+    return { minX: minX, minY: minY, maxX: maxX, maxY: maxY };
+}
+
+function arkaGraphUnionRects(a, b) {
+    return {
+        minX: Math.min(a.minX, b.minX),
+        minY: Math.min(a.minY, b.minY),
+        maxX: Math.max(a.maxX, b.maxX),
+        maxY: Math.max(a.maxY, b.maxY)
+    };
+}
+
+function arkaGraphActiveMaskBounds(layer, time, baseRect) {
+    try {
+        var parade = layer.property("ADBE Mask Parade");
+        if (!parade || !parade.numProperties) return null;
+        var hasValidBase = arkaGraphIsValidRect(baseRect);
+        var base = hasValidBase
+            ? { minX: baseRect.left, minY: baseRect.top, maxX: baseRect.left + baseRect.width, maxY: baseRect.top + baseRect.height }
+            : null;
+        var acc = null;
+        var hasAdditive = false;
+        var sawInvertedAdd = false;
+        for (var m = 1; m <= parade.numProperties; m++) {
+            var mask = parade.property(m);
+            if (!mask) continue;
+            var mode;
+            try { mode = mask.maskMode; } catch (eMode) { mode = MaskMode.ADD; }
+            if (typeof MaskMode !== "undefined" && mode === MaskMode.NONE) continue;
+            var shapeProp = mask.property("ADBE Mask Shape");
+            if (!shapeProp) continue;
+            var shape = shapeProp.valueAtTime(time, false);
+            var expVal = 0;
+            try {
+                var expProp = mask.property("ADBE Mask Offset");
+                if (expProp) expVal = Number(expProp.valueAtTime(time, false)) || 0;
+            } catch (eExp) {}
+            var inv = false;
+            try { inv = !!mask.inverted; } catch (eInv) {}
+            var mBox = arkaGraphMaskShapeBounds(shape, expVal);
+            if (!mBox) continue;
+            if (typeof MaskMode !== "undefined" && mode === MaskMode.INTERSECT) {
+                if (!inv) {
+                    if (!acc) acc = base ? arkaGraphIntersectRects(base, mBox) : mBox;
+                    else acc = arkaGraphIntersectRects(acc, mBox);
+                }
+            } else if (typeof MaskMode !== "undefined" && mode === MaskMode.SUBTRACT) {
+                if (inv) {
+                    if (!acc) acc = base ? arkaGraphIntersectRects(base, mBox) : mBox;
+                    else acc = arkaGraphIntersectRects(acc, mBox);
+                }
+            } else {
+                if (inv) {
+                    sawInvertedAdd = true;
+                } else {
+                    hasAdditive = true;
+                    acc = acc ? arkaGraphUnionRects(acc, mBox) : mBox;
+                }
+            }
+        }
+        if (sawInvertedAdd && !hasAdditive) return null;
+        if (!acc) return null;
+        var clamped = base ? arkaGraphIntersectRects(acc, base) : acc;
+        if (!clamped) return null;
+        var res = {
+            left: clamped.minX,
+            top: clamped.minY,
+            width: clamped.maxX - clamped.minX,
+            height: clamped.maxY - clamped.minY,
+            mode: "mask"
+        };
+        return arkaGraphIsValidRect(res) ? res : null;
+    } catch (eMaskB) {
+        return null;
+    }
+}
+
 function arkaGraphAnchorBounds(layer, time, options) {
     var r = null;
     var mode = "content";
@@ -51,12 +191,16 @@ function arkaGraphAnchorBounds(layer, time, options) {
                 mode = "content";
             }
         }
+        var autoMask = arkaGraphActiveMaskBounds(layer, time, r);
+        if (autoMask) return autoMask;
     } else if (options.bounds === "layer") {
         r = { left: 0, top: 0, width: layer.width, height: layer.height };
         mode = "layer";
     } else {
         r = layer.sourceRectAtTime(time, options.extents);
         mode = "content";
+        var contentMask = arkaGraphActiveMaskBounds(layer, time, r);
+        if (contentMask) return contentMask;
     }
     if (!arkaGraphIsValidRect(r)) {
         throw new Error("No measurable bounds. Try Layer bounds for empty text or a null.");
