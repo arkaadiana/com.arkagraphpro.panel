@@ -51,14 +51,16 @@ module.exports = function runUpdaterTests() {
 
     const cleanNote = updater.formatReleaseNotePreview("## What's New in v4.0.2 - **Icon Tabs** & `UAC`!");
     assert.equal(cleanNote, "What's New in v4.0.2 · Icon Tabs & UAC!");
-    assert.equal(updater.getStartupAction('4.0.4', { tutorialSeen: false, lastSeenVersion: '' }), 'tour');
-    assert.equal(updater.getStartupAction('4.0.4', { tutorialSeen: true, lastSeenVersion: '' }), 'whats_new');
-    assert.equal(updater.getStartupAction('4.0.4', { tutorialSeen: true, lastSeenVersion: '4.0.3' }), 'whats_new');
-    assert.equal(updater.getStartupAction('4.0.4', { tutorialSeen: true, lastSeenVersion: '4.0.4' }), 'none');
-    const wnId = updater.getWhatsNewData('4.0.4', 'id');
-    assert.equal(wnId.version, '4.0.4');
+    assert.equal(updater.getStartupAction('4.0.5', { tutorialSeen: false, lastSeenVersion: '' }), 'tour');
+    assert.equal(updater.getStartupAction('4.0.5', { tutorialSeen: false, lastSeenVersion: '4.0.5' }), 'tour');
+    assert.equal(updater.getStartupAction('4.0.5', { tutorialSeen: true, lastSeenVersion: '' }), 'whats_new');
+    assert.equal(updater.getStartupAction('4.0.5', { tutorialSeen: true, lastSeenVersion: '4.0.4' }), 'whats_new');
+    assert.equal(updater.getStartupAction('4.0.5', { tutorialSeen: true, lastSeenVersion: '4.0.5' }), 'none');
+    const wnId = updater.getWhatsNewData('4.0.5', 'id');
+    assert.equal(wnId.version, '4.0.5');
     assert.ok(wnId.items.length >= 3);
-    checks += 7;
+    assert.ok(updater.getWhatsNewData('3.0.0', 'en').items.length >= 1);
+    checks += 9;
 
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'arkagraph-upd-test-'));
     try {

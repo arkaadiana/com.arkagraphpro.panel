@@ -1,8 +1,8 @@
 {
-  "version": "4.0.4",
-  "tag": "v4.0.4",
+  "version": "4.0.5",
+  "tag": "v4.0.5",
   "publishedAt": "2026-12-30",
-  "notes": "Smart first-run guide trigger, pro What's New modal on version upgrade/migration (EN/ID), and clickable highlights to jump straight into the interactive tour.",
-  "zipUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/v4.0.4/ArkaGraph_Pro_v4.0.4.zip",
-  "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/v4.0.4"
+  "notes": "Fixed Startup Tutorial toggle trigger, added clickable per-version What's New summaries inside Versions, renamed button to What's New, and added a live update progress bar.",
+  "zipUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/v4.0.5/ArkaGraph_Pro_v4.0.5.zip",
+  "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/v4.0.5"
 }

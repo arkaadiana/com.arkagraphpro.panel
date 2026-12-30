@@ -4,7 +4,7 @@
     const AG = root.AG = root.AG || {};
 
     const UPDATE_CONFIG = {
-        fallbackVersion: '4.0.4',
+        fallbackVersion: '4.0.5',
         manifestUrl: 'https://raw.githubusercontent.com/arkaadiana/com.arkagraphpro.panel/pro-features/update-manifest.json',
         releasesApiUrl: 'https://api.github.com/repos/arkaadiana/com.arkagraphpro.panel/releases?per_page=15',
         releasePageUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases',
@@ -17,7 +17,7 @@
         checking: false,
         installing: false,
         progressText: '',
-        localVersion: '4.0.4',
+        localVersion: '4.0.5',
         latest: null,
         history: [],
         historyLoaded: false,
@@ -789,6 +789,7 @@
             '<div class="vault-form">' +
                 '<div class="ag-upd-mode-note" id="ag-upd-mode-note"></div>' +
                 '<div id="ag-upd-versions-list" class="ag-upd-versions-list"></div>' +
+                '<div id="ag-upd-prog-wrap" class="ag-upd-prog-wrap hidden"><div id="ag-upd-prog-fill" class="ag-upd-prog-fill"></div></div>' +
                 '<div class="dialog-message" id="ag-upd-progress"></div>' +
             '</div>' +
             '<div class="dialog-actions ag-upd-footer-actions">' +
@@ -801,6 +802,8 @@
 
         const listEl = document.getElementById('ag-upd-versions-list');
         const progEl = document.getElementById('ag-upd-progress');
+        const progWrap = document.getElementById('ag-upd-prog-wrap');
+        const progFill = document.getElementById('ag-upd-prog-fill');
         const refreshBtn = document.getElementById('ag-upd-refresh');
         const cancelBtn = document.getElementById('ag-upd-cancel');
         const bugBtn = document.getElementById('ag-upd-report-bug');
@@ -821,16 +824,21 @@
             syncUpdateUI();
             progEl.textContent = 'Downloading v' + rel.version + '...';
             progEl.className = 'dialog-message';
+            if (progWrap) progWrap.classList.remove('hidden');
+            if (progFill) progFill.style.width = '4%';
 
             try {
                 const res = await installUpdate(rel, function (prog) {
                     if (!prog) return;
                     if (prog.elevating) {
                         updaterState.progressText = 'Waiting for Windows Admin (UAC)...';
+                        if (progFill) progFill.style.width = '100%';
                     } else if (prog.extracting) {
                         updaterState.progressText = 'Applying v' + rel.version + '...';
+                        if (progFill) progFill.style.width = '96%';
                     } else if (typeof prog.pct === 'number') {
                         updaterState.progressText = 'Downloading v' + rel.version + ': ' + prog.pct + '%';
+                        if (progFill) progFill.style.width = Math.max(4, Math.min(100, prog.pct)) + '%';
                     } else if (prog.receivedBytes) {
                         updaterState.progressText = 'Downloading v' + rel.version + ': ' + (prog.receivedBytes / (1024 * 1024)).toFixed(1) + ' MB';
                     }
@@ -840,6 +848,7 @@
 
                 updaterState.installing = false;
                 updaterState.progressText = '';
+                if (progWrap) progWrap.classList.add('hidden');
                 syncUpdateUI();
 
                 if (res && res.mode === 'in_place') {
@@ -870,6 +879,7 @@
                 cancelBtn.disabled = false;
                 bugBtn.disabled = false;
                 const msg = errUpd && errUpd.message ? errUpd.message : 'Download failed';
+                if (progWrap) progWrap.classList.add('hidden');
                 progEl.textContent = 'Error: ' + msg;
                 progEl.className = 'dialog-message err';
                 renderVersionsList();
@@ -954,6 +964,12 @@
                     actBtn.addEventListener('click', function () { triggerVersionAction(rel, cmp); });
                 }
 
+                left.title = 'Click to view concise changelog for v' + rel.version;
+                left.style.cursor = 'pointer';
+                left.addEventListener('click', function () {
+                    if (updaterState.installing) return;
+                    openWhatsNewModal({ version: rel.version, notes: rel.notes, previewOnly: true, returnToVersions: true });
+                });
                 row.appendChild(left);
                 row.appendChild(actBtn);
                 listEl.appendChild(row);
@@ -992,6 +1008,11 @@
 
     const WHATS_NEW_HIGHLIGHTS = {
         en: {
+            '4.0.5': [
+                { badge: 'FIX', title: 'Startup Tutorial Toggle Fixed', desc: 'Enabling Startup Tutorial in Settings now reliably triggers the tour on next launch.', tourStep: 'headerTools' },
+                { badge: 'NEW', title: 'Per-Version Changelog & Progress Bar', desc: 'Click any version row in Versions to read its concise summary, plus a visual update bar.', tourStep: 'updater' },
+                { badge: 'IMPROVED', title: "Clearer \"What's New\" Button", desc: 'Renamed the Settings button to "What\'s New" so it is easy to find anytime.', tourStep: 'updater' }
+            ],
             '4.0.4': [
                 { badge: 'NEW', title: "What's New Modal on Upgrade", desc: 'Automatically highlights new features after every update or migration.', tourStep: 'updater' },
                 { badge: 'NEW', title: 'Smart First-Run Guide', desc: 'Opens the interactive tour for new installs and What\'s New for upgrading users.', tourStep: 'headerTools' },
@@ -1006,12 +1027,24 @@
                 { badge: 'NEW', title: '1-Click Windows UAC Updates', desc: 'Update & rollback directly inside Program Files installs with zero manual zipping.', tourStep: 'updater' },
                 { badge: 'FIX', title: 'Layer Inspector Fixes', desc: 'Keeps layers selected on remove and clears ghost text preset cards cleanly.', tourStep: 'inspector' }
             ],
+            '4.0.1': [
+                { badge: 'IMPROVED', title: 'Icon-Only Settings Tabs', desc: 'Compact equal-width icon tabs with EN/ID hover tooltips — zero overlap on narrow panels.', tourStep: null },
+                { badge: 'FIX', title: 'Rollback History Auto-Load', desc: 'Opening Versions now automatically fetches full GitHub release history.', tourStep: 'updater' }
+            ],
             '4.0.0': [
                 { badge: 'NEW', title: '3D Device Mockups (Advanced 3D)', desc: 'Pro Phone, Ultrabook 14 (hinge angle), Studio Display & Retro CRT TV rigs.', tourStep: 'mockups' },
                 { badge: 'NEW', title: 'Adaptive Glass Glare & Auto-Fit', desc: 'Dynamic 360-safe reflection and Selected -> Screen (Fill/Fit/Scale) auto-fit.', tourStep: 'mockups' }
+            ],
+            '3.0.0': [
+                { badge: 'NEW', title: 'Studio, Vault, Icons & SFX Hub', desc: 'Initial Pro v3.0 release with Precomps Vault, Lucide/Iconify Vector Icons, and SFX browser.', tourStep: 'vault' }
             ]
         },
         id: {
+            '4.0.5': [
+                { badge: 'FIX', title: 'Toggle Startup Tutorial Diperbaiki', desc: 'Mengaktifkan Startup Tutorial di Pengaturan kini benar-benar memicu tur saat buka ulang.', tourStep: 'headerTools' },
+                { badge: 'NEW', title: 'Ringkasan Changelog & Progress Bar', desc: 'Klik baris versi mana pun di Versions untuk baca ringkasannya + bar progres update.', tourStep: 'updater' },
+                { badge: 'IMPROVED', title: "Tombol \"What's New\" Lebih Jelas", desc: 'Label tombol di Pengaturan diubah menjadi "What\'s New" agar mudah dibuka ulang kapan saja.', tourStep: 'updater' }
+            ],
             '4.0.4': [
                 { badge: 'NEW', title: 'Modal What\'s New Saat Upgrade', desc: 'Otomatis menampilkan ringkasan fitur baru setiap selesai update atau migrasi versi.', tourStep: 'updater' },
                 { badge: 'NEW', title: 'Trigger Panduan Pintar', desc: 'Install baru langsung membuka tur interaktif; user lama melihat What\'s New sekali per versi.', tourStep: 'headerTools' },
@@ -1026,9 +1059,16 @@
                 { badge: 'NEW', title: 'Update 1-Klik via Windows UAC', desc: 'Update & rollback langsung dari panel meski terpasang di Program Files.', tourStep: 'updater' },
                 { badge: 'FIX', title: 'Perbaikan Layer Inspector', desc: 'Layer tetap terseleksi saat Remove dan ghost card text preset terhapus bersih.', tourStep: 'inspector' }
             ],
+            '4.0.1': [
+                { badge: 'IMPROVED', title: 'Tab Pengaturan Icon-Only', desc: 'Ikon lebar sama rata dengan tooltip hover EN/ID tanpa overlap di panel sempit.', tourStep: null },
+                { badge: 'FIX', title: 'Auto-Load Riwayat Rollback', desc: 'Membuka Versions langsung memuat seluruh riwayat rilis GitHub secara otomatis.', tourStep: 'updater' }
+            ],
             '4.0.0': [
                 { badge: 'NEW', title: 'Mockup 3D (Advanced 3D GLB)', desc: 'Pro Phone, Ultrabook 14 (engsel), Studio Display & Retro CRT TV siap pakai.', tourStep: 'mockups' },
                 { badge: 'NEW', title: 'Adaptive Glare & Auto-Fit Layer', desc: 'Pantulan kaca adaptif 360 derajat dan Selected -> Screen (Fill/Fit/Scale).', tourStep: 'mockups' }
+            ],
+            '3.0.0': [
+                { badge: 'NEW', title: 'Hub Studio, Vault, Icons & SFX', desc: 'Rilis awal Pro v3.0 dengan Precomps Vault, ikon vektor Lucide/Iconify & browser SFX.', tourStep: 'vault' }
             ]
         }
     };
@@ -1045,10 +1085,10 @@
         const cur = normalizeVersion(localVer || UPDATE_CONFIG.fallbackVersion);
         const lastSeen = normalizeVersion(feat.lastSeenVersion || '');
         const tutSeen = feat.tutorialSeen === true;
-        if (!lastSeen) {
-            return tutSeen ? 'whats_new' : 'tour';
+        if (!tutSeen) {
+            return 'tour';
         }
-        if (compareSemver(cur, lastSeen) > 0) {
+        if (!lastSeen || compareSemver(cur, lastSeen) > 0) {
             return 'whats_new';
         }
         return 'none';
@@ -1064,16 +1104,18 @@
         }
     }
 
-    function getWhatsNewData(version, langOverride) {
+    function getWhatsNewData(version, langOverride, notesOverride) {
         const ver = normalizeVersion(version || updaterState.localVersion || getLocalVersion());
         const lang = (langOverride === 'id' || langOverride === 'en') ? langOverride : getUiLang();
         const table = WHATS_NEW_HIGHLIGHTS[lang] || WHATS_NEW_HIGHLIGHTS.en;
         if (table[ver]) {
             return { version: ver, lang: lang, items: table[ver].slice() };
         }
-        const fallbackNotes = updaterState.latest && normalizeVersion(updaterState.latest.version) === ver
-            ? formatReleaseNotePreview(updaterState.latest.notes)
-            : '';
+        const fallbackNotes = notesOverride
+            ? formatReleaseNotePreview(notesOverride)
+            : (updaterState.latest && normalizeVersion(updaterState.latest.version) === ver
+                ? formatReleaseNotePreview(updaterState.latest.notes)
+                : '');
         return {
             version: ver,
             lang: lang,
@@ -1109,7 +1151,9 @@
         const isId = lang === 'id';
         const localVer = normalizeVersion((opts && opts.version) || updaterState.localVersion || getLocalVersion());
         const prevVer = normalizeVersion((opts && opts.previousVersion) || '');
-        const data = getWhatsNewData(localVer, lang);
+        const previewOnly = !!(opts && opts.previewOnly);
+        const returnToVersions = !!(opts && opts.returnToVersions);
+        const data = getWhatsNewData(localVer, lang, opts && opts.notes);
         const closeIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 
         const fromText = prevVer && compareSemver(localVer, prevVer) > 0
@@ -1131,9 +1175,9 @@
                 '<div id="ag-wn-list" class="ag-wn-list"></div>' +
             '</div>' +
             '<div class="dialog-actions ag-upd-footer-actions">' +
-                '<button id="ag-wn-changelog" class="dialog-btn ghost" type="button">' + (isId ? 'Changelog' : 'Changelog') + '</button>' +
+                '<button id="ag-wn-changelog" class="dialog-btn ghost" type="button">Changelog</button>' +
                 '<button id="ag-wn-tour" class="dialog-btn ghost" type="button">' + (isId ? 'Tur Cepat' : 'Quick Tour') + '</button>' +
-                '<button id="ag-wn-ok" class="dialog-btn primary" type="button">' + (isId ? 'Mengerti' : 'Got it') + '</button>' +
+                '<button id="ag-wn-ok" class="dialog-btn primary" type="button">' + (returnToVersions ? (isId ? 'Kembali' : 'Back') : (isId ? 'Mengerti' : 'Got it')) + '</button>' +
             '</div>';
 
         const listEl = document.getElementById('ag-wn-list');
@@ -1162,7 +1206,7 @@
             if (item.tourStep) {
                 card.title = isId ? 'Klik untuk lihat di tur interaktif' : 'Click to highlight in interactive tour';
                 card.addEventListener('click', function () {
-                    stampLastSeenVersion(localVer);
+                    if (!previewOnly) stampLastSeenVersion(localVer);
                     backdrop.classList.add('hidden');
                     dialog.innerHTML = '';
                     if (AG.tutorial && typeof AG.tutorial.open === 'function') {
@@ -1174,21 +1218,33 @@
         });
 
         function dismiss() {
-            stampLastSeenVersion(localVer);
+            if (!previewOnly) stampLastSeenVersion(localVer);
+            if (returnToVersions) {
+                openUpdateModal();
+                return;
+            }
             backdrop.classList.add('hidden');
             dialog.innerHTML = '';
         }
 
-        document.getElementById('ag-wn-close').onclick = dismiss;
+        document.getElementById('ag-wn-close').onclick = function () {
+            if (!previewOnly) stampLastSeenVersion(localVer);
+            backdrop.classList.add('hidden');
+            dialog.innerHTML = '';
+        };
         document.getElementById('ag-wn-ok').onclick = dismiss;
         backdrop.onclick = function (e) {
-            if (e.target === backdrop) dismiss();
+            if (e.target === backdrop) {
+                if (!previewOnly) stampLastSeenVersion(localVer);
+                backdrop.classList.add('hidden');
+                dialog.innerHTML = '';
+            }
         };
         document.getElementById('ag-wn-changelog').onclick = function () {
             openExternal(UPDATE_CONFIG.releasePageUrl + '/tag/v' + data.version);
         };
         document.getElementById('ag-wn-tour').onclick = function () {
-            stampLastSeenVersion(localVer);
+            if (!previewOnly) stampLastSeenVersion(localVer);
             backdrop.classList.add('hidden');
             dialog.innerHTML = '';
             if (AG.tutorial && typeof AG.tutorial.open === 'function') {
@@ -1196,7 +1252,7 @@
             }
         };
 
-        stampLastSeenVersion(localVer);
+        if (!previewOnly) stampLastSeenVersion(localVer);
         backdrop.classList.remove('hidden');
     }
 
