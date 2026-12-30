@@ -1,8 +1,8 @@
 {
-  "version": "4.0.0",
-  "tag": "v4.0.0",
+  "version": "4.0.1",
+  "tag": "v4.0.1",
   "publishedAt": "2026-12-30",
-  "notes": "ArkaGraph Pro v4.0.0 — 3D Device Mockups (Pro Phone, Ultrabook 14, Studio Display, Retro CRT TV), Adaptive Glass Glare, Lite/Full/Custom presets, Selected -> Screen auto-fit, Vault Hub, SFX Packs, Layer Inspector & Auto-Updater.",
-  "zipUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/v4.0.0/ArkaGraph_Pro_v4.0.0.zip",
-  "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/v4.0.0"
+  "notes": "Settings tabs converted to compact icon-only tabs with hover tooltips (no overlap on narrow panels), plus automatic full release history loading in Updates & Version Rollback.",
+  "zipUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/v4.0.1/ArkaGraph_Pro_v4.0.1.zip",
+  "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/v4.0.1"
 }

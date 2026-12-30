@@ -8149,7 +8149,8 @@ body {
 }
 
 .main-view-tab[data-nav-tip]::before,
-#anchor-subtabs .seg-btn[data-nav-tip]::before {
+#anchor-subtabs .seg-btn[data-nav-tip]::before,
+#settings-tab-bar .seg-btn[data-nav-tip]::before {
     content: attr(data-nav-tip);
     position: absolute;
     left: 50%;
@@ -8175,7 +8176,9 @@ body {
 .main-view-tab[data-nav-tip]:hover::before,
 .main-view-tab[data-nav-tip]:focus-visible::before,
 #anchor-subtabs .seg-btn[data-nav-tip]:hover::before,
-#anchor-subtabs .seg-btn[data-nav-tip]:focus-visible::before {
+#anchor-subtabs .seg-btn[data-nav-tip]:focus-visible::before,
+#settings-tab-bar .seg-btn[data-nav-tip]:hover::before,
+#settings-tab-bar .seg-btn[data-nav-tip]:focus-visible::before {
     opacity: 1;
     transform: translate(-50%, 0);
 }
@@ -8849,15 +8852,27 @@ body {
     height: auto;
     padding: 3px;
     border-radius: 8px;
+    overflow: visible;
+    position: relative;
+    z-index: 5;
 }
 
 #settings-tab-bar .seg-btn {
-    flex: 1 1 auto;
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
     height: 30px;
     min-height: 30px;
-    padding: 0 4px;
-    font-size: 10px;
+    padding: 0;
     border-radius: 6px;
+}
+
+#settings-tab-bar .seg-btn svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+    pointer-events: none;
+    flex-shrink: 0;
 }
 
 input[type="range"],

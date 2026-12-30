@@ -119,26 +119,30 @@ Jalankan urutan ini setiap kali merilis versi baru (minor maupun major):
 
 | Aspek | Mode Dev (Lokal) | Mode Production (ZIP / ZXP) |
 | --- | --- | --- |
+| `ExtensionBundleId` / `Id` | `com.arkagraph.panel.dev` | `com.arkagraph.panel` |
 | `<MainPath>` di `CSXS/manifest.xml` | `./src/index.html` | `./dist/index.html` |
 | `<Menu>` di `CSXS/manifest.xml` | `ArkaGraph Dev` | `ArkaGraph` |
 | Kode JS yang dimuat | File sumber modular di `src/` | `dist/bundle.js` (ter-obfuscate) |
 | Asset `ffx`, `icons`, `previews`, `mockups` | `src/assets/` | `dist/assets/` (1 salinan saja) |
 | Folder `src/`, `tests/`, `.git/`, `.env` | Ada di workspace | **Tidak** disertakan di paket |
 
+> Karena ID berbeda (`com.arkagraph.panel.dev` vs `com.arkagraph.panel`), Anda bisa menjalankan **`ArkaGraph Dev`** dan **`ArkaGraph`** (hasil install `.zxp`) secara berdampingan di After Effects tanpa bentrok.
+
 > File `host/audio/audio-sync.jsx` dan `host/text/text-effects.jsx` sudah otomatis fallback dari `/src/assets/` → `/dist/assets/` → `/assets/`. File `src/mockups/manifest.js` juga sudah otomatis mencari `dist/assets/mockups/`.
 
 ### Cara Kerja Otomatis (Direkomendasikan)
 
-Di dalam repo Git, **`CSXS/manifest.xml` selalu tetap di mode Dev** (`./src/index.html` dan `ArkaGraph Dev`):
-- Saat Anda coding di AE, panel langsung membaca `src/` dan bisa di-refresh cepat dengan **`Ctrl+R`**.
+Di dalam repo Git, **`CSXS/manifest.xml` selalu tetap di mode Dev** (`com.arkagraph.panel.dev`, `./src/index.html`, `ArkaGraph Dev`):
+- Saat Anda coding di AE, panel **`ArkaGraph Dev`** langsung membaca `src/` dan bisa di-refresh cepat dengan **`Ctrl+R`**.
 - Saat Anda menjalankan `npm run pack:release` atau `npm run pack:zxp`:
   1. Script mem-build ulang `dist/` dari `src/` via `build.js`.
   2. Script menyalin file production ke folder staging sementara (`release/stage_*` atau `zxp/stage_*`).
   3. Script **mem-patch `CSXS/manifest.xml` hanya di folder staging** menjadi:
+     - `ExtensionBundleId="com.arkagraph.panel"` & `<Extension Id="com.arkagraph.panel">`
      - `<MainPath>./dist/index.html</MainPath>`
      - `<Menu>ArkaGraph</Menu>`
      - Versi sesuai `package.json`
-  4. Folder staging dikemas & di-sign lalu dihapus otomatis.
+  4. Script memvalidasi tidak ada sisa ID `.dev` maupun `ArkaGraph Dev`, lalu mengemas & menandatangani paket.
 - Jadi Anda **tidak perlu** bolak-balik mengedit `CSXS/manifest.xml` secara manual dan tidak ada risiko lupa mengembalikan mode Dev/Production saat commit.
 
 ```mermaid

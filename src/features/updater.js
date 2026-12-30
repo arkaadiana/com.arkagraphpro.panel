@@ -4,7 +4,7 @@
     const AG = root.AG = root.AG || {};
 
     const UPDATE_CONFIG = {
-        fallbackVersion: '4.0.0',
+        fallbackVersion: '4.0.1',
         manifestUrl: 'https://raw.githubusercontent.com/arkaadiana/com.arkagraphpro.panel/pro-features/update-manifest.json',
         releasesApiUrl: 'https://api.github.com/repos/arkaadiana/com.arkagraphpro.panel/releases?per_page=15',
         releasePageUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases',
@@ -17,9 +17,10 @@
         checking: false,
         installing: false,
         progressText: '',
-        localVersion: '4.0.0',
+        localVersion: '4.0.1',
         latest: null,
         history: [],
+        historyLoaded: false,
         hasUpdate: false,
         error: '',
         lastCheckedAt: 0
@@ -431,6 +432,7 @@
                 try {
                     const releases = await httpGetJson(node, UPDATE_CONFIG.releasesApiUrl, 4);
                     history = getReleaseHistory(releases);
+                    updaterState.historyLoaded = true;
                     if (history.length > 0 && (!candidate || compareSemver(history[0].version, candidate.version) > 0)) {
                         candidate = history[0];
                     }
@@ -860,7 +862,7 @@
         renderVersionsList();
         backdrop.classList.remove('hidden');
 
-        if (!updaterState.history || updaterState.history.length === 0) {
+        if (!updaterState.historyLoaded) {
             checkForUpdates({ silent: true, includeHistory: true }).then(function () {
                 if (!backdrop.classList.contains('hidden')) {
                     renderVersionsList();

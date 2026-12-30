@@ -50,8 +50,11 @@ function copySafe(stageDir, srcRel, destRel) {
 function patchManifest(csxsPath) {
     let xml = fs.readFileSync(csxsPath, 'utf8');
     xml = xml
+        .replace(/ExtensionBundleId="[^"]*"/, 'ExtensionBundleId="com.arkagraph.panel"')
+        .replace(/ExtensionBundleName="[^"]*"/, 'ExtensionBundleName="ArkaGraph"')
         .replace(/ExtensionBundleVersion="[^"]*"/, 'ExtensionBundleVersion="' + version + '"')
-        .replace(/(<Extension\s+Id="com\.arkagraph\.panel"\s+Version=")[^"]*(")/, '$1' + version + '$2')
+        .replace(/(<Extension\s+Id=")[^"]*("\s+Version=")[^"]*(")/, '$1com.arkagraph.panel$2' + version + '$3')
+        .replace(/(<Extension\s+Id=")[^"]*(">)/, '$1com.arkagraph.panel$2')
         .replace(/<!--[\s\S]*?Toggle MainPath[\s\S]*?-->\s*/i, '')
         .replace(/<MainPath>[^<]*<\/MainPath>/, '<MainPath>./dist/index.html</MainPath>')
         .replace(/<!--\s*<MainPath>\.\/dist\/index\.html<\/MainPath>\s*-->\s*/i, '')
@@ -142,6 +145,12 @@ function verifyStaging(stageDir) {
         throw new Error('Missing required staging files: ' + missing.join(', '));
     }
     const manifestText = fs.readFileSync(path.join(stageDir, 'CSXS', 'manifest.xml'), 'utf8');
+    if (manifestText.indexOf('ExtensionBundleId="com.arkagraph.panel"') === -1) {
+        throw new Error('Patched manifest.xml ExtensionBundleId is not production com.arkagraph.panel');
+    }
+    if (manifestText.indexOf('.dev"') !== -1 || manifestText.indexOf('ArkaGraph Dev') !== -1) {
+        throw new Error('Patched manifest.xml still contains dev ID or dev menu title');
+    }
     if (manifestText.indexOf('<MainPath>./dist/index.html</MainPath>') === -1) {
         throw new Error('Patched manifest.xml is not pointing to ./dist/index.html');
     }

@@ -560,11 +560,21 @@
 
         setText('settings-dialog-title', d.settings.title, true);
         setText('#settings-dialog .dialog-description', d.settings.desc);
-        setText('#settings-tab-bar .seg-btn[data-settings-tab="tools"]', d.settings.tabTools);
-        setText('#settings-tab-bar .seg-btn[data-settings-tab="theme"]', d.settings.tabTheme);
-        setText('#settings-tab-bar .seg-btn[data-settings-tab="background"]', d.settings.tabBg);
-        setText('#settings-tab-bar .seg-btn[data-settings-tab="shortcuts"]', d.settings.tabShortcuts);
-        setText('#settings-tab-bar .seg-btn[data-settings-tab="guide"]', d.settings.tabGuide);
+        const settingsTabLabels = [
+            ['tools', d.settings.tabTools],
+            ['theme', d.settings.tabTheme],
+            ['background', d.settings.tabBg],
+            ['shortcuts', d.settings.tabShortcuts],
+            ['guide', d.settings.tabGuide]
+        ];
+        settingsTabLabels.forEach(function (entry) {
+            const btn = document.querySelector('#settings-tab-bar .seg-btn[data-settings-tab="' + entry[0] + '"]');
+            if (btn) {
+                btn.setAttribute('data-nav-tip', entry[1]);
+                btn.setAttribute('title', entry[1]);
+                btn.setAttribute('aria-label', entry[1]);
+            }
+        });
         setText('settings-guide-title', d.settings.guideTitle, true);
         setText('btn-guide-full-tour', d.settings.guideFullTour, true);
         setText('settings-guide-hint', d.settings.guideHint, true);

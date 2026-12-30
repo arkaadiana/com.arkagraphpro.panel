@@ -1390,7 +1390,7 @@
             <div>
                 <div class="settings-title-row">
                     <div id="settings-dialog-title" class="dialog-title">Settings</div>
-                    <span class="settings-version-pill">v4.0.0</span>
+                    <span class="settings-version-pill">v4.0.1</span>
                 </div>
                 <div class="dialog-description">Configure tools, appearance, and keybinds.</div>
             </div>
@@ -1404,12 +1404,22 @@
                 <button type="button" id="settings-global-search-clear" class="ag-search-clear hidden" aria-label="Clear search">&times;</button>
             </div>
         </div>
-        <div class="seg-ctrl" id="settings-tab-bar">
-            <button type="button" class="seg-btn active" data-settings-tab="tools">Tools</button>
-            <button type="button" class="seg-btn" data-settings-tab="theme">Theme</button>
-            <button type="button" class="seg-btn" data-settings-tab="background">Background</button>
-            <button type="button" class="seg-btn" data-settings-tab="shortcuts">Shortcuts</button>
-            <button type="button" class="seg-btn" data-settings-tab="guide">Guide</button>
+        <div class="seg-ctrl" id="settings-tab-bar" role="tablist" aria-label="Settings sections">
+            <button type="button" class="seg-btn active" data-settings-tab="tools" data-nav-tip="Tools" title="Tools" aria-label="Tools">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            </button>
+            <button type="button" class="seg-btn" data-settings-tab="theme" data-nav-tip="Theme" title="Theme" aria-label="Theme">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".75" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".75" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".75" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".75" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+            </button>
+            <button type="button" class="seg-btn" data-settings-tab="background" data-nav-tip="Background" title="Background" aria-label="Background">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </button>
+            <button type="button" class="seg-btn" data-settings-tab="shortcuts" data-nav-tip="Shortcuts" title="Shortcuts" aria-label="Shortcuts">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2" ry="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
+            </button>
+            <button type="button" class="seg-btn" data-settings-tab="guide" data-nav-tip="Guide" title="Guide" aria-label="Guide">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            </button>
         </div>
 
         <div class="settings-scroll-body">
@@ -1495,7 +1505,7 @@
                     <div id="settings-update-row" class="settings-row-control settings-tutorial-row">
                         <div class="settings-toggle-copy">
                             <span id="setting-update-label" class="settings-toggle-label">Extension Updates</span>
-                            <span id="settings-update-status" class="settings-toggle-text">Installed version v4.0.0</span>
+                            <span id="settings-update-status" class="settings-toggle-text">Installed version v4.0.1</span>
                         </div>
                         <div class="settings-update-actions">
                             <button type="button" id="btn-open-versions" class="btn-secondary settings-tut-btn" title="View release history or rollback version">Versions</button>
