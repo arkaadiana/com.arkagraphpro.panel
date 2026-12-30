@@ -31,7 +31,7 @@
     }
 
     function setHub(hubName, skipSave) {
-        const nextHub = (hubName === 'icons' || hubName === 'sfx') ? hubName : 'precomps';
+        const nextHub = (hubName === 'icons' || hubName === 'sfx' || hubName === 'mockups') ? hubName : 'precomps';
         if (AG.state) AG.state.activeVaultHub = nextHub;
 
         if (!skipSave) {
@@ -49,9 +49,11 @@
         const prePane = (AG.dom && AG.dom.vaultPrecompsPane) || document.getElementById('vault-pane-precomps');
         const iconsPane = (AG.dom && AG.dom.vaultIconsPane) || document.getElementById('vault-pane-icons');
         const sfxPane = (AG.dom && AG.dom.vaultSfxPane) || document.getElementById('vault-pane-sfx');
+        const mockupsPane = (AG.dom && AG.dom.vaultMockupsPane) || document.getElementById('vault-pane-mockups');
         if (prePane) prePane.classList.toggle('hidden', nextHub !== 'precomps');
         if (iconsPane) iconsPane.classList.toggle('hidden', nextHub !== 'icons');
         if (sfxPane) sfxPane.classList.toggle('hidden', nextHub !== 'sfx');
+        if (mockupsPane) mockupsPane.classList.toggle('hidden', nextHub !== 'mockups');
 
         if (nextHub !== 'sfx' && AG.sfx && typeof AG.sfx.stopPlayback === 'function') {
             AG.sfx.stopPlayback();
@@ -61,6 +63,8 @@
             if (AG.icons && typeof AG.icons.onEnterView === 'function') AG.icons.onEnterView();
         } else if (nextHub === 'sfx') {
             if (AG.sfx && typeof AG.sfx.onEnterView === 'function') AG.sfx.onEnterView();
+        } else if (nextHub === 'mockups') {
+            if (AG.mockups && typeof AG.mockups.onEnterView === 'function') AG.mockups.onEnterView();
         } else {
             if (!vaultState.loadedOnce) refresh();
             else renderView();

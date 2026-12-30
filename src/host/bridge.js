@@ -85,6 +85,10 @@
                                 path.join(extRoot, 'host', 'core', 'json.jsx'),
                                 path.join(extRoot, 'host', 'sfx', 'import.jsx')
                             ],
+                            arkaMockupsCreateRig: [
+                                path.join(extRoot, 'host', 'core', 'json.jsx'),
+                                path.join(extRoot, 'host', 'mockups', 'create.jsx')
+                            ],
                             arkaGraphInspectSelectedLayer: [
                                 path.join(extRoot, 'host', 'core', 'json.jsx'),
                                 path.join(extRoot, 'host', 'core', 'layer-inspector.jsx')
@@ -622,4 +626,5 @@
     AG.host.selectVaultFolder = function (promptText) { return evalHostScript(AG.hostMethods.selectVaultFolder, promptText || ''); };
     AG.host.createIconLayer = function (payload) { return evalHostScript(AG.hostMethods.createIconLayer, JSON.stringify(payload || {})); };
     AG.host.importSfxAudio = function (payload) { return evalHostScript(AG.hostMethods.importSfxAudio, JSON.stringify(payload || {})); };
+    AG.host.createMockupRig = function (payload) { return evalHostScript(AG.hostMethods.createMockupRig, JSON.stringify(payload || {})); };
 })();

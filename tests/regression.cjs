@@ -386,6 +386,7 @@ checks += require('./typewriter.cjs')();
 checks += require('./vault.cjs')();
 checks += require('./sfx.cjs')();
 checks += require('./updater.cjs')();
+checks += require('./mockups.cjs')();
 Promise.resolve(require('./icons.cjs')()).then(function (iconChecks) {
     checks += iconChecks;
     console.log('PASS: ' + checks + ' numeric parity and compatibility checks');

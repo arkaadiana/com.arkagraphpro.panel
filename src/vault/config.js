@@ -48,7 +48,7 @@
         if (typeof raw.autoConsolidate === 'boolean') merged.autoConsolidate = raw.autoConsolidate;
         if (typeof raw.autoFit === 'boolean') merged.autoFit = raw.autoFit;
         if (raw.captureMode === 'midpoint' || raw.captureMode === 'current') merged.captureMode = raw.captureMode;
-        if (raw.lastHub === 'precomps' || raw.lastHub === 'icons' || raw.lastHub === 'sfx') merged.lastHub = raw.lastHub;
+        if (raw.lastHub === 'precomps' || raw.lastHub === 'icons' || raw.lastHub === 'sfx' || raw.lastHub === 'mockups') merged.lastHub = raw.lastHub;
         if (Array.isArray(raw.favorites)) {
             merged.favorites = raw.favorites.filter(function (id) { return typeof id === 'string' && id; });
         }

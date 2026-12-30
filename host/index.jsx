@@ -29,6 +29,7 @@
 //@include "vault/import.jsx"
 //@include "icons/create.jsx"
 //@include "sfx/import.jsx"
+//@include "mockups/create.jsx"
 
 (function() {
     try {
@@ -65,7 +66,8 @@
                 "vault/save.jsx",
                 "vault/import.jsx",
                 "icons/create.jsx",
-                "sfx/import.jsx"
+                "sfx/import.jsx",
+                "mockups/create.jsx"
             ];
             for (var i = 0; i < files.length; i++) {
                 var f = new File(hostDir.fsName + "/" + files[i]);

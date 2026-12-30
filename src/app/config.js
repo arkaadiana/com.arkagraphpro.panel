@@ -34,6 +34,7 @@
         selectVaultFolder: 'arkaVaultSelectFolder',
         createIconLayer: 'arkaIconsCreateShapeLayer',
         importSfxAudio: 'arkaSfxImportAudio',
+        createMockupRig: 'arkaMockupsCreateRig',
         inspectLayer: 'arkaGraphInspectSelectedLayer',
         inspectAction: 'arkaGraphInspectAction'
     };

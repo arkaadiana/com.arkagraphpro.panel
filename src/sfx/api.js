@@ -3,7 +3,7 @@
 
     const OPENVERSE_ENDPOINT = 'https://api.openverse.org/v1/audio/';
     const SOUNDZA_SAMPLES_ENDPOINT = 'https://api.soundza.com/v1/sounds/samples';
-    const USER_AGENT = 'ArkaGraph/3.0 (After Effects CEP)';
+    const USER_AGENT = 'ArkaGraph/4.0 (After Effects CEP)';
     const TIMEOUT_MS = 8000;
     const DISK_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
     const ALLOWED_EXTS = { wav: true, mp3: true, aif: true, aiff: true, m4a: true };

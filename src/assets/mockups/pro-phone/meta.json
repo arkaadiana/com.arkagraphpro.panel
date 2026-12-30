@@ -1,0 +1,32 @@
+{
+  "screenWidthPx": 1440,
+  "screenHeightPx": 3120,
+  "screenPhysicalSizeMeters": {
+    "width": 0.067,
+    "height": 0.14516666666666667
+  },
+  "screenCenterMeters": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "screenTiltDegX": 0.0,
+  "screenRecessMeters": 0.0017,
+  "bodySizeMeters": {
+    "width": 0.072,
+    "depth": 0.0082,
+    "height": 0.15
+  },
+  "screenCornerRadiusMeters": 0.0084,
+  "screenObject": "SCREEN_BACKPLATE",
+  "screenUV": "U left to right, V bottom to top when seen from -Y",
+  "bodyDepthExcludesCameraBump": true,
+  "branded": false,
+  "triangleCount": 16882,
+  "deviceId": "pro-phone",
+  "coordinateSystem": {
+    "metadata": "Blender: metres, front -Y, up +Z; origin at screen centre",
+    "glb": "glTF: metres, front +Z, up +Y; root at screen centre",
+    "blenderToGltf": "(x, y, z) -> (x, z, -y)"
+  }
+}

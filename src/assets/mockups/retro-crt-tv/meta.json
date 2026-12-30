@@ -1,0 +1,32 @@
+{
+  "screenWidthPx": 1280,
+  "screenHeightPx": 960,
+  "screenPhysicalSizeMeters": {
+    "width": 0.28448,
+    "height": 0.21336
+  },
+  "screenCenterMeters": [
+    -0.031,
+    -0.1503,
+    0.16068
+  ],
+  "screenTiltDegX": 0.0,
+  "screenRecessMeters": 0.0017,
+  "bodySizeMeters": {
+    "width": 0.41848,
+    "depth": 0.33,
+    "height": 0.30336
+  },
+  "screenCornerRadiusMeters": 0.018,
+  "screenObject": "SCREEN_BACKPLATE",
+  "screenUV": "U left to right, V bottom to top when seen from -Y",
+  "originConvention": "Bottom-center of cabinet feet footprint resting on Z=0, front -Y, up +Z",
+  "branded": false,
+  "triangleCount": 15430,
+  "deviceId": "retro-crt-tv",
+  "coordinateSystem": {
+    "metadata": "Blender: metres, front -Y, up +Z; origin at screen centre",
+    "glb": "glTF: metres, front +Z, up +Y; root at screen centre",
+    "blenderToGltf": "(x, y, z) -> (x, z, -y)"
+  }
+}

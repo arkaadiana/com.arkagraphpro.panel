@@ -77,7 +77,7 @@ module.exports = function runUpdaterTests() {
     assert.ok(html.includes('id="btn-install-update"'));
     assert.ok(html.includes('id="btn-settings-report-bug"'));
     assert.ok(html.includes('src="features/updater.js"'));
-    assert.ok(JSON.parse(read('update-manifest.json')).version === '3.0.0');
+    assert.equal(JSON.parse(read('update-manifest.json')).version, JSON.parse(read('package.json')).version, 'update-manifest.json matches package.json version');
 
     checks += 21;
     return checks;

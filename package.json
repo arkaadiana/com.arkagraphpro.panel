@@ -1,12 +1,13 @@
 {
   "name": "com.arkagraph.panel",
-  "version": "3.0.0",
-  "description": "",
+  "version": "4.0.0",
+  "description": "ArkaGraph Pro v4.0.0 — Motion Curves, Text Suite, Shake FX, Studio, Asset Vault (Precomps, Icons, SFX & 3D Mockups), Layer Inspector & Auto-Updater for Adobe After Effects.",
   "main": "index.js",
   "scripts": {
     "test": "node tests/regression.cjs",
     "build": "node build.js",
     "pack:release": "node scripts/build-release.cjs",
+    "pack:zxp": "node scripts/build-zxp.cjs",
     "sync:icons": "node scripts/sync-icons.cjs"
   },
   "keywords": [],

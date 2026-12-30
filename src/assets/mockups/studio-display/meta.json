@@ -1,0 +1,37 @@
+{
+  "screenWidthPx": 5120,
+  "screenHeightPx": 2880,
+  "screenPhysicalSizeMeters": {
+    "width": 0.597727,
+    "height": 0.336221
+  },
+  "screenCenterMeters": [
+    0.0,
+    -0.0123,
+    0.296611
+  ],
+  "screenTiltDegX": 0.0,
+  "screenRecessMeters": 0.0017,
+  "bodySizeMeters": {
+    "width": 0.624727,
+    "depth": 0.028,
+    "height": 0.363221
+  },
+  "standFootprintMeters": {
+    "width": 0.192,
+    "depth": 0.172
+  },
+  "totalHeightMeters": 0.478221,
+  "screenCornerRadiusMeters": 0.0016,
+  "screenObject": "SCREEN_BACKPLATE",
+  "screenUV": "U left to right, V bottom to top when seen from -Y",
+  "originConvention": "Bottom-center of stand footprint resting on Z=0, front -Y, up +Z",
+  "branded": false,
+  "triangleCount": 9654,
+  "deviceId": "studio-display",
+  "coordinateSystem": {
+    "metadata": "Blender: metres, front -Y, up +Z; origin at screen centre",
+    "glb": "glTF: metres, front +Z, up +Y; root at screen centre",
+    "blenderToGltf": "(x, y, z) -> (x, z, -y)"
+  }
+}

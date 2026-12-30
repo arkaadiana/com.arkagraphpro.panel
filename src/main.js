@@ -85,6 +85,7 @@
             safeInit(function () { if (AG.vault && typeof AG.vault.init === 'function') AG.vault.init(); });
             safeInit(function () { if (AG.icons && typeof AG.icons.init === 'function') AG.icons.init(); });
             safeInit(function () { if (AG.sfx && typeof AG.sfx.init === 'function') AG.sfx.init(); });
+            safeInit(function () { if (AG.mockups && typeof AG.mockups.init === 'function') AG.mockups.init(); });
             safeInit(function () { AG.setSliderValue('bake-steps', AG.state.bakeSteps); });
             safeInit(function () { AG.syncLoopInputs(); });
             safeInit(function () { AG.refreshApplyButton(); });

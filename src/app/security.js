@@ -21,7 +21,7 @@
         wrap.innerHTML = `
             <div style="display: flex; align-items: center; gap: 6px; width: 100%;">
                 <div id="logo" data-sig="${signature}">${logoContent}</div>
-                <span id="version">v3.0</span>
+                <span id="version">v4.0</span>
             </div>
         `;
 

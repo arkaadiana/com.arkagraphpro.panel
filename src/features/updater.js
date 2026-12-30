@@ -4,7 +4,7 @@
     const AG = root.AG = root.AG || {};
 
     const UPDATE_CONFIG = {
-        fallbackVersion: '3.0.0',
+        fallbackVersion: '4.0.0',
         manifestUrl: 'https://raw.githubusercontent.com/arkaadiana/com.arkagraphpro.panel/pro-features/update-manifest.json',
         releasesApiUrl: 'https://api.github.com/repos/arkaadiana/com.arkagraphpro.panel/releases?per_page=15',
         releasePageUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases',
@@ -17,7 +17,7 @@
         checking: false,
         installing: false,
         progressText: '',
-        localVersion: '3.0.0',
+        localVersion: '4.0.0',
         latest: null,
         history: [],
         hasUpdate: false,
@@ -140,7 +140,7 @@
             const client = url.indexOf('https://') === 0 ? node.https : node.http;
             const req = client.get(url, {
                 headers: {
-                    'User-Agent': 'ArkaGraph/3.0 (After Effects CEP)',
+                    'User-Agent': 'ArkaGraph/4.0 (After Effects CEP)',
                     'Accept': 'application/json'
                 }
             }, function (res) {
@@ -224,7 +224,7 @@
             const client = url.indexOf('https://') === 0 ? node.https : node.http;
             const req = client.get(url, {
                 headers: {
-                    'User-Agent': 'ArkaGraph/3.0 (After Effects CEP)',
+                    'User-Agent': 'ArkaGraph/4.0 (After Effects CEP)',
                     'Accept': '*/*'
                 }
             }, function (res) {

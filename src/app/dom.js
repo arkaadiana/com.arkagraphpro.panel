@@ -21,6 +21,7 @@
         vaultPrecompsPane: document.getElementById('vault-pane-precomps'),
         vaultIconsPane: document.getElementById('vault-pane-icons'),
         vaultSfxPane: document.getElementById('vault-pane-sfx'),
+        vaultMockupsPane: document.getElementById('vault-pane-mockups'),
         vaultDialogBackdrop: document.getElementById('vault-dialog-backdrop'),
         vaultDialog: document.getElementById('vault-dialog'),
         fxcutPresetGrid: document.getElementById('fxcut-presets-grid'),

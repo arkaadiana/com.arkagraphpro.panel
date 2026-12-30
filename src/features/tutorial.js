@@ -217,6 +217,16 @@
                     keywords: ['arkasfx', 'vol 1', 'vol 2', 'vol 3', 'vol 4', 'download full', 'pack', 'local folder', 'reset dir', 'remove folder', 'delete pack', 'sub-group']
                 },
                 {
+                    id: 'mockups',
+                    view: 'vault',
+                    vaultHub: 'mockups',
+                    target: '#vault-pane-mockups',
+                    title: '3D Device Mockups & Adaptive Glare',
+                    desc: 'Drop Pro Phone, Ultrabook 14 (hinge angle), Studio Display & Retro CRT TV in Advanced 3D. Use Lite/Full/Custom presets, Adaptive Glare, and Selected -> Screen (Fill/Fit/Scale).',
+                    tags: ['4 GLB Devices', 'Lite/Full/Custom', 'Selected -> Screen'],
+                    keywords: ['mockup', 'mockups', '3d', 'glb', 'pro phone', 'ultrabook', 'laptop', 'hinge', 'studio display', 'crt', 'retro tv', 'adaptive glare', 'selected layer', 'auto fit', 'fill', 'fit', 'scale', 'advanced 3d']
+                },
+                {
                     id: 'customCats',
                     view: 'text',
                     textSub: 'animation',
@@ -471,6 +481,16 @@
                     desc: 'Klik Download Full untuk modal centang Vol 1–4, tambah folder + Lokal pribadi berdampingan, Reset Dir, atau hapus pack permanen.',
                     tags: ['Download Full', 'Vol 1–4', '+ Folder Lokal', 'Reset / Hapus'],
                     keywords: ['arkasfx', 'vol 1', 'vol 2', 'vol 3', 'vol 4', 'download full', 'pack', 'local folder', 'reset dir', 'remove folder', 'delete pack', 'sub-group']
+                },
+                {
+                    id: 'mockups',
+                    view: 'vault',
+                    vaultHub: 'mockups',
+                    target: '#vault-pane-mockups',
+                    title: 'Mockup 3D & Pantulan Kaca Adaptif',
+                    desc: 'Masukkan Pro Phone, Ultrabook 14 (engsel), Studio Display & Retro CRT TV ke Advanced 3D. Pilih preset Lite/Full/Custom, Adaptive Glare, dan Selected -> Screen (Fill/Fit/Scale).',
+                    tags: ['4 Device GLB', 'Lite/Full/Custom', 'Selected -> Screen'],
+                    keywords: ['mockup', 'mockups', '3d', 'glb', 'pro phone', 'ultrabook', 'laptop', 'engsel', 'hinge', 'studio display', 'crt', 'retro tv', 'adaptive glare', 'selected layer', 'auto fit', 'fill', 'fit', 'scale', 'advanced 3d']
                 },
                 {
                     id: 'customCats',

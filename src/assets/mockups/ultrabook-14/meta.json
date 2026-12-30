@@ -1,0 +1,75 @@
+{
+  "deviceId": "ultrabook-14",
+  "parts": {
+    "base": "ultrabook-14-base.glb",
+    "lid": "ultrabook-14-lid.glb"
+  },
+  "hingePivotMeters": [
+    0.0,
+    0.10599999874830246,
+    0.01510000042617321
+  ],
+  "hingeAxis": "X",
+  "defaultOpenAngleDeg": 105.0,
+  "lidRestOpenAngleDeg": 90,
+  "screenLocalOffsetFromHingeMeters": [
+    0.0,
+    -0.0007500000647269189,
+    0.11601617932319641
+  ],
+  "screenWidthPx": 2560,
+  "screenHeightPx": 1600,
+  "screenPhysicalSizeMeters": {
+    "width": 0.3015481969042093,
+    "height": 0.18846762306513082
+  },
+  "screenCenterMeters": [
+    0.0,
+    0.13530275225639343,
+    0.1273571401834488
+  ],
+  "screenTiltDegX": 105.0,
+  "screenTiltReference": "Opening from closed. The standalone lid is upright.",
+  "screenBackTiltFromVerticalDeg": 15.0,
+  "screenRotationFromUprightDegX": -15.0,
+  "screenNormal": [
+    0.0,
+    -0.9659258127212524,
+    0.258819043636322
+  ],
+  "screenRecessMeters": 0.0017,
+  "screenCornerRadiusMeters": 0.004,
+  "screenObject": "SCREEN_BACKPLATE",
+  "hingeCenterMeters": [
+    0.0,
+    0.10599999874830246,
+    0.01510000042617321
+  ],
+  "bodySizeMeters": {
+    "width": 0.312,
+    "depth": 0.221,
+    "height": 0.011
+  },
+  "footHeightMeters": 0.00115,
+  "triangleCount": 19666,
+  "partTriangleCounts": {
+    "base": 17462,
+    "lid": 2204
+  },
+  "coordinateSystem": {
+    "metadata": "Blender metres. Origin under base centre. Front -Y, up +Z.",
+    "glb": "glTF metres. Front +Z, up +Y.",
+    "blenderToGltf": "(x, y, z) -> (x, z, -y)",
+    "hingePivotGltfMeters": [
+      0.0,
+      0.01510000042617321,
+      -0.10599999874830246
+    ],
+    "screenLocalOffsetGltfMeters": [
+      0.0,
+      0.11601617932319641,
+      0.0007500000647269189
+    ],
+    "assembly": "Translate the lid origin to the hinge pivot. Rotate X by 90 - opening in degrees. Screen centre = pivot + Rx(90 - opening) * local offset."
+  }
+}
