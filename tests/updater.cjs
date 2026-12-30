@@ -51,7 +51,14 @@ module.exports = function runUpdaterTests() {
 
     const cleanNote = updater.formatReleaseNotePreview("## What's New in v4.0.2 - **Icon Tabs** & `UAC`!");
     assert.equal(cleanNote, "What's New in v4.0.2 · Icon Tabs & UAC!");
-    checks += 1;
+    assert.equal(updater.getStartupAction('4.0.4', { tutorialSeen: false, lastSeenVersion: '' }), 'tour');
+    assert.equal(updater.getStartupAction('4.0.4', { tutorialSeen: true, lastSeenVersion: '' }), 'whats_new');
+    assert.equal(updater.getStartupAction('4.0.4', { tutorialSeen: true, lastSeenVersion: '4.0.3' }), 'whats_new');
+    assert.equal(updater.getStartupAction('4.0.4', { tutorialSeen: true, lastSeenVersion: '4.0.4' }), 'none');
+    const wnId = updater.getWhatsNewData('4.0.4', 'id');
+    assert.equal(wnId.version, '4.0.4');
+    assert.ok(wnId.items.length >= 3);
+    checks += 7;
 
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'arkagraph-upd-test-'));
     try {

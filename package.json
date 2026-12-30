@@ -1,6 +1,6 @@
 {
   "name": "com.arkagraph.panel",
-  "version": "4.0.3",
+  "version": "4.0.4",
   "description": "ArkaGraph Pro v4.0.0 — Motion Curves, Text Suite, Shake FX, Studio, Asset Vault (Precomps, Icons, SFX & 3D Mockups), Layer Inspector & Auto-Updater for Adobe After Effects.",
   "main": "index.js",
   "scripts": {

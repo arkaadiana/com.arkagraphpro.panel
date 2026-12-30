@@ -4,7 +4,7 @@
     const AG = root.AG = root.AG || {};
 
     const UPDATE_CONFIG = {
-        fallbackVersion: '4.0.3',
+        fallbackVersion: '4.0.4',
         manifestUrl: 'https://raw.githubusercontent.com/arkaadiana/com.arkagraphpro.panel/pro-features/update-manifest.json',
         releasesApiUrl: 'https://api.github.com/repos/arkaadiana/com.arkagraphpro.panel/releases?per_page=15',
         releasePageUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases',
@@ -17,7 +17,7 @@
         checking: false,
         installing: false,
         progressText: '',
-        localVersion: '4.0.3',
+        localVersion: '4.0.4',
         latest: null,
         history: [],
         historyLoaded: false,
@@ -990,6 +990,216 @@
         }
     }
 
+    const WHATS_NEW_HIGHLIGHTS = {
+        en: {
+            '4.0.4': [
+                { badge: 'NEW', title: "What's New Modal on Upgrade", desc: 'Automatically highlights new features after every update or migration.', tourStep: 'updater' },
+                { badge: 'NEW', title: 'Smart First-Run Guide', desc: 'Opens the interactive tour for new installs and What\'s New for upgrading users.', tourStep: 'headerTools' },
+                { badge: 'IMPROVED', title: 'Non-Destructive Typewriter Cursor', desc: 'Customize color, Bold, Italic & font per character with auto-linked cursor layer.', tourStep: null },
+                { badge: 'FIX', title: 'Mask-Aware Anchor & Align', desc: 'Centers and aligns directly to active mask bounds just like Animation Composer.', tourStep: null }
+            ],
+            '4.0.3': [
+                { badge: 'NEW', title: 'Non-Destructive Typewriter Cursor', desc: 'Full per-character color, bold, italic & font styling without Source Text lock.', tourStep: null },
+                { badge: 'FIX', title: 'Mask-Aware Anchor & Align', desc: 'Anchor Point Mover and Align now respect active ADD/INTERSECT masks.', tourStep: null }
+            ],
+            '4.0.2': [
+                { badge: 'NEW', title: '1-Click Windows UAC Updates', desc: 'Update & rollback directly inside Program Files installs with zero manual zipping.', tourStep: 'updater' },
+                { badge: 'FIX', title: 'Layer Inspector Fixes', desc: 'Keeps layers selected on remove and clears ghost text preset cards cleanly.', tourStep: 'inspector' }
+            ],
+            '4.0.0': [
+                { badge: 'NEW', title: '3D Device Mockups (Advanced 3D)', desc: 'Pro Phone, Ultrabook 14 (hinge angle), Studio Display & Retro CRT TV rigs.', tourStep: 'mockups' },
+                { badge: 'NEW', title: 'Adaptive Glass Glare & Auto-Fit', desc: 'Dynamic 360-safe reflection and Selected -> Screen (Fill/Fit/Scale) auto-fit.', tourStep: 'mockups' }
+            ]
+        },
+        id: {
+            '4.0.4': [
+                { badge: 'NEW', title: 'Modal What\'s New Saat Upgrade', desc: 'Otomatis menampilkan ringkasan fitur baru setiap selesai update atau migrasi versi.', tourStep: 'updater' },
+                { badge: 'NEW', title: 'Trigger Panduan Pintar', desc: 'Install baru langsung membuka tur interaktif; user lama melihat What\'s New sekali per versi.', tourStep: 'headerTools' },
+                { badge: 'IMPROVED', title: 'Typewriter Cursor Non-Destructive', desc: 'Bebas ubah warna, Bold, Italic & font per huruf dengan layer kursor otomatis.', tourStep: null },
+                { badge: 'FIX', title: 'Anchor & Align Mengikuti Mask', desc: 'Titik tengah & perataan otomatis membaca batas mask aktif seperti Animation Composer.', tourStep: null }
+            ],
+            '4.0.3': [
+                { badge: 'NEW', title: 'Typewriter Cursor Non-Destructive', desc: 'Warna, bold, italic & font per karakter bekerja penuh tanpa mengunci Source Text.', tourStep: null },
+                { badge: 'FIX', title: 'Anchor & Align Mengikuti Mask', desc: 'Anchor Point Mover dan Align kini menghitung batas mask aktif.', tourStep: null }
+            ],
+            '4.0.2': [
+                { badge: 'NEW', title: 'Update 1-Klik via Windows UAC', desc: 'Update & rollback langsung dari panel meski terpasang di Program Files.', tourStep: 'updater' },
+                { badge: 'FIX', title: 'Perbaikan Layer Inspector', desc: 'Layer tetap terseleksi saat Remove dan ghost card text preset terhapus bersih.', tourStep: 'inspector' }
+            ],
+            '4.0.0': [
+                { badge: 'NEW', title: 'Mockup 3D (Advanced 3D GLB)', desc: 'Pro Phone, Ultrabook 14 (engsel), Studio Display & Retro CRT TV siap pakai.', tourStep: 'mockups' },
+                { badge: 'NEW', title: 'Adaptive Glare & Auto-Fit Layer', desc: 'Pantulan kaca adaptif 360 derajat dan Selected -> Screen (Fill/Fit/Scale).', tourStep: 'mockups' }
+            ]
+        }
+    };
+
+    function getUiLang() {
+        if (AG.currentSettings && AG.currentSettings.features && AG.currentSettings.features.language === 'id') {
+            return 'id';
+        }
+        return 'en';
+    }
+
+    function getStartupAction(localVer, features) {
+        const feat = features && typeof features === 'object' ? features : {};
+        const cur = normalizeVersion(localVer || UPDATE_CONFIG.fallbackVersion);
+        const lastSeen = normalizeVersion(feat.lastSeenVersion || '');
+        const tutSeen = feat.tutorialSeen === true;
+        if (!lastSeen) {
+            return tutSeen ? 'whats_new' : 'tour';
+        }
+        if (compareSemver(cur, lastSeen) > 0) {
+            return 'whats_new';
+        }
+        return 'none';
+    }
+
+    function stampLastSeenVersion(ver) {
+        const targetVer = normalizeVersion(ver || updaterState.localVersion || getLocalVersion());
+        if (!targetVer) return;
+        if (AG.settingsPanel && typeof AG.settingsPanel.updateFeatures === 'function') {
+            AG.settingsPanel.updateFeatures({ lastSeenVersion: targetVer });
+        } else if (AG.currentSettings && AG.currentSettings.features) {
+            AG.currentSettings.features.lastSeenVersion = targetVer;
+        }
+    }
+
+    function getWhatsNewData(version, langOverride) {
+        const ver = normalizeVersion(version || updaterState.localVersion || getLocalVersion());
+        const lang = (langOverride === 'id' || langOverride === 'en') ? langOverride : getUiLang();
+        const table = WHATS_NEW_HIGHLIGHTS[lang] || WHATS_NEW_HIGHLIGHTS.en;
+        if (table[ver]) {
+            return { version: ver, lang: lang, items: table[ver].slice() };
+        }
+        const fallbackNotes = updaterState.latest && normalizeVersion(updaterState.latest.version) === ver
+            ? formatReleaseNotePreview(updaterState.latest.notes)
+            : '';
+        return {
+            version: ver,
+            lang: lang,
+            items: [
+                {
+                    badge: 'NEW',
+                    title: lang === 'id' ? ('ArkaGraph Pro v' + ver) : ('ArkaGraph Pro v' + ver),
+                    desc: fallbackNotes || (lang === 'id'
+                        ? 'Pembaruan stabilitas, performa, dan peningkatan alur kerja After Effects.'
+                        : 'Stability, performance, and After Effects workflow improvements.'),
+                    tourStep: null
+                }
+            ]
+        };
+    }
+
+    function findTutorialStepIndex(stepId) {
+        if (!stepId || !AG.tutorial || !AG.tutorial.I18N) return 0;
+        const lang = getUiLang();
+        const steps = (AG.tutorial.I18N[lang] && AG.tutorial.I18N[lang].steps) || [];
+        for (let i = 0; i < steps.length; i++) {
+            if (steps[i] && steps[i].id === stepId) return i;
+        }
+        return 0;
+    }
+
+    function openWhatsNewModal(opts) {
+        const backdrop = document.getElementById('vault-dialog-backdrop');
+        const dialog = document.getElementById('vault-dialog');
+        if (!backdrop || !dialog) return;
+
+        const lang = getUiLang();
+        const isId = lang === 'id';
+        const localVer = normalizeVersion((opts && opts.version) || updaterState.localVersion || getLocalVersion());
+        const prevVer = normalizeVersion((opts && opts.previousVersion) || '');
+        const data = getWhatsNewData(localVer, lang);
+        const closeIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+
+        const fromText = prevVer && compareSemver(localVer, prevVer) > 0
+            ? (isId ? ('Diperbarui dari v' + prevVer) : ('Updated from v' + prevVer))
+            : (isId ? 'Ringkasan rilis terbaru' : 'Release highlights');
+
+        dialog.innerHTML =
+            '<div class="dialog-header">' +
+                '<div>' +
+                    '<div class="ag-wn-head-meta">' +
+                        '<span class="ag-wn-ver-pill">v' + data.version + '</span>' +
+                        '<span class="ag-wn-from-pill">' + fromText + '</span>' +
+                    '</div>' +
+                    '<div class="dialog-title">' + (isId ? ('Yang Baru di v' + data.version) : ("What's New in v" + data.version)) + '</div>' +
+                '</div>' +
+                '<button id="ag-wn-close" class="icon-action-btn dialog-close-btn" type="button" aria-label="Close">' + closeIcon + '</button>' +
+            '</div>' +
+            '<div class="vault-form">' +
+                '<div id="ag-wn-list" class="ag-wn-list"></div>' +
+            '</div>' +
+            '<div class="dialog-actions ag-upd-footer-actions">' +
+                '<button id="ag-wn-changelog" class="dialog-btn ghost" type="button">' + (isId ? 'Changelog' : 'Changelog') + '</button>' +
+                '<button id="ag-wn-tour" class="dialog-btn ghost" type="button">' + (isId ? 'Tur Cepat' : 'Quick Tour') + '</button>' +
+                '<button id="ag-wn-ok" class="dialog-btn primary" type="button">' + (isId ? 'Mengerti' : 'Got it') + '</button>' +
+            '</div>';
+
+        const listEl = document.getElementById('ag-wn-list');
+        data.items.forEach(function (item) {
+            const card = document.createElement('div');
+            const badgeCls = item.badge === 'FIX' ? ' is-fix' : (item.badge === 'NEW' ? ' is-new' : '');
+            card.className = 'ag-wn-item' + (item.tourStep ? ' is-link' : '');
+
+            const badge = document.createElement('span');
+            badge.className = 'ag-wn-badge' + badgeCls;
+            badge.textContent = item.badge || 'NEW';
+
+            const copy = document.createElement('div');
+            copy.className = 'ag-wn-copy';
+            const title = document.createElement('div');
+            title.className = 'ag-wn-title';
+            title.textContent = item.title;
+            const desc = document.createElement('div');
+            desc.className = 'ag-wn-desc';
+            desc.textContent = item.desc;
+            copy.appendChild(title);
+            copy.appendChild(desc);
+
+            card.appendChild(badge);
+            card.appendChild(copy);
+            if (item.tourStep) {
+                card.title = isId ? 'Klik untuk lihat di tur interaktif' : 'Click to highlight in interactive tour';
+                card.addEventListener('click', function () {
+                    stampLastSeenVersion(localVer);
+                    backdrop.classList.add('hidden');
+                    dialog.innerHTML = '';
+                    if (AG.tutorial && typeof AG.tutorial.open === 'function') {
+                        AG.tutorial.open(findTutorialStepIndex(item.tourStep));
+                    }
+                });
+            }
+            listEl.appendChild(card);
+        });
+
+        function dismiss() {
+            stampLastSeenVersion(localVer);
+            backdrop.classList.add('hidden');
+            dialog.innerHTML = '';
+        }
+
+        document.getElementById('ag-wn-close').onclick = dismiss;
+        document.getElementById('ag-wn-ok').onclick = dismiss;
+        backdrop.onclick = function (e) {
+            if (e.target === backdrop) dismiss();
+        };
+        document.getElementById('ag-wn-changelog').onclick = function () {
+            openExternal(UPDATE_CONFIG.releasePageUrl + '/tag/v' + data.version);
+        };
+        document.getElementById('ag-wn-tour').onclick = function () {
+            stampLastSeenVersion(localVer);
+            backdrop.classList.add('hidden');
+            dialog.innerHTML = '';
+            if (AG.tutorial && typeof AG.tutorial.open === 'function') {
+                AG.tutorial.open(0);
+            }
+        };
+
+        stampLastSeenVersion(localVer);
+        backdrop.classList.remove('hidden');
+    }
+
     function init() {
         if (updaterState.initialized) return;
         updaterState.initialized = true;
@@ -1005,6 +1215,14 @@
         if (checkBtn) {
             checkBtn.addEventListener('click', function () {
                 checkForUpdates({ silent: false, includeHistory: true });
+            });
+        }
+        const whatsNewBtn = typeof document !== 'undefined' ? document.getElementById('btn-open-whats-new') : null;
+        if (whatsNewBtn) {
+            whatsNewBtn.addEventListener('click', function () {
+                const settingsBackdrop = document.getElementById('settings-dialog-backdrop');
+                if (settingsBackdrop) settingsBackdrop.classList.add('hidden');
+                openWhatsNewModal({ version: updaterState.localVersion });
             });
         }
         const versionsBtn = typeof document !== 'undefined' ? document.getElementById('btn-open-versions') : null;
@@ -1034,6 +1252,18 @@
 
         syncUpdateUI();
         if (typeof root.setTimeout === 'function') {
+            const features = (AG.currentSettings && AG.currentSettings.features) ? AG.currentSettings.features : {};
+            const startupAction = getStartupAction(updaterState.localVersion, features);
+            if (startupAction === 'tour' && AG.tutorial && typeof AG.tutorial.open === 'function') {
+                root.setTimeout(function () {
+                    AG.tutorial.open(0);
+                }, 260);
+            } else if (startupAction === 'whats_new') {
+                const prevVer = String(features.lastSeenVersion || '');
+                root.setTimeout(function () {
+                    openWhatsNewModal({ version: updaterState.localVersion, previousVersion: prevVer });
+                }, 260);
+            }
             root.setTimeout(function () {
                 checkForUpdates({ silent: true });
             }, 2200);
@@ -1045,6 +1275,8 @@
         init: init,
         compareSemver: compareSemver,
         getLocalVersion: getLocalVersion,
+        getStartupAction: getStartupAction,
+        getWhatsNewData: getWhatsNewData,
         inspectEnvironment: inspectEnvironment,
         getReleaseHistory: getReleaseHistory,
         pickLatestRelease: pickLatestRelease,
@@ -1052,6 +1284,7 @@
         formatReleaseNotePreview: formatReleaseNotePreview,
         checkForUpdates: checkForUpdates,
         installUpdate: installUpdate,
+        openWhatsNewModal: openWhatsNewModal,
         openUpdateModal: openUpdateModal,
         openBugReportModal: openBugReportModal
     };

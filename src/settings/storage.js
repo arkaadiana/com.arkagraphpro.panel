@@ -11,7 +11,8 @@
             undoMode: 'step',
             categoryLayout: 'sidebar',
             language: 'en',
-            tutorialSeen: false
+            tutorialSeen: false,
+            lastSeenVersion: ''
         },
         appearance: {
             theme: 'carbon',
@@ -68,6 +69,9 @@
             next.features.categoryLayout = (partial.features.categoryLayout === 'chips') ? 'chips' : 'sidebar';
             next.features.language = partial.features.language === 'id' ? 'id' : 'en';
             next.features.tutorialSeen = partial.features.tutorialSeen === true;
+            next.features.lastSeenVersion = typeof partial.features.lastSeenVersion === 'string'
+                ? partial.features.lastSeenVersion
+                : (typeof base.features.lastSeenVersion === 'string' ? base.features.lastSeenVersion : '');
         }
 
         if (partial && partial.appearance) {

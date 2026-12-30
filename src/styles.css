@@ -13218,6 +13218,110 @@ body.ag-sidebar-cats #sfx-list-wrap {
     box-sizing: border-box;
 }
 
+.ag-wn-head-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 2px;
+}
+
+.ag-wn-ver-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 18px;
+    padding: 0 7px;
+    border-radius: 999px;
+    border: 1px solid var(--accent-mid);
+    background: var(--accent-dim);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.ag-wn-from-pill {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--text2);
+}
+
+.ag-wn-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 250px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.ag-wn-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg1);
+    text-align: left;
+    transition: border-color 0.12s var(--ease-ui), background 0.12s var(--ease-ui);
+}
+
+.ag-wn-item.is-link {
+    cursor: pointer;
+}
+
+.ag-wn-item.is-link:hover {
+    border-color: var(--accent-mid);
+    background: var(--bg2);
+}
+
+.ag-wn-badge {
+    flex-shrink: 0;
+    margin-top: 1px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    border: 1px solid var(--border2);
+    background: var(--bg2);
+    color: var(--text1);
+}
+
+.ag-wn-badge.is-new {
+    border-color: var(--accent-mid);
+    background: var(--accent-dim);
+    color: var(--accent);
+}
+
+.ag-wn-badge.is-fix {
+    border-color: rgba(251, 191, 36, 0.35);
+    background: rgba(251, 191, 36, 0.10);
+    color: #fbbf24;
+}
+
+.ag-wn-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+
+.ag-wn-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text0);
+    line-height: 1.25;
+}
+
+.ag-wn-desc {
+    font-size: 10px;
+    color: var(--text2);
+    line-height: 1.38;
+}
+
 .ag-bug-textarea:focus {
     outline: none;
     border-color: var(--accent);

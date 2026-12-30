@@ -802,10 +802,15 @@
     }
 
     function markSeen() {
+        const curVer = (AG.updater && typeof AG.updater.getLocalVersion === 'function')
+            ? AG.updater.getLocalVersion()
+            : '';
+        const patch = curVer ? { tutorialSeen: true, lastSeenVersion: curVer } : { tutorialSeen: true };
         if (AG.settingsPanel && typeof AG.settingsPanel.updateFeatures === 'function') {
-            AG.settingsPanel.updateFeatures({ tutorialSeen: true });
+            AG.settingsPanel.updateFeatures(patch);
         } else if (AG.currentSettings && AG.currentSettings.features) {
             AG.currentSettings.features.tutorialSeen = true;
+            if (curVer) AG.currentSettings.features.lastSeenVersion = curVer;
         }
     }
 
@@ -913,7 +918,7 @@
             });
         }
 
-        if (AG.currentSettings && AG.currentSettings.features && AG.currentSettings.features.tutorialSeen === false) {
+        if (!AG.updater && AG.currentSettings && AG.currentSettings.features && AG.currentSettings.features.tutorialSeen === false) {
             setTimeout(function () {
                 open(0);
             }, 180);

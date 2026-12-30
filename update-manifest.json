@@ -1,8 +1,8 @@
 {
-  "version": "4.0.3",
-  "tag": "v4.0.3",
+  "version": "4.0.4",
+  "tag": "v4.0.4",
   "publishedAt": "2026-12-30",
-  "notes": "Non-destructive Typewriter Cursor (full per-character color, bold & font styling) and mask-aware Anchor Point Mover & Align.",
-  "zipUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/v4.0.3/ArkaGraph_Pro_v4.0.3.zip",
-  "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/v4.0.3"
+  "notes": "Smart first-run guide trigger, pro What's New modal on version upgrade/migration (EN/ID), and clickable highlights to jump straight into the interactive tour.",
+  "zipUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/v4.0.4/ArkaGraph_Pro_v4.0.4.zip",
+  "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/v4.0.4"
 }
