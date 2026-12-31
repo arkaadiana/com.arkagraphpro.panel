@@ -1,8 +1,8 @@
 {
-  "version": "4.1.0",
-  "tag": "v4.1.0",
+  "version": "4.1.1",
+  "tag": "v4.1.1",
   "publishedAt": "2026-12-31",
-  "notes": "Responsive icon-only sub-navbars on narrow panels, compact canvas ⋮ overflow menu, ArkaGraph-Loader.webm update animation, and separate lastSeenVersionDev tracking.",
-  "zipUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/v4.1.0/ArkaGraph_Pro_v4.1.0.zip",
-  "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/v4.1.0"
+  "notes": "Responsive SVG icon mode for curve tabs (<=400px) and drawer strip (<=285px), tighter single-row canvas header down to 325px, and fixed full-width ⋮ overflow popover.",
+  "zipUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/v4.1.1/ArkaGraph_Pro_v4.1.1.zip",
+  "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/v4.1.1"
 }

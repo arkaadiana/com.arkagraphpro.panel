@@ -453,6 +453,18 @@
         setText('#drawer-btn-tune span', d.drawers.tune);
         setText('#drawer-btn-modifiers > span:first-of-type', d.drawers.modifiers);
         setText('#drawer-btn-anchor span', d.drawers.anchor);
+        [
+            ['drawer-btn-tune', d.drawers.tune],
+            ['drawer-btn-modifiers', d.drawers.modifiers],
+            ['drawer-btn-anchor', d.drawers.anchor]
+        ].forEach(function (pair) {
+            const btnEl = document.getElementById(pair[0]);
+            if (btnEl && pair[1]) {
+                btnEl.setAttribute('data-nav-tip', pair[1]);
+                btnEl.setAttribute('title', pair[1]);
+                btnEl.setAttribute('aria-label', pair[1]);
+            }
+        });
 
         const isLoopOn = typeof AG.isLoopActive === 'function' ? AG.isLoopActive() : false;
         setText('btn-apply-label', isLoopOn ? d.graph.applyCurveLoop : d.graph.applyCurve, true);

@@ -4,7 +4,7 @@
     const AG = root.AG = root.AG || {};
 
     const UPDATE_CONFIG = {
-        fallbackVersion: '4.1.0',
+        fallbackVersion: '4.1.1',
         manifestUrl: 'https://raw.githubusercontent.com/arkaadiana/com.arkagraphpro.panel/pro-features/update-manifest.json',
         releasesApiUrl: 'https://api.github.com/repos/arkaadiana/com.arkagraphpro.panel/releases?per_page=15',
         releasePageUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases',
@@ -17,7 +17,7 @@
         checking: false,
         installing: false,
         progressText: '',
-        localVersion: '4.1.0',
+        localVersion: '4.1.1',
         latest: null,
         history: [],
         historyLoaded: false,
@@ -1026,6 +1026,10 @@
 
     const WHATS_NEW_HIGHLIGHTS = {
         en: {
+            '4.1.1': [
+                { badge: 'IMPROVED', title: 'Icon Mode for Curve Tabs & Drawer Strip', desc: 'Curve tabs switch cleanly to 6 SVG icons at <= 400px (zero clipping), and Tune/Modifiers/Anchor switch to icons on ultra-narrow panels.', tourStep: null },
+                { badge: 'FIX', title: 'Tighter Canvas Header & Full-Width ⋮ Popover', desc: 'Sync/Undo/Redo/Flip stay on 1 crisp row down to 325px and collapse into a fixed full-width ⋮ popover below 325px with unclipped coords.', tourStep: null }
+            ],
             '4.1.0': [
                 { badge: 'NEW', title: 'Responsive Sub-Navbars & Canvas Menu', desc: 'Sub-tabs auto-switch to icons on narrow panels and graph tools tuck into a clean ⋮ menu so the canvas stays spacious.', tourStep: null },
                 { badge: 'NEW', title: 'WebM Install Loader Animation', desc: 'Smooth bundled ArkaGraph-Loader.webm animation while downloading and applying updates.', tourStep: 'updater' },
@@ -1067,6 +1071,10 @@
             ]
         },
         id: {
+            '4.1.1': [
+                { badge: 'IMPROVED', title: 'Mode Ikon Tab Kurva & Drawer Strip', desc: '6 tab kurva otomatis jadi ikon SVG saat <= 400px tanpa kepotong, serta Tune/Modifiers/Anchor ikut jadi ikon di lebar ekstrem.', tourStep: null },
+                { badge: 'FIX', title: 'Header Kanvas Rapat & Popover ⋮ Rapi', desc: 'Tombol Sync/Undo/Redo/Flip tetap 1 baris sampai 325px dan rapi di dalam popover ⋮ lebar penuh di bawah 325px tanpa memotong koordinat.', tourStep: null }
+            ],
             '4.1.0': [
                 { badge: 'NEW', title: 'Sub-Navbar Responsif & Menu Kanvas ⋮', desc: 'Sub-tab otomatis jadi ikon saat panel sempit & tombol Sync/Undo/Redo/Flip pindah ke menu ⋮ agar kanvas tetap lega.', tourStep: null },
                 { badge: 'NEW', title: 'Animasi WebM Saat Install Update', desc: 'Menampilkan animasi ArkaGraph-Loader.webm yang ringan saat download dan install versi baru.', tourStep: 'updater' },
