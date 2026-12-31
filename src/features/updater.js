@@ -4,7 +4,7 @@
     const AG = root.AG = root.AG || {};
 
     const UPDATE_CONFIG = {
-        fallbackVersion: '4.1.1',
+        fallbackVersion: '4.1.2',
         manifestUrl: 'https://raw.githubusercontent.com/arkaadiana/com.arkagraphpro.panel/pro-features/update-manifest.json',
         releasesApiUrl: 'https://api.github.com/repos/arkaadiana/com.arkagraphpro.panel/releases?per_page=15',
         releasePageUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases',
@@ -17,7 +17,7 @@
         checking: false,
         installing: false,
         progressText: '',
-        localVersion: '4.1.1',
+        localVersion: '4.1.2',
         latest: null,
         history: [],
         historyLoaded: false,
@@ -1026,6 +1026,10 @@
 
     const WHATS_NEW_HIGHLIGHTS = {
         en: {
+            '4.1.2': [
+                { badge: 'IMPROVED', title: 'Responsive Header ⋮ Menu', desc: 'Header actions tuck into a crisp ⋮ popover floating cleanly above tabs at <= 335px while keeping ARKAGRAPH PRO visible.', tourStep: null },
+                { badge: 'IMPROVED', title: 'Ultra-Narrow Logo Mode', desc: 'Below 245px, only the ArkaGraph mark and ⋮ button remain for zero overlap at any panel width.', tourStep: null }
+            ],
             '4.1.1': [
                 { badge: 'IMPROVED', title: 'Icon Mode for Curve Tabs & Drawer Strip', desc: 'Curve tabs switch cleanly to 6 SVG icons at <= 400px (zero clipping), and Tune/Modifiers/Anchor switch to icons on ultra-narrow panels.', tourStep: null },
                 { badge: 'FIX', title: 'Tighter Canvas Header & Full-Width ⋮ Popover', desc: 'Sync/Undo/Redo/Flip stay on 1 crisp row down to 325px and collapse into a fixed full-width ⋮ popover below 325px with unclipped coords.', tourStep: null }
@@ -1071,6 +1075,10 @@
             ]
         },
         id: {
+            '4.1.2': [
+                { badge: 'IMPROVED', title: 'Menu ⋮ Header Responsif', desc: 'Tombol header otomatis masuk ke popover ⋮ di atas bar tab pada <= 335px sementara ARKAGRAPH PRO tetap terlihat penuh.', tourStep: null },
+                { badge: 'IMPROVED', title: 'Mode Logo Ultra-Ramping', desc: 'Di bawah 245px, tersisa ikon logo ArkaGraph dan tombol ⋮ saja tanpa bertumpuk di lebar mana pun.', tourStep: null }
+            ],
             '4.1.1': [
                 { badge: 'IMPROVED', title: 'Mode Ikon Tab Kurva & Drawer Strip', desc: '6 tab kurva otomatis jadi ikon SVG saat <= 400px tanpa kepotong, serta Tune/Modifiers/Anchor ikut jadi ikon di lebar ekstrem.', tourStep: null },
                 { badge: 'FIX', title: 'Header Kanvas Rapat & Popover ⋮ Rapi', desc: 'Tombol Sync/Undo/Redo/Flip tetap 1 baris sampai 325px dan rapi di dalam popover ⋮ lebar penuh di bawah 325px tanpa memotong koordinat.', tourStep: null }

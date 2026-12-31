@@ -13836,18 +13836,84 @@ body.ag-sidebar-cats #mockups-actions {
     display: none;
 }
 
-.canvas-tools-wrap {
+.canvas-tools-wrap,
+.header-tools-wrap {
     position: relative;
     display: flex;
     align-items: center;
     flex-shrink: 0;
 }
 
-.canvas-tools-more-btn {
+.header-tools-menu {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.canvas-tools-more-btn,
+.header-tools-more-btn {
     display: none;
     width: 26px;
     height: 26px;
     border-radius: 5px;
+}
+
+#header {
+    position: relative;
+    z-index: 200;
+    overflow: visible;
+}
+
+@media (max-width: 335px) {
+    .header-update-pill #btn-header-update-label {
+        display: none;
+    }
+
+    .header-update-pill {
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    .header-tools-more-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    #header-tools-menu {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: calc(100% + 6px);
+        width: max-content;
+        max-width: none;
+        flex-wrap: nowrap;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 8px;
+        background: var(--bg2);
+        border: 1px solid var(--border2);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+        z-index: 210;
+    }
+
+    #header-tools-menu.is-open {
+        display: flex;
+    }
+}
+
+@media (max-width: 245px) {
+    #logo .logo-brand,
+    #logo .ag-pro-badge {
+        display: none !important;
+    }
+
+    #logo .ag-logo-mark {
+        width: 17px;
+        height: 16px;
+    }
 }
 
 #text-sub-tabs,

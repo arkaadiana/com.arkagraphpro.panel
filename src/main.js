@@ -80,30 +80,46 @@
             safeInit(function () { AG.bindSliderEvents(); });
             safeInit(function () { AG.bindUiEvents(); });
             safeInit(function () {
-                const moreBtn = document.getElementById('btn-canvas-tools-more');
-                const toolsMenu = document.getElementById('canvas-tools');
-                if (!moreBtn || !toolsMenu) return;
-                const setOpen = function (open) {
-                    toolsMenu.classList.toggle('is-open', open);
-                    moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                const pairs = [
+                    ['btn-canvas-tools-more', 'canvas-tools'],
+                    ['btn-header-tools-more', 'header-tools-menu']
+                ].map(function (ids) {
+                    return {
+                        btn: document.getElementById(ids[0]),
+                        menu: document.getElementById(ids[1])
+                    };
+                }).filter(function (p) { return p.btn && p.menu; });
+                if (!pairs.length) return;
+                const setPairOpen = function (pair, open) {
+                    pair.menu.classList.toggle('is-open', open);
+                    pair.btn.setAttribute('aria-expanded', open ? 'true' : 'false');
                 };
-                moreBtn.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                    setOpen(!toolsMenu.classList.contains('is-open'));
-                });
-                toolsMenu.addEventListener('click', function () {
-                    setOpen(false);
+                const closeAll = function (exceptPair) {
+                    pairs.forEach(function (p) {
+                        if (p !== exceptPair) setPairOpen(p, false);
+                    });
+                };
+                pairs.forEach(function (pair) {
+                    pair.btn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        const next = !pair.menu.classList.contains('is-open');
+                        closeAll(pair);
+                        setPairOpen(pair, next);
+                    });
+                    pair.menu.addEventListener('click', function () {
+                        setPairOpen(pair, false);
+                    });
                 });
                 document.addEventListener('click', function (e) {
-                    if (!toolsMenu.classList.contains('is-open')) return;
-                    if (!toolsMenu.contains(e.target) && e.target !== moreBtn) {
-                        setOpen(false);
-                    }
+                    pairs.forEach(function (pair) {
+                        if (!pair.menu.classList.contains('is-open')) return;
+                        if (!pair.menu.contains(e.target) && e.target !== pair.btn) {
+                            setPairOpen(pair, false);
+                        }
+                    });
                 });
                 document.addEventListener('keydown', function (e) {
-                    if (e.key === 'Escape' && toolsMenu.classList.contains('is-open')) {
-                        setOpen(false);
-                    }
+                    if (e.key === 'Escape') closeAll(null);
                 });
             });
             safeInit(function () { if (AG.initAnchorTools) AG.initAnchorTools(); });
