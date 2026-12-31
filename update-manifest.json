@@ -1,8 +1,8 @@
 {
-  "version": "4.0.6",
-  "tag": "v4.0.6",
-  "publishedAt": "2026-12-30",
-  "notes": "Automatic background notification badges for new ArkaSFX volume releases (Vault tab, SFX tab, and download button).",
-  "zipUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/v4.0.6/ArkaGraph_Pro_v4.0.6.zip",
-  "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/v4.0.6"
+  "version": "4.1.0",
+  "tag": "v4.1.0",
+  "publishedAt": "2026-12-31",
+  "notes": "Responsive icon-only sub-navbars on narrow panels, compact canvas ⋮ overflow menu, ArkaGraph-Loader.webm update animation, and separate lastSeenVersionDev tracking.",
+  "zipUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/v4.1.0/ArkaGraph_Pro_v4.1.0.zip",
+  "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/v4.1.0"
 }

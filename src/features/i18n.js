@@ -488,10 +488,20 @@
         if (anchorCheckLabels[1]) setLabelTextKeepingInput(anchorCheckLabels[1], d.graph.includeExtents);
         setText('anchor-apply', d.graph.applyAnchor, true);
 
-        setText('#text-sub-tabs .text-sub-tab[data-sub-view="animation"]', d.text.anim);
-        setText('#text-sub-tabs .text-sub-tab[data-sub-view="effect"]', d.text.effect);
-        setText('#text-sub-tabs .text-sub-tab[data-sub-view="layout"]', d.text.layout);
-        setText('#text-sub-tabs .text-sub-tab[data-sub-view="split"]', d.text.split);
+        const setSubnavTab = function (selector, label) {
+            const btn = document.querySelector(selector);
+            if (!btn) return;
+            const lbl = btn.querySelector('.subnav-label');
+            if (lbl) lbl.textContent = label;
+            else btn.textContent = label;
+            btn.setAttribute('data-nav-tip', label);
+            btn.setAttribute('title', label);
+            btn.setAttribute('aria-label', label);
+        };
+        setSubnavTab('#text-sub-tabs .text-sub-tab[data-sub-view="animation"]', d.text.anim);
+        setSubnavTab('#text-sub-tabs .text-sub-tab[data-sub-view="effect"]', d.text.effect);
+        setSubnavTab('#text-sub-tabs .text-sub-tab[data-sub-view="layout"]', d.text.layout);
+        setSubnavTab('#text-sub-tabs .text-sub-tab[data-sub-view="split"]', d.text.split);
         setAttr('text-search-input', 'placeholder', d.text.searchPresets, true);
         setAttr('effect-search-input', 'placeholder', d.text.searchEffects, true);
         setAttr('layout-search-input', 'placeholder', d.text.searchLayouts, true);
@@ -544,12 +554,13 @@
         setText('shake-btn-clear', d.shake.clear, true);
         setText('shake-btn-read', d.shake.sync, true);
 
-        setText('#fxcut-sub-tabs .fxcut-sub-tab[data-fxcut-sub="doodle"]', d.fxcut.brush);
-        setText('#fxcut-sub-tabs .fxcut-sub-tab[data-fxcut-sub="cutout"]', d.fxcut.cutout);
-        setText('#fxcut-sub-tabs .fxcut-sub-tab[data-fxcut-sub="transition"]', d.fxcut.transition);
-        setText('#vault-hub-tabs .seg-btn[data-vault-hub="precomps"]', d.vault.hubPrecomps);
-        setText('#vault-hub-tabs .seg-btn[data-vault-hub="icons"]', d.vault.hubIcons);
-        setText('#vault-hub-tabs .seg-btn[data-vault-hub="sfx"]', d.vault.hubSfx);
+        setSubnavTab('#fxcut-sub-tabs .fxcut-sub-tab[data-fxcut-sub="doodle"]', d.fxcut.brush);
+        setSubnavTab('#fxcut-sub-tabs .fxcut-sub-tab[data-fxcut-sub="cutout"]', d.fxcut.cutout);
+        setSubnavTab('#fxcut-sub-tabs .fxcut-sub-tab[data-fxcut-sub="transition"]', d.fxcut.transition);
+        setSubnavTab('#vault-hub-tabs .seg-btn[data-vault-hub="precomps"]', d.vault.hubPrecomps);
+        setSubnavTab('#vault-hub-tabs .seg-btn[data-vault-hub="icons"]', d.vault.hubIcons);
+        setSubnavTab('#vault-hub-tabs .seg-btn[data-vault-hub="sfx"]', d.vault.hubSfx);
+        setSubnavTab('#vault-hub-tabs .seg-btn[data-vault-hub="mockups"]', 'Mockups');
 
         setText('#vault-btn-save .vault-save-label', d.vault.savePrecomp);
         setAttr('vault-search-input', 'placeholder', d.vault.search, true);

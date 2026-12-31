@@ -51,16 +51,19 @@ module.exports = function runUpdaterTests() {
 
     const cleanNote = updater.formatReleaseNotePreview("## What's New in v4.0.2 - **Icon Tabs** & `UAC`!");
     assert.equal(cleanNote, "What's New in v4.0.2 · Icon Tabs & UAC!");
-    assert.equal(updater.getStartupAction('4.0.5', { tutorialSeen: false, lastSeenVersion: '' }), 'tour');
-    assert.equal(updater.getStartupAction('4.0.5', { tutorialSeen: false, lastSeenVersion: '4.0.5' }), 'tour');
-    assert.equal(updater.getStartupAction('4.0.5', { tutorialSeen: true, lastSeenVersion: '' }), 'whats_new');
-    assert.equal(updater.getStartupAction('4.0.5', { tutorialSeen: true, lastSeenVersion: '4.0.4' }), 'whats_new');
-    assert.equal(updater.getStartupAction('4.0.5', { tutorialSeen: true, lastSeenVersion: '4.0.5' }), 'none');
-    const wnId = updater.getWhatsNewData('4.0.5', 'id');
-    assert.equal(wnId.version, '4.0.5');
+    assert.equal(updater.getStartupAction('4.1.0', { tutorialSeen: false, lastSeenVersion: '' }, false), 'tour');
+    assert.equal(updater.getStartupAction('4.1.0', { tutorialSeen: false, lastSeenVersion: '4.1.0' }, false), 'tour');
+    assert.equal(updater.getStartupAction('4.1.0', { tutorialSeen: true, lastSeenVersion: '' }, false), 'whats_new');
+    assert.equal(updater.getStartupAction('4.1.0', { tutorialSeen: true, lastSeenVersion: '4.0.6' }, false), 'whats_new');
+    assert.equal(updater.getStartupAction('4.1.0', { tutorialSeen: true, lastSeenVersion: '4.1.0' }, false), 'none');
+    assert.equal(updater.getStartupAction('4.1.0', { tutorialSeen: true, lastSeenVersion: '4.0.6', lastSeenVersionDev: '4.1.0' }, false), 'whats_new', 'Dev version tracking must not suppress production Whats New');
+    assert.equal(updater.getStartupAction('4.1.0', { tutorialSeen: true, lastSeenVersion: '4.0.6', lastSeenVersionDev: '4.1.0' }, true), 'none');
+    const wnId = updater.getWhatsNewData('4.1.0', 'id');
+    assert.equal(wnId.version, '4.1.0');
     assert.ok(wnId.items.length >= 3);
     assert.ok(updater.getWhatsNewData('3.0.0', 'en').items.length >= 1);
-    checks += 9;
+    assert.ok(fs.existsSync(path.join(root, 'src', 'assets', 'media', 'ArkaGraph-Loader.webm')), 'ArkaGraph-Loader.webm should live in src/assets/media/');
+    checks += 12;
 
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'arkagraph-upd-test-'));
     try {

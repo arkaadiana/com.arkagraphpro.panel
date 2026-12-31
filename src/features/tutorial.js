@@ -805,12 +805,17 @@
         const curVer = (AG.updater && typeof AG.updater.getLocalVersion === 'function')
             ? AG.updater.getLocalVersion()
             : '';
-        const patch = curVer ? { tutorialSeen: true, lastSeenVersion: curVer } : { tutorialSeen: true };
+        const isDev = (AG.updater && typeof AG.updater.inspectEnvironment === 'function')
+            ? !!AG.updater.inspectEnvironment().isDevRepo
+            : false;
+        const verKey = isDev ? 'lastSeenVersionDev' : 'lastSeenVersion';
+        const patch = { tutorialSeen: true };
+        if (curVer) patch[verKey] = curVer;
         if (AG.settingsPanel && typeof AG.settingsPanel.updateFeatures === 'function') {
             AG.settingsPanel.updateFeatures(patch);
         } else if (AG.currentSettings && AG.currentSettings.features) {
             AG.currentSettings.features.tutorialSeen = true;
-            if (curVer) AG.currentSettings.features.lastSeenVersion = curVer;
+            if (curVer) AG.currentSettings.features[verKey] = curVer;
         }
     }
 

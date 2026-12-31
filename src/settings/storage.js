@@ -12,7 +12,8 @@
             categoryLayout: 'sidebar',
             language: 'en',
             tutorialSeen: false,
-            lastSeenVersion: ''
+            lastSeenVersion: '',
+            lastSeenVersionDev: ''
         },
         appearance: {
             theme: 'carbon',
@@ -72,6 +73,9 @@
             next.features.lastSeenVersion = typeof partial.features.lastSeenVersion === 'string'
                 ? partial.features.lastSeenVersion
                 : (typeof base.features.lastSeenVersion === 'string' ? base.features.lastSeenVersion : '');
+            next.features.lastSeenVersionDev = typeof partial.features.lastSeenVersionDev === 'string'
+                ? partial.features.lastSeenVersionDev
+                : (typeof base.features.lastSeenVersionDev === 'string' ? base.features.lastSeenVersionDev : '');
         }
 
         if (partial && partial.appearance) {

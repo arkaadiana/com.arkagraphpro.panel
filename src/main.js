@@ -79,6 +79,33 @@
             safeInit(function () { AG.bindCanvasEvents(); });
             safeInit(function () { AG.bindSliderEvents(); });
             safeInit(function () { AG.bindUiEvents(); });
+            safeInit(function () {
+                const moreBtn = document.getElementById('btn-canvas-tools-more');
+                const toolsMenu = document.getElementById('canvas-tools');
+                if (!moreBtn || !toolsMenu) return;
+                const setOpen = function (open) {
+                    toolsMenu.classList.toggle('is-open', open);
+                    moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                };
+                moreBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    setOpen(!toolsMenu.classList.contains('is-open'));
+                });
+                toolsMenu.addEventListener('click', function () {
+                    setOpen(false);
+                });
+                document.addEventListener('click', function (e) {
+                    if (!toolsMenu.classList.contains('is-open')) return;
+                    if (!toolsMenu.contains(e.target) && e.target !== moreBtn) {
+                        setOpen(false);
+                    }
+                });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && toolsMenu.classList.contains('is-open')) {
+                        setOpen(false);
+                    }
+                });
+            });
             safeInit(function () { if (AG.initAnchorTools) AG.initAnchorTools(); });
             safeInit(function () { AG.initPresetFeatures(); });
             safeInit(function () { if (typeof AG.initShakeFeatures === 'function') AG.initShakeFeatures(); });

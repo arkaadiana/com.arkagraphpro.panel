@@ -4,7 +4,7 @@
     const AG = root.AG = root.AG || {};
 
     const UPDATE_CONFIG = {
-        fallbackVersion: '4.0.6',
+        fallbackVersion: '4.1.0',
         manifestUrl: 'https://raw.githubusercontent.com/arkaadiana/com.arkagraphpro.panel/pro-features/update-manifest.json',
         releasesApiUrl: 'https://api.github.com/repos/arkaadiana/com.arkagraphpro.panel/releases?per_page=15',
         releasePageUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases',
@@ -17,7 +17,7 @@
         checking: false,
         installing: false,
         progressText: '',
-        localVersion: '4.0.6',
+        localVersion: '4.1.0',
         latest: null,
         history: [],
         historyLoaded: false,
@@ -789,6 +789,9 @@
             '<div class="vault-form">' +
                 '<div class="ag-upd-mode-note" id="ag-upd-mode-note"></div>' +
                 '<div id="ag-upd-versions-list" class="ag-upd-versions-list"></div>' +
+                '<div id="ag-upd-loader-wrap" class="ag-upd-loader-wrap hidden">' +
+                    '<video id="ag-upd-loader-video" class="ag-upd-loader-video" src="assets/media/ArkaGraph-Loader.webm" autoplay loop muted playsinline></video>' +
+                '</div>' +
                 '<div id="ag-upd-prog-wrap" class="ag-upd-prog-wrap hidden"><div id="ag-upd-prog-fill" class="ag-upd-prog-fill"></div></div>' +
                 '<div class="dialog-message" id="ag-upd-progress"></div>' +
             '</div>' +
@@ -804,6 +807,13 @@
         const progEl = document.getElementById('ag-upd-progress');
         const progWrap = document.getElementById('ag-upd-prog-wrap');
         const progFill = document.getElementById('ag-upd-prog-fill');
+        const loaderWrap = document.getElementById('ag-upd-loader-wrap');
+        const loaderVideo = document.getElementById('ag-upd-loader-video');
+        if (loaderVideo) {
+            loaderVideo.addEventListener('error', function () {
+                if (loaderWrap) loaderWrap.classList.add('hidden');
+            });
+        }
         const refreshBtn = document.getElementById('ag-upd-refresh');
         const cancelBtn = document.getElementById('ag-upd-cancel');
         const bugBtn = document.getElementById('ag-upd-report-bug');
@@ -824,6 +834,12 @@
             syncUpdateUI();
             progEl.textContent = 'Downloading v' + rel.version + '...';
             progEl.className = 'dialog-message';
+            if (loaderWrap) {
+                loaderWrap.classList.remove('hidden');
+                if (loaderVideo && typeof loaderVideo.play === 'function') {
+                    try { loaderVideo.currentTime = 0; loaderVideo.play(); } catch (eVid) {}
+                }
+            }
             if (progWrap) progWrap.classList.remove('hidden');
             if (progFill) progFill.style.width = '4%';
 
@@ -848,6 +864,7 @@
 
                 updaterState.installing = false;
                 updaterState.progressText = '';
+                if (loaderWrap) loaderWrap.classList.add('hidden');
                 if (progWrap) progWrap.classList.add('hidden');
                 syncUpdateUI();
 
@@ -879,6 +896,7 @@
                 cancelBtn.disabled = false;
                 bugBtn.disabled = false;
                 const msg = errUpd && errUpd.message ? errUpd.message : 'Download failed';
+                if (loaderWrap) loaderWrap.classList.add('hidden');
                 if (progWrap) progWrap.classList.add('hidden');
                 progEl.textContent = 'Error: ' + msg;
                 progEl.className = 'dialog-message err';
@@ -1008,6 +1026,11 @@
 
     const WHATS_NEW_HIGHLIGHTS = {
         en: {
+            '4.1.0': [
+                { badge: 'NEW', title: 'Responsive Sub-Navbars & Canvas Menu', desc: 'Sub-tabs auto-switch to icons on narrow panels and graph tools tuck into a clean ⋮ menu so the canvas stays spacious.', tourStep: null },
+                { badge: 'NEW', title: 'WebM Install Loader Animation', desc: 'Smooth bundled ArkaGraph-Loader.webm animation while downloading and applying updates.', tourStep: 'updater' },
+                { badge: 'FIX', title: 'Separate Dev & Prod Version Tracking', desc: 'ArkaGraph Dev now tracks lastSeenVersionDev so it never steals What\'s New triggers from production.', tourStep: 'updater' }
+            ],
             '4.0.6': [
                 { badge: 'NEW', title: 'Auto SFX Pack Notifications', desc: 'Checks sfx-packs.json in the background and shows a subtle dot on Vault & SFX whenever a new Vol arrives.', tourStep: 'sfxPacks' },
                 { badge: 'IMPROVED', title: 'One-Click Acknowledge', desc: 'Opening the ArkaSFX Volume selector automatically clears the notification badge.', tourStep: 'sfxPacks' }
@@ -1044,6 +1067,11 @@
             ]
         },
         id: {
+            '4.1.0': [
+                { badge: 'NEW', title: 'Sub-Navbar Responsif & Menu Kanvas ⋮', desc: 'Sub-tab otomatis jadi ikon saat panel sempit & tombol Sync/Undo/Redo/Flip pindah ke menu ⋮ agar kanvas tetap lega.', tourStep: null },
+                { badge: 'NEW', title: 'Animasi WebM Saat Install Update', desc: 'Menampilkan animasi ArkaGraph-Loader.webm yang ringan saat download dan install versi baru.', tourStep: 'updater' },
+                { badge: 'FIX', title: 'Pisahkan Tracking Dev & Production', desc: 'ArkaGraph Dev memakai lastSeenVersionDev agar tidak memakan trigger What\'s New panel production.', tourStep: 'updater' }
+            ],
             '4.0.6': [
                 { badge: 'NEW', title: 'Notifikasi Otomatis Vol SFX Baru', desc: 'Cek sfx-packs.json di background & tampilkan titik notif halus di tab Vault & SFX saat ada Vol baru.', tourStep: 'sfxPacks' },
                 { badge: 'IMPROVED', title: 'Otomatis Bersih Saat Dibuka', desc: 'Membuka daftar install ArkaSFX langsung membersihkan badge notifikasi.', tourStep: 'sfxPacks' }
@@ -1088,10 +1116,11 @@
         return 'en';
     }
 
-    function getStartupAction(localVer, features) {
+    function getStartupAction(localVer, features, isDev) {
         const feat = features && typeof features === 'object' ? features : {};
         const cur = normalizeVersion(localVer || UPDATE_CONFIG.fallbackVersion);
-        const lastSeen = normalizeVersion(feat.lastSeenVersion || '');
+        const rawLast = isDev ? feat.lastSeenVersionDev : feat.lastSeenVersion;
+        const lastSeen = normalizeVersion(rawLast || '');
         const tutSeen = feat.tutorialSeen === true;
         if (!tutSeen) {
             return 'tour';
@@ -1102,13 +1131,19 @@
         return 'none';
     }
 
-    function stampLastSeenVersion(ver) {
+    function stampLastSeenVersion(ver, isDevOverride) {
         const targetVer = normalizeVersion(ver || updaterState.localVersion || getLocalVersion());
         if (!targetVer) return;
+        const isDev = typeof isDevOverride === 'boolean'
+            ? isDevOverride
+            : !!inspectEnvironment().isDevRepo;
+        const key = isDev ? 'lastSeenVersionDev' : 'lastSeenVersion';
+        const patch = {};
+        patch[key] = targetVer;
         if (AG.settingsPanel && typeof AG.settingsPanel.updateFeatures === 'function') {
-            AG.settingsPanel.updateFeatures({ lastSeenVersion: targetVer });
+            AG.settingsPanel.updateFeatures(patch);
         } else if (AG.currentSettings && AG.currentSettings.features) {
-            AG.currentSettings.features.lastSeenVersion = targetVer;
+            AG.currentSettings.features[key] = targetVer;
         }
     }
 
@@ -1260,7 +1295,6 @@
             }
         };
 
-        if (!previewOnly) stampLastSeenVersion(localVer);
         backdrop.classList.remove('hidden');
     }
 
@@ -1316,14 +1350,15 @@
 
         syncUpdateUI();
         if (typeof root.setTimeout === 'function') {
+            const env = inspectEnvironment();
             const features = (AG.currentSettings && AG.currentSettings.features) ? AG.currentSettings.features : {};
-            const startupAction = getStartupAction(updaterState.localVersion, features);
+            const startupAction = getStartupAction(updaterState.localVersion, features, env.isDevRepo);
             if (startupAction === 'tour' && AG.tutorial && typeof AG.tutorial.open === 'function') {
                 root.setTimeout(function () {
                     AG.tutorial.open(0);
                 }, 260);
             } else if (startupAction === 'whats_new') {
-                const prevVer = String(features.lastSeenVersion || '');
+                const prevVer = String((env.isDevRepo ? features.lastSeenVersionDev : features.lastSeenVersion) || '');
                 root.setTimeout(function () {
                     openWhatsNewModal({ version: updaterState.localVersion, previousVersion: prevVer });
                 }, 260);
