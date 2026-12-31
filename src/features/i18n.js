@@ -453,6 +453,9 @@
         setText('#drawer-btn-tune span', d.drawers.tune);
         setText('#drawer-btn-modifiers > span:first-of-type', d.drawers.modifiers);
         setText('#drawer-btn-anchor span', d.drawers.anchor);
+        setText('#btn-open-inspector .header-menu-label', d.inspector.title);
+        setText('#btn-open-tutorial .header-menu-label', lang === 'id' ? 'Panduan Interaktif' : 'Tutorial Guide');
+        setText('#btn-open-settings .header-menu-label', d.settings.title);
         [
             ['drawer-btn-tune', d.drawers.tune],
             ['drawer-btn-modifiers', d.drawers.modifiers],

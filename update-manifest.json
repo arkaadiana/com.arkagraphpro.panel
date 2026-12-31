@@ -1,8 +1,8 @@
 {
-  "version": "4.1.2",
-  "tag": "v4.1.2",
+  "version": "4.1.3",
+  "tag": "v4.1.3",
   "publishedAt": "2026-12-31",
-  "notes": "Responsive header ⋮ overflow menu (<=335px) with full-width popover above tabs and two-stage logo-only collapse (<=245px).",
-  "zipUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/v4.1.2/ArkaGraph_Pro_v4.1.2.zip",
-  "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/v4.1.2"
+  "notes": "Modern header UX (Search + labeled ≡ menu, horizontal ⋯ on canvas), dedicated 2-step update/install progress modal with WebM loader, and refreshed v4 README.",
+  "zipUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/download/v4.1.3/ArkaGraph_Pro_v4.1.3.zip",
+  "releasePageUrl": "https://github.com/arkaadiana/com.arkagraphpro.panel/releases/tag/v4.1.3"
 }

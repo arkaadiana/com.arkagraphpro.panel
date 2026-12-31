@@ -4,7 +4,7 @@
     const AG = root.AG = root.AG || {};
 
     const UPDATE_CONFIG = {
-        fallbackVersion: '4.1.2',
+        fallbackVersion: '4.1.3',
         manifestUrl: 'https://raw.githubusercontent.com/arkaadiana/com.arkagraphpro.panel/pro-features/update-manifest.json',
         releasesApiUrl: 'https://api.github.com/repos/arkaadiana/com.arkagraphpro.panel/releases?per_page=15',
         releasePageUrl: 'https://github.com/arkaadiana/com.arkagraphpro.panel/releases',
@@ -17,7 +17,7 @@
         checking: false,
         installing: false,
         progressText: '',
-        localVersion: '4.1.2',
+        localVersion: '4.1.3',
         latest: null,
         history: [],
         historyLoaded: false,
@@ -761,6 +761,128 @@
         if (descEl) descEl.focus();
     }
 
+    function getLangCode() {
+        return (AG.currentSettings && AG.currentSettings.features && AG.currentSettings.features.language === 'id') ? 'id' : 'en';
+    }
+
+    function ensureInstallOverlay() {
+        let backdrop = document.getElementById('ag-upd-install-backdrop');
+        if (backdrop) return backdrop;
+        const isId = getLangCode() === 'id';
+        backdrop = document.createElement('div');
+        backdrop.id = 'ag-upd-install-backdrop';
+        backdrop.className = 'dialog-backdrop ag-upd-install-backdrop hidden';
+        backdrop.setAttribute('role', 'dialog');
+        backdrop.setAttribute('aria-modal', 'true');
+        backdrop.setAttribute('aria-live', 'polite');
+        backdrop.innerHTML =
+            '<div class="ag-upd-install-card">' +
+                '<div class="ag-upd-install-media">' +
+                    '<video id="ag-inst-video" class="ag-upd-install-video" src="assets/media/ArkaGraph-Loader.webm" autoplay loop muted playsinline></video>' +
+                    '<div id="ag-inst-spinner" class="ag-upd-install-spinner hidden" aria-hidden="true"></div>' +
+                '</div>' +
+                '<div id="ag-inst-title" class="ag-upd-install-title"></div>' +
+                '<div class="ag-upd-install-steps">' +
+                    '<div id="ag-inst-step-dl" class="ag-upd-step is-active">' +
+                        '<span class="ag-upd-step-dot">1</span>' +
+                        '<span>' + (isId ? 'Download' : 'Download') + '</span>' +
+                    '</div>' +
+                    '<span class="ag-upd-step-line" aria-hidden="true"></span>' +
+                    '<div id="ag-inst-step-inst" class="ag-upd-step">' +
+                        '<span class="ag-upd-step-dot">2</span>' +
+                        '<span>' + (isId ? 'Install' : 'Install') + '</span>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="ag-upd-install-bar-row">' +
+                    '<div class="ag-upd-install-bar">' +
+                        '<div id="ag-inst-bar-fill" class="ag-upd-install-bar-fill"></div>' +
+                    '</div>' +
+                    '<span id="ag-inst-pct" class="ag-upd-install-pct">0%</span>' +
+                '</div>' +
+                '<div id="ag-inst-status" class="ag-upd-install-status"></div>' +
+                '<div id="ag-inst-hint" class="ag-upd-install-hint">' + (isId ? 'Jangan tutup After Effects — panel akan reload otomatis setelah selesai.' : 'Keep After Effects open — the panel reloads automatically when finished.') + '</div>' +
+            '</div>';
+        document.body.appendChild(backdrop);
+        const videoEl = document.getElementById('ag-inst-video');
+        const spinnerEl = document.getElementById('ag-inst-spinner');
+        if (videoEl) {
+            videoEl.addEventListener('error', function () {
+                videoEl.classList.add('hidden');
+                if (spinnerEl) spinnerEl.classList.remove('hidden');
+            });
+        }
+        return backdrop;
+    }
+
+    function updateInstallOverlay(opts) {
+        const backdrop = ensureInstallOverlay();
+        if (!backdrop) return;
+        const isId = getLangCode() === 'id';
+        const titleEl = document.getElementById('ag-inst-title');
+        const statusEl = document.getElementById('ag-inst-status');
+        const pctEl = document.getElementById('ag-inst-pct');
+        const fillEl = document.getElementById('ag-inst-bar-fill');
+        const stepDl = document.getElementById('ag-inst-step-dl');
+        const stepInst = document.getElementById('ag-inst-step-inst');
+        const videoEl = document.getElementById('ag-inst-video');
+        const hintEl = document.getElementById('ag-inst-hint');
+
+        if (opts && opts.title && titleEl) titleEl.textContent = opts.title;
+        if (opts && typeof opts.status === 'string' && statusEl) statusEl.textContent = opts.status;
+        if (hintEl) {
+            hintEl.textContent = isId
+                ? 'Jangan tutup After Effects — panel akan reload otomatis setelah selesai.'
+                : 'Keep After Effects open — the panel reloads automatically when finished.';
+        }
+
+        const stage = (opts && opts.stage) || 'download';
+        const pct = opts && typeof opts.pct === 'number' ? Math.max(0, Math.min(100, Math.round(opts.pct))) : null;
+
+        if (stepDl && stepInst) {
+            const dlDot = stepDl.querySelector('.ag-upd-step-dot');
+            const instDot = stepInst.querySelector('.ag-upd-step-dot');
+            if (stage === 'install') {
+                stepDl.classList.remove('is-active');
+                stepDl.classList.add('is-done');
+                if (dlDot) dlDot.textContent = '\u2713';
+                stepInst.classList.remove('is-done');
+                stepInst.classList.add('is-active');
+                if (instDot) instDot.textContent = '2';
+            } else {
+                stepDl.classList.remove('is-done');
+                stepDl.classList.add('is-active');
+                if (dlDot) dlDot.textContent = '1';
+                stepInst.classList.remove('is-active', 'is-done');
+                if (instDot) instDot.textContent = '2';
+            }
+        }
+
+        if (fillEl) {
+            if (stage === 'install') {
+                fillEl.classList.add('is-indeterminate');
+                fillEl.style.width = '100%';
+            } else {
+                fillEl.classList.remove('is-indeterminate');
+                fillEl.style.width = (pct !== null ? Math.max(3, pct) : 8) + '%';
+            }
+        }
+        if (pctEl) {
+            pctEl.textContent = stage === 'install' ? '...' : (pct !== null ? (pct + '%') : '...');
+        }
+
+        if (backdrop.classList.contains('hidden')) {
+            backdrop.classList.remove('hidden');
+            if (videoEl && typeof videoEl.play === 'function') {
+                try { videoEl.currentTime = 0; videoEl.play(); } catch (ePlay) {}
+            }
+        }
+    }
+
+    function hideInstallOverlay() {
+        const backdrop = document.getElementById('ag-upd-install-backdrop');
+        if (backdrop) backdrop.classList.add('hidden');
+    }
+
     function openUpdateModal() {
         const backdrop = document.getElementById('vault-dialog-backdrop');
         const dialog = document.getElementById('vault-dialog');
@@ -789,10 +911,6 @@
             '<div class="vault-form">' +
                 '<div class="ag-upd-mode-note" id="ag-upd-mode-note"></div>' +
                 '<div id="ag-upd-versions-list" class="ag-upd-versions-list"></div>' +
-                '<div id="ag-upd-loader-wrap" class="ag-upd-loader-wrap hidden">' +
-                    '<video id="ag-upd-loader-video" class="ag-upd-loader-video" src="assets/media/ArkaGraph-Loader.webm" autoplay loop muted playsinline></video>' +
-                '</div>' +
-                '<div id="ag-upd-prog-wrap" class="ag-upd-prog-wrap hidden"><div id="ag-upd-prog-fill" class="ag-upd-prog-fill"></div></div>' +
                 '<div class="dialog-message" id="ag-upd-progress"></div>' +
             '</div>' +
             '<div class="dialog-actions ag-upd-footer-actions">' +
@@ -805,15 +923,6 @@
 
         const listEl = document.getElementById('ag-upd-versions-list');
         const progEl = document.getElementById('ag-upd-progress');
-        const progWrap = document.getElementById('ag-upd-prog-wrap');
-        const progFill = document.getElementById('ag-upd-prog-fill');
-        const loaderWrap = document.getElementById('ag-upd-loader-wrap');
-        const loaderVideo = document.getElementById('ag-upd-loader-video');
-        if (loaderVideo) {
-            loaderVideo.addEventListener('error', function () {
-                if (loaderWrap) loaderWrap.classList.add('hidden');
-            });
-        }
         const refreshBtn = document.getElementById('ag-upd-refresh');
         const cancelBtn = document.getElementById('ag-upd-cancel');
         const bugBtn = document.getElementById('ag-upd-report-bug');
@@ -826,6 +935,11 @@
 
         async function runInstallRelease(rel) {
             if (updaterState.installing || !rel) return;
+            const isRollback = compareSemver(rel.version, localVer) < 0;
+            const isId = getLangCode() === 'id';
+            const overlayTitle = isRollback
+                ? (isId ? ('Rollback ke v' + rel.version) : ('Rolling back to v' + rel.version))
+                : (isId ? ('Memasang v' + rel.version) : ('Installing v' + rel.version));
             updaterState.installing = true;
             refreshBtn.disabled = true;
             cancelBtn.disabled = true;
@@ -834,29 +948,28 @@
             syncUpdateUI();
             progEl.textContent = 'Downloading v' + rel.version + '...';
             progEl.className = 'dialog-message';
-            if (loaderWrap) {
-                loaderWrap.classList.remove('hidden');
-                if (loaderVideo && typeof loaderVideo.play === 'function') {
-                    try { loaderVideo.currentTime = 0; loaderVideo.play(); } catch (eVid) {}
-                }
-            }
-            if (progWrap) progWrap.classList.remove('hidden');
-            if (progFill) progFill.style.width = '4%';
+            updateInstallOverlay({
+                title: overlayTitle,
+                stage: 'download',
+                pct: 0,
+                status: isId ? ('Mengunduh paket v' + rel.version + '...') : ('Downloading v' + rel.version + ' package...')
+            });
 
             try {
                 const res = await installUpdate(rel, function (prog) {
                     if (!prog) return;
                     if (prog.elevating) {
-                        updaterState.progressText = 'Waiting for Windows Admin (UAC)...';
-                        if (progFill) progFill.style.width = '100%';
+                        updaterState.progressText = isId ? 'Menunggu izin Admin Windows (UAC)...' : 'Waiting for Windows Admin (UAC)...';
+                        updateInstallOverlay({ stage: 'install', status: updaterState.progressText });
                     } else if (prog.extracting) {
-                        updaterState.progressText = 'Applying v' + rel.version + '...';
-                        if (progFill) progFill.style.width = '96%';
+                        updaterState.progressText = isId ? ('Mengekstrak & memasang v' + rel.version + '...') : ('Extracting & installing v' + rel.version + '...');
+                        updateInstallOverlay({ stage: 'install', status: updaterState.progressText });
                     } else if (typeof prog.pct === 'number') {
-                        updaterState.progressText = 'Downloading v' + rel.version + ': ' + prog.pct + '%';
-                        if (progFill) progFill.style.width = Math.max(4, Math.min(100, prog.pct)) + '%';
+                        updaterState.progressText = (isId ? 'Mengunduh v' : 'Downloading v') + rel.version + ': ' + prog.pct + '%';
+                        updateInstallOverlay({ stage: 'download', pct: prog.pct, status: updaterState.progressText });
                     } else if (prog.receivedBytes) {
-                        updaterState.progressText = 'Downloading v' + rel.version + ': ' + (prog.receivedBytes / (1024 * 1024)).toFixed(1) + ' MB';
+                        updaterState.progressText = (isId ? 'Mengunduh v' : 'Downloading v') + rel.version + ': ' + (prog.receivedBytes / (1024 * 1024)).toFixed(1) + ' MB';
+                        updateInstallOverlay({ stage: 'download', pct: null, status: updaterState.progressText });
                     }
                     progEl.textContent = updaterState.progressText;
                     syncUpdateUI();
@@ -864,8 +977,7 @@
 
                 updaterState.installing = false;
                 updaterState.progressText = '';
-                if (loaderWrap) loaderWrap.classList.add('hidden');
-                if (progWrap) progWrap.classList.add('hidden');
+                hideInstallOverlay();
                 syncUpdateUI();
 
                 if (res && res.mode === 'in_place') {
@@ -892,12 +1004,11 @@
             } catch (errUpd) {
                 updaterState.installing = false;
                 updaterState.progressText = '';
+                hideInstallOverlay();
                 refreshBtn.disabled = false;
                 cancelBtn.disabled = false;
                 bugBtn.disabled = false;
                 const msg = errUpd && errUpd.message ? errUpd.message : 'Download failed';
-                if (loaderWrap) loaderWrap.classList.add('hidden');
-                if (progWrap) progWrap.classList.add('hidden');
                 progEl.textContent = 'Error: ' + msg;
                 progEl.className = 'dialog-message err';
                 renderVersionsList();
@@ -1026,6 +1137,11 @@
 
     const WHATS_NEW_HIGHLIGHTS = {
         en: {
+            '4.1.3': [
+                { badge: 'IMPROVED', title: 'Modern Header ≡ Menu & Canvas ⋯', desc: 'Keeps Search 1-click outside a labeled vertical ≡ menu on narrow headers, while canvas actions use a horizontal ⋯ icon — no more twin ⋮ buttons.', tourStep: null },
+                { badge: 'NEW', title: 'Focused Update & Install Modal', desc: 'Dedicated centered progress overlay with ArkaGraph-Loader.webm, 2-step Download -> Install tracker, and live progress bar.', tourStep: 'updater' },
+                { badge: 'IMPROVED', title: 'Updated v4 README', desc: 'Refreshed repository README with full Pro v4 features, AE compatibility table, install steps, and shortcuts.', tourStep: null }
+            ],
             '4.1.2': [
                 { badge: 'IMPROVED', title: 'Responsive Header ⋮ Menu', desc: 'Header actions tuck into a crisp ⋮ popover floating cleanly above tabs at <= 335px while keeping ARKAGRAPH PRO visible.', tourStep: null },
                 { badge: 'IMPROVED', title: 'Ultra-Narrow Logo Mode', desc: 'Below 245px, only the ArkaGraph mark and ⋮ button remain for zero overlap at any panel width.', tourStep: null }
@@ -1075,6 +1191,11 @@
             ]
         },
         id: {
+            '4.1.3': [
+                { badge: 'IMPROVED', title: 'Menu Header ≡ & Kanvas ⋯ Modern', desc: 'Search tetap 1 klik di luar menu vertikal ≡ berlabel saat sempit, sementara aksi kanvas pakai ⋯ horizontal — tidak ada lagi dua ikon ⋮ kembar.', tourStep: null },
+                { badge: 'NEW', title: 'Modal Fokus Download & Install Update', desc: 'Overlay progres terpusat dengan animasi ArkaGraph-Loader.webm, indikator 2 tahap Download -> Install, dan progress bar % real-time.', tourStep: 'updater' },
+                { badge: 'IMPROVED', title: 'README v4 Diperbarui', desc: 'README repositori kini lengkap mencakup seluruh fitur Pro v4, tabel kompatibilitas AE, panduan install, dan shortcut.', tourStep: null }
+            ],
             '4.1.2': [
                 { badge: 'IMPROVED', title: 'Menu ⋮ Header Responsif', desc: 'Tombol header otomatis masuk ke popover ⋮ di atas bar tab pada <= 335px sementara ARKAGRAPH PRO tetap terlihat penuh.', tourStep: null },
                 { badge: 'IMPROVED', title: 'Mode Logo Ultra-Ramping', desc: 'Di bawah 245px, tersisa ikon logo ArkaGraph dan tombol ⋮ saja tanpa bertumpuk di lebar mana pun.', tourStep: null }
